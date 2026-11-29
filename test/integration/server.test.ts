@@ -172,6 +172,40 @@ describe("server surface", () => {
     expect(changes.find((c) => c.path === "metadata.visualize.custom-range")?.after).toEqual([0, 30]);
   });
 
+  it("preview_chart renders a chart-only image without header and footer", async () => {
+    const chart = {
+      id: "pln12",
+      type: "d3-lines",
+      title: "x",
+      theme: "datawrapper",
+      language: "en-US",
+      metadata: {},
+    };
+    const exports: URLSearchParams[] = [];
+    session = await connect(
+      fakeApi([
+        ({ method, path }) => (method === "GET" && path === "/charts/pln12" ? json(chart) : undefined),
+        ({ method, path, query }) => {
+          if (method !== "GET" || path !== "/charts/pln12/export/png") return undefined;
+          exports.push(query);
+          return new Response(new Uint8Array([137, 80, 78, 71]), {
+            headers: { "content-type": "image/png" },
+          });
+        },
+      ]),
+    );
+    const plain = await session.call("preview_chart", { chart_id: "pln12", plain: true });
+    expect(plain.isError, plain.text).toBeFalsy();
+    expect(exports[0]?.get("plain")).toBe("true");
+    expect(plain.text).toContain("chart only");
+    expect((plain.structuredContent as { preview: { plain: boolean } }).preview.plain).toBe(true);
+    // The full version is a separate render, not the cached chart-only image.
+    const full = await session.call("preview_chart", { chart_id: "pln12" });
+    expect(full.isError, full.text).toBeFalsy();
+    expect(exports).toHaveLength(2);
+    expect(exports[1]?.get("plain")).toBe("false");
+  });
+
   it("create_chart fills settings API-created charts lack (round 2 regressions)", async () => {
     let created: { type: string; metadata: Record<string, Record<string, unknown>> } | undefined;
     const api = fakeApi([

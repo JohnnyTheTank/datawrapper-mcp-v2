@@ -28,7 +28,7 @@ export function registerChartTools({ server, client, config }: ToolEnv) {
     structured: Record<string, unknown>,
     preview: boolean,
     signal: AbortSignal,
-    opts: { dark?: boolean; width?: number } = {},
+    opts: { dark?: boolean; width?: number; plain?: boolean } = {},
   ): Promise<CallToolResult> {
     if (preview) {
       const p = await renderPreview(client(), chart, opts, signal);
@@ -37,9 +37,14 @@ export function registerChartTools({ server, client, config }: ToolEnv) {
         blocks.push({ type: "image", data: p.data, mimeType: p.mimeType });
         blocks.push({
           type: "text",
-          text: `Preview above (${opts.width ?? 600}px wide${opts.dark ? ", dark mode" : ""}${p.cached ? ", cached" : ""}). Check labels, colors and annotations before publishing.${p.cached ? "" : ` ${quotaNote("export")}`}`,
+          text: `Preview above (${opts.width ?? 600}px wide${opts.dark ? ", dark mode" : ""}${opts.plain ? ", chart only without header and footer" : ""}${p.cached ? ", cached" : ""}). Check labels, colors and annotations before publishing.${p.cached ? "" : ` ${quotaNote("export")}`}`,
         });
-        structured.preview = { mimeType: p.mimeType, width: opts.width ?? 600, dark: !!opts.dark };
+        structured.preview = {
+          mimeType: p.mimeType,
+          width: opts.width ?? 600,
+          dark: !!opts.dark,
+          plain: !!opts.plain,
+        };
       }
     }
     return { content: blocks, structuredContent: structured };
@@ -182,7 +187,7 @@ export function registerChartTools({ server, client, config }: ToolEnv) {
     {
       title: "Preview chart",
       description:
-        "Datawrapper: render the current state of a chart as PNG (desktop or mobile width, light or dark) to check it visually. Cached per chart version; each new render uses 1 export from the monthly quota. In clients that support MCP Apps the result opens in an interactive chart viewer.",
+        "Datawrapper: render the current state of a chart as PNG (desktop or mobile width, light or dark, optionally only the chart without title, description and footer) to check it visually. Cached per chart version; each new render uses 1 export from the monthly quota. In clients that support MCP Apps the result opens in an interactive chart viewer.",
       inputSchema: z.object({
         chart_id: chartId,
         width: z
@@ -193,11 +198,15 @@ export function registerChartTools({ server, client, config }: ToolEnv) {
           .optional()
           .describe("Width in px (default 600; ~360 to check mobile)."),
         dark: z.boolean().optional().describe("Render in dark mode."),
+        plain: z
+          .boolean()
+          .optional()
+          .describe("Only the chart, without header (title, description) and footer (notes, source)."),
       }),
       annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: true },
       _meta: APP_TOOL_META,
     },
-    safe(async ({ chart_id, width, dark }, ctx) => {
+    safe(async ({ chart_id, width, dark, plain }, ctx) => {
       const chart = await client().getChart(chart_id, ctx.mcpReq.signal);
       return withPreview(
         chart,
@@ -205,7 +214,7 @@ export function registerChartTools({ server, client, config }: ToolEnv) {
         chartStructured(chart),
         true,
         ctx.mcpReq.signal,
-        { width, dark },
+        { width, dark, plain },
       );
     }),
   );
