@@ -34,10 +34,10 @@
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/JohnnyTheTank/datawrapper-mcp-v2/main/docs/assets/viewer-dark.png">
-    <img src="https://raw.githubusercontent.com/JohnnyTheTank/datawrapper-mcp-v2/main/docs/assets/viewer-light.png" width="680" alt="The interactive chart viewer showing a Datawrapper scatter plot of GDP per capita against life expectancy, with buttons for desktop/mobile and light/dark preview, editing, PNG export and publishing">
+    <img src="https://raw.githubusercontent.com/JohnnyTheTank/datawrapper-mcp-v2/main/docs/assets/viewer-light.png" width="680" alt="The interactive chart viewer showing a Datawrapper line chart of the CO₂ concentration at Mauna Loa since 1958 in chart-only mode, with buttons for desktop/mobile, light/dark and chart-only preview, editing, PNG export and publishing">
   </picture>
   <br>
-  <em>The interactive chart viewer (MCP App) with a real chart rendered by Datawrapper — light and dark.</em>
+  <em>The interactive chart viewer (MCP App) with a real chart rendered by Datawrapper, shown as “Chart only” — light and dark.</em>
 </p>
 
 > [!NOTE]
