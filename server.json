@@ -1,6 +1,6 @@
 {
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
-  "name": "io.github.johnnythetank/datawrapper-mcp-v2",
+  "name": "io.github.JohnnyTheTank/datawrapper-mcp-v2",
   "title": "Datawrapper",
   "description": "Create, style and publish Datawrapper charts, maps and tables: all 25 types, skills, MCP App.",
   "repository": {
@@ -8,12 +8,12 @@
     "source": "github"
   },
   "websiteUrl": "https://github.com/JohnnyTheTank/datawrapper-mcp-v2",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "packages": [
     {
       "registryType": "npm",
       "identifier": "datawrapper-mcp",
-      "version": "0.1.0",
+      "version": "0.1.1",
       "transport": {
         "type": "stdio"
       },

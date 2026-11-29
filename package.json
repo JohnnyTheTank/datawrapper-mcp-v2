@@ -1,6 +1,6 @@
 {
   "name": "datawrapper-mcp",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "The most capable MCP server for Datawrapper: all chart types, maps, tables, skills over MCP, interactive MCP App previews, OAuth.",
   "type": "module",
   "license": "MIT",
@@ -20,7 +20,7 @@
     "data-visualization",
     "skills"
   ],
-  "mcpName": "io.github.johnnythetank/datawrapper-mcp-v2",
+  "mcpName": "io.github.JohnnyTheTank/datawrapper-mcp-v2",
   "engines": {
     "node": ">=22"
   },

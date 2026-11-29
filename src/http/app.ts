@@ -153,7 +153,7 @@ export function createHttpApp(config: Config, opts: HttpOptions) {
 
   const serverCard = {
     $schema: "https://static.modelcontextprotocol.io/schemas/server-card/v1.json",
-    name: "io.github.johnnythetank/datawrapper-mcp-v2",
+    name: "io.github.JohnnyTheTank/datawrapper-mcp-v2",
     title: "Datawrapper",
     description: "Create, style, preview and publish Datawrapper charts, maps and tables.",
     version: config.version,
