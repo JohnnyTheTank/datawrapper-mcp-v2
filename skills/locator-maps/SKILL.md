@@ -47,20 +47,24 @@ Locator maps (`type: "locator-map"`) take **markers** instead of a data table.
 - **point**: `title`, `lat`, `lon`, `icon` (ids: circle, circle-sm, city, flag, locator, alert, droplet, construction, cafe, restaurant, fire, none …), `color`, `size` (scale), `label` (right/left/top/bottom/none), `tooltip`.
 - **line**: `coordinates` as `[[lon, lat], …]` (note: **lon first**, GeoJSON order), `color`, `width`, `dashed`.
 - **area**: polygon rings `[[[lon, lat], …]]`, `fill`, `opacity` (0–1), `stroke`.
+- **arrow**: `from` and `to` as `[lon, lat]`, `style` (`line` thin arrow, or `flow` thick tapered band for movements such as commuters or migration), `color`, `opacity`, `width` (line 2–5 px, flow weight 1–50), `curve` (0 straight, 0.3 slight, 0.5 gentle, 1 strong; positive bends to the right of the travel direction, negative to the left), `head` (`lines`/`triangle`, flow is always triangle), `bidirectional` (line only), `gradient` (flow only, fades from tail to tip). Curved arrows are included in the fitted view.
 
 Coordinates: get them from the user, a geocoder or known landmarks — never guess. Lat/lon order is a classic bug: Berlin is lat 52.5, lon 13.4.
 
 ## View
 
-The server computes `view` (center, zoom) so all markers fit. Override with `visualize.view: {center: [lon, lat], zoom: 0–20, height: 75}` (height = % of width). Zoom guide: 2 continent, 5 country, 8 region, 11 city, 14 neighbourhood.
+The server computes `view` (center, zoom) so all markers fit. Adjust it with `map.view`: `center` `[lon, lat]`, `zoom` (2 continent, 5 country, 8 region, 11 city, 14 neighbourhood), `bearing` (rotation, −180…180, 0 = north up) and `pitch` (tilt 0–60 for a 3D look; pair it with `layers: {building3d: true}` at city zoom). Unset fields keep the fitted values.
 
 ## Style and extras (visualize)
 
+All under `map`:
+
 - `style`: `dw-light` (default), `dw-earth` (terrain), `dw-white`, `dw-white-invert`, `dw-black`.
-- `visibility`: toggle `roads`, `water`, `green`, `urban`, `building`, `building3d`, `mountains`, `boundary_country`, `boundary_state`.
-- `miniMap`: inset overview (`map.mini_map: true` → globe).
-- `key`: legend `{enabled: true, title, items: [...]}`.
-- `scale`, `compass`, `mapLabel` (basemap place names).
+- `layers`: show/hide `roads`, `water`, `green`, `urban`, `building`, `building3d`, `glaciers`, `mountains`, `boundary_country`, `boundary_state`, e.g. `{roads: false, boundary_state: true}`.
+- `mini_map: true`: inset globe.
+- `legend`: `{title, items: [{label, icon, color}], position: "bottom"|"top", layout: "list"|"grid"}` explains marker colors/icons; `false` removes it. Use the same icon and color as the markers it explains.
+- `compass`, `scale_bar`: booleans.
+- `visualize.mapLabel` (raw): basemap place names on/off.
 
 ## Updating markers
 

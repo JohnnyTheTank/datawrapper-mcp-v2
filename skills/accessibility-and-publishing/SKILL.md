@@ -36,9 +36,25 @@ Do not repeat the title verbatim; do include the numbers the reader would otherw
 ## Publishing
 
 - `publish_chart(chart_id)` → the client asks the user for confirmation (or, without a confirmation dialog, the model must pass `user_confirmed: true` only after the user explicitly agreed).
-- Returns the public URL (`https://datawrapper.dwcdn.net/<id>/<version>/`) and the **responsive iframe embed code** — use that one; it resizes with the content.
+- Returns the public URL (`https://datawrapper.dwcdn.net/<id>/<version>/`) and the **responsive iframe embed code** — use that one; it resizes with the content. Other variants and dark/plain versions: see Embedding.
 - **Republishing** updates every embed in place (same URL). Edits are invisible until republished.
 - `unpublish_chart` takes it offline (embeds break). `delete_chart` moves to trash (30 days, `restore_charts`).
+
+## Embedding
+
+`get_embed_code(chart_id, variant, flags)` works on published charts and costs no quota:
+
+| variant | when |
+|---|---|
+| `responsive` (default) | Almost always: iframe plus a small script that adjusts the height. |
+| `iframe` | CMSs that strip `<script>`; fixed height. |
+| `script` | Web component: no iframe, the chart becomes part of the page. Transparent background — with `dark` it needs a dark page. Charts published before 2023-03-03 must be republished first. |
+| `amp` | Google AMP pages (`<amp-iframe>`). |
+| `oembed` | Platforms that consume oEmbed; `max_width`/`max_height` scale it. |
+
+Render flags (`flags`): `dark` (true/false/"auto" — "auto" follows the reader's system), `plain` (no title/description/footer, e.g. when the article already has a headline), `static` (no tooltips/hover, links as text — for print-like contexts), `logo` ("on"/"off"), `transparent` (page background shows through), `fitchart` (fit to the embed height; not for tables, horizontal bars, dot/range/arrow plots), `search` (tables: pre-filled search).
+
+For developers embedding charts: the page can listen to chart events (clicks, hovers, `vis.rendered`, downloads) via `https://static.dwcdn.net/js/events.js` and `datawrapper.on("bar.click", e => …)`. Webhooks for "chart published/unpublished" are set up in the workspace settings (app.datawrapper.de/settings/integrations), not through the API.
 
 ## Exporting
 

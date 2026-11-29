@@ -11,6 +11,7 @@ import type {
   BasemapKeyValues,
   BasemapSummary,
   Chart,
+  ChartComment,
   ChartList,
   CreateChartBody,
   EmbedCode,
@@ -20,6 +21,7 @@ import type {
   FolderList,
   LoginStep,
   Me,
+  OEmbed,
   PublishResult,
   Theme,
   ThemeList,
@@ -80,9 +82,20 @@ const sleep = (ms: number, signal?: AbortSignal) =>
     );
   });
 
+/** Error codes that mean the request never reached the server (safe to retry any method). */
+const CONNECT_ERRORS = new Set(["ECONNREFUSED", "ENOTFOUND", "EAI_AGAIN", "UND_ERR_CONNECT_TIMEOUT"]);
+
+function neverConnected(err: unknown): boolean {
+  for (let e = err as { code?: string; cause?: unknown } | undefined, i = 0; e && i < 4; i++) {
+    if (e.code && CONNECT_ERRORS.has(e.code)) return true;
+    e = e.cause as typeof e;
+  }
+  return false;
+}
+
 function hintFor(status: number, path: string): string {
   // Datawrapper answers SVG/PDF exports on free plans with 401/403 although the token is fine.
-  if ((status === 401 || status === 403) && /\/export\/(svg|pdf)$/.test(path))
+  if ((status === 401 || status === 403) && /\/export\/(svg|pdf)(\/async)?$/.test(path))
     return "SVG and PDF export need a paid Datawrapper plan (the token itself works for other calls). Export as PNG instead (format: 'png', zoom up to 8 for print resolution).";
   switch (status) {
     case 400:
@@ -154,7 +167,9 @@ export class DatawrapperClient {
         res = await this.fetchImpl(url, { method, headers, body, signal: opts.signal });
       } catch (err) {
         if (opts.signal?.aborted) throw err;
-        if (attempt < this.retries) {
+        // A POST that failed after the request was sent may already have created something
+        // (and used quota) upstream, so only retry it when the connection was never made.
+        if (attempt < this.retries && (method !== "POST" || neverConnected(err))) {
           await sleep(400 * 2 ** attempt, opts.signal);
           attempt++;
           continue;
@@ -273,8 +288,16 @@ export class DatawrapperClient {
   listCharts(query: Record<string, string | number | boolean | undefined>, signal?: AbortSignal) {
     return this.request<ChartList>("/charts", { query, signal });
   }
+  /** The user's recently edited/published/viewed charts in a workspace (workspace is required). */
+  recentCharts(
+    kind: "edited" | "published" | "viewed",
+    query: { workspace: string; limit?: number; offset?: number },
+    signal?: AbortSignal,
+  ) {
+    return this.request<ChartList>(`/me/recently-${kind}-charts`, { query, signal });
+  }
   getChart(id: string, signal?: AbortSignal) {
-    return this.request<Chart>(`/charts/${id}`, { signal });
+    return this.request<Chart>(`/charts/${id}`, { query: { openComments: true }, signal });
   }
   createChart(body: CreateChartBody, signal?: AbortSignal) {
     return this.request<Chart>("/charts", { method: "POST", body, signal });
@@ -307,14 +330,36 @@ export class DatawrapperClient {
       signal,
     });
   }
-  publish(id: string, signal?: AbortSignal) {
-    return this.request<PublishResult>(`/charts/${id}/publish`, { method: "POST", body: {}, signal });
+  publish(id: string, signal?: AbortSignal, opts: { callWebhooks?: boolean; waitForImages?: boolean } = {}) {
+    return this.request<PublishResult>(`/charts/${id}/publish`, { method: "POST", body: opts, signal });
   }
   unpublish(id: string, signal?: AbortSignal) {
     return this.request<void>(`/charts/${id}/unpublish`, { method: "POST", signal });
   }
   embedCodes(id: string, signal?: AbortSignal) {
     return this.request<EmbedCode[]>(`/charts/${id}/embed-codes`, { signal });
+  }
+  /** Shareable URLs of a chart (e.g. the "standalone" page on datawrapper.de). */
+  displayUrls(id: string, signal?: AbortSignal) {
+    return this.request<{ id: string; name: string; url: string }[]>(`/charts/${id}/display-urls`, {
+      signal,
+    });
+  }
+  oembed(
+    url: string,
+    opts: { maxwidth?: number; maxheight?: number; iframe?: boolean },
+    signal?: AbortSignal,
+  ) {
+    return this.request<OEmbed>("/oembed", {
+      query: {
+        format: "json",
+        url,
+        maxwidth: opts.maxwidth,
+        maxheight: opts.maxheight,
+        iframe: opts.iframe || undefined,
+      },
+      signal,
+    });
   }
   deleteChart(id: string, permanent: boolean, signal?: AbortSignal) {
     return this.request<void>(`/charts/${id}`, {
@@ -359,6 +404,47 @@ export class DatawrapperClient {
     return { bytes: buf, contentType };
   }
 
+  /**
+   * Async export: POST starts a render job, then the returned URL answers 425 until the file
+   * is ready. Avoids holding one request open for big PNGs and PDFs (renders can take 10 s+).
+   */
+  async exportChartAsync(
+    id: string,
+    format: ExportFormat,
+    params: ExportParams,
+    signal?: AbortSignal,
+    opts: { timeoutMs?: number; pollMs?: number } = {},
+  ): Promise<{ bytes: Uint8Array; contentType: string }> {
+    const { borderWidth, borderColor, ...rest } = params;
+    const body: Record<string, unknown> = { ...rest };
+    if (borderWidth !== undefined || borderColor !== undefined)
+      body.border = { width: borderWidth ?? 0, color: borderColor ?? "auto" };
+    const job = await this.request<{ url: string }>(`/charts/${id}/export/${format}/async`, {
+      method: "POST",
+      body,
+      signal,
+    });
+    const statusPath = job.url.replace(/^https?:\/\/[^/]+/, "").replace(/^\/v3/, "");
+    const deadline = Date.now() + (opts.timeoutMs ?? 120_000);
+    for (let delay = opts.pollMs ?? 1000; ; delay = Math.min(delay * 1.3, 4000)) {
+      const res = await this.request<Response>(statusPath, { raw: true, okStatuses: [425], signal });
+      if (res.status !== 425) {
+        const contentType =
+          res.headers.get("content-type") ??
+          (format === "png" ? "image/png" : format === "pdf" ? "application/pdf" : "image/svg+xml");
+        return { bytes: new Uint8Array(await res.arrayBuffer()), contentType };
+      }
+      await res.body?.cancel();
+      if (Date.now() + delay > deadline)
+        throw new DatawrapperApiError(
+          425,
+          statusPath,
+          "The export is still rendering after 2 minutes. Try a smaller width or zoom, or retry later.",
+        );
+      await sleep(delay, signal);
+    }
+  }
+
   // ---------------------------------------------------------------- folders
   folders(query: { workspace?: string } = {}, signal?: AbortSignal) {
     return this.request<FolderList>("/folders", { query: { ...query, compact: true }, signal });
@@ -375,4 +461,56 @@ export class DatawrapperClient {
   ) {
     return this.request<Folder>("/folders", { method: "POST", body, signal });
   }
+  /** Rename a folder (PATCH /folders/{id}). */
+  updateFolder(id: number, body: { name?: string }, signal?: AbortSignal) {
+    return this.request<Folder>(`/folders/${id}`, { method: "PATCH", body, signal });
+  }
+  /** Move folders (with their subfolders and charts) under another folder or team. */
+  moveFolders(ids: number[], destination: FolderDestination, signal?: AbortSignal) {
+    return this.request<void>("/folders/move", {
+      method: "PATCH",
+      body: { folders: ids, destination },
+      signal,
+    });
+  }
+  /** Copy folders including subfolders and charts (new chart ids). Returns no body. */
+  copyFolders(ids: number[], destination: FolderDestination, signal?: AbortSignal) {
+    return this.request<void>("/folders/copy", {
+      method: "POST",
+      body: { folders: ids, destination },
+      signal,
+    });
+  }
+
+  // ---------------------------------------------------------------- batch copy, comments
+  copyCharts(
+    ids: string[],
+    destination: FolderDestination | undefined,
+    markAsCopy: boolean,
+    signal?: AbortSignal,
+  ) {
+    return this.request<Chart[]>("/charts/copy", {
+      method: "POST",
+      body: { ids, ...(destination ? { destination } : {}), markAsCopy },
+      signal,
+    });
+  }
+  comments(id: string, signal?: AbortSignal) {
+    return this.request<ChartComment[]>(`/charts/${id}/comments`, { signal });
+  }
+  addComment(id: string, body: string, parentId: number | undefined, signal?: AbortSignal) {
+    return this.request<ChartComment>(`/charts/${id}/comments`, {
+      method: "POST",
+      body: { body, ...(parentId ? { parentId } : {}) },
+      signal,
+    });
+  }
+}
+
+export interface FolderDestination {
+  /** Target folder; null = root of the user or team. */
+  folderId: number | null;
+  /** Target team; null = the user's private archive. */
+  teamId?: string | null;
+  workspace?: string;
 }

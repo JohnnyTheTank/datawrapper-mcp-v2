@@ -25,6 +25,7 @@ export function chartHeader(c: Chart): string {
     `- Editor: ${urls.editor_url}`,
     urls.public_url ? `- Public URL: ${urls.public_url}` : undefined,
     `- Theme: ${c.theme} · Language: ${c.language}${c.folderId ? ` · Folder: ${c.folderId}` : ""}`,
+    c.openComments ? `- Open comments: ${c.openComments} (get_comments)` : undefined,
   ]
     .filter(Boolean)
     .join("\n");

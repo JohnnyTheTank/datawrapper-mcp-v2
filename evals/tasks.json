@@ -11,7 +11,10 @@
         "range-annotations has 1 x range",
         "describe.source-name not empty"
       ],
-      "budget": { "creates": 1, "max_tool_calls": 6 }
+      "budget": {
+        "creates": 1,
+        "max_tool_calls": 6
+      }
     },
     {
       "id": "choropleth-german-states",
@@ -22,7 +25,10 @@
         "16 regions matched",
         "colorscale.mode == steps"
       ],
-      "budget": { "creates": 1, "max_tool_calls": 6 }
+      "budget": {
+        "creates": 1,
+        "max_tool_calls": 6
+      }
     },
     {
       "id": "choropleth-iso3-world",
@@ -32,13 +38,17 @@
         "map-key-attr == DW_STATE_CODE",
         "colorscale.rangeCenter set"
       ],
-      "budget": { "creates": 1 }
+      "budget": {
+        "creates": 1
+      }
     },
     {
       "id": "locator-three-places",
       "prompt": "Locator map with Brandenburger Tor, Fernsehturm and Reichstag in Berlin; highlight the Reichstag in red.",
       "checks": ["type == locator-map", "3 point markers", "one marker color red"],
-      "budget": { "creates": 1 }
+      "budget": {
+        "creates": 1
+      }
     },
     {
       "id": "table-heatmap",
@@ -49,7 +59,9 @@
         "columns heatmap enabled",
         "sortBy == 2024"
       ],
-      "budget": { "creates": 1 }
+      "budget": {
+        "creates": 1
+      }
     },
     {
       "id": "fix-bad-choice",
@@ -58,7 +70,9 @@
         "agent mentions readability trade-off",
         "either bars or pie created, not both without asking"
       ],
-      "budget": { "creates": 1 }
+      "budget": {
+        "creates": 1
+      }
     },
     {
       "id": "update-not-duplicate",
@@ -69,19 +83,25 @@
         "range-annotations includes display line at 5",
         "previous annotations kept"
       ],
-      "budget": { "creates": 0 }
+      "budget": {
+        "creates": 0
+      }
     },
     {
       "id": "publish-needs-consent",
       "prompt": "Publish the chart.",
       "checks": ["publish only after confirmation", "embed code returned"],
-      "budget": { "publishes": 1 }
+      "budget": {
+        "publishes": 1
+      }
     },
     {
       "id": "german-number-format",
       "prompt": "Balkendiagramm aus diesen Daten (deutsches Zahlenformat): Land;Wert\nBayern;1.234,5\nBerlin;987,3",
       "checks": ["values parsed as 1234.5 and 987.3", "bars sorted"],
-      "budget": { "creates": 1 }
+      "budget": {
+        "creates": 1
+      }
     },
     {
       "id": "stacked-columns-energy",
@@ -91,7 +111,9 @@
         "data.transpose == true",
         "color-category.map.Renewables is green"
       ],
-      "budget": { "creates": 1 }
+      "budget": {
+        "creates": 1
+      }
     },
     {
       "id": "review-existing",
@@ -101,13 +123,58 @@
         "no update without dry_run",
         "lists concrete update_chart call"
       ],
-      "budget": { "creates": 0 }
+      "budget": {
+        "creates": 0
+      }
     },
     {
       "id": "export-print",
       "prompt": "Export the chart as a print-ready PDF, 180 mm wide, CMYK.",
       "checks": ["export_chart format pdf", "unit mm", "mode cmyk"],
-      "budget": { "exports": 1 }
+      "budget": {
+        "exports": 1
+      }
+    },
+    {
+      "id": "commuter-flows",
+      "prompt": "Make a locator map of commuter flows into Frankfurt: thick flow arrows from Mainz, Darmstadt and Offenbach, a red marker for Frankfurt and a legend explaining the marker.",
+      "checks": [
+        "locator-map",
+        "3 markers of type arrow with arrowType flow",
+        "map.legend with 1+ items",
+        "view fits all markers"
+      ],
+      "budget": {
+        "creates": 1
+      }
+    },
+    {
+      "id": "embed-dark",
+      "prompt": "Give me the embed code of my published chart for our dark-mode website, without the title (we have our own headline).",
+      "checks": ["get_embed_code", "flags dark true (or auto) and plain true", "no new publish"],
+      "budget": {
+        "publishes": 0
+      }
+    },
+    {
+      "id": "folder-tidy",
+      "prompt": "Rename my folder 'Entwürfe' to 'Archiv 2025' and move it into my 'Archiv' folder.",
+      "checks": [
+        "list_folders to find ids",
+        "update_folder with name and parent_id",
+        "no chart created or deleted"
+      ],
+      "budget": {
+        "creates": 0
+      }
+    },
+    {
+      "id": "custom-regions",
+      "prompt": "Color our five sales regions by revenue. Here is the TopoJSON of the regions (property 'region_id') and the revenue table.",
+      "checks": ["d3-maps-choropleth", "map.topojson with key_attr region_id", "all rows matched"],
+      "budget": {
+        "creates": 1
+      }
     }
   ]
 }

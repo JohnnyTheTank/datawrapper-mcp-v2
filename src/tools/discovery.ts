@@ -6,7 +6,7 @@ import { CHART_TYPES, type ChartTypeInfo } from "../catalog/registry.js";
 import { loadChartData, resolveTypeOrThrow } from "../charts/service.js";
 import { recommendCharts } from "../data/analyze.js";
 import { dataInputSchema, describeColumns, normalizeData } from "../data/normalize.js";
-import type { Folder } from "../dw/types.js";
+import type { Chart, Folder } from "../dw/types.js";
 import { compactJson, truncate } from "../lib/text.js";
 import { ICON_IDS } from "../maps/markers.js";
 import { chartHeader, chartLine, chartStructured } from "./format.js";
@@ -238,7 +238,7 @@ export function registerDiscoveryTools({ server, client }: ToolEnv) {
     {
       title: "Search charts",
       description:
-        "Datawrapper: find charts by text, folder, type or publish state, newest first. Returns compact lines (id · title · type · status). Paginated with `offset`.",
+        "Datawrapper: find charts by text, folder, type or publish state, newest first, or list the user's recently edited, published or viewed charts (`recent`). Returns compact lines (id · title · type · status). Paginated with `offset`.",
       inputSchema: z.object({
         query: z.string().optional().describe("Full-text search in titles, descriptions and data."),
         folder_id: z.number().int().optional(),
@@ -250,31 +250,63 @@ export function registerDiscoveryTools({ server, client }: ToolEnv) {
         limit: z.number().int().min(1).max(100).optional().describe("Default 20."),
         offset: z.number().int().min(0).optional(),
         deleted: z.boolean().optional().describe("Search the trash (deleted charts) instead."),
+        recent: z
+          .enum(["edited", "published", "viewed"])
+          .optional()
+          .describe(
+            "The user's recently edited/published/viewed charts (most recent first) instead of a search; combines with type.",
+          ),
       }),
       annotations: READ_ONLY,
     },
     safe(async (a, ctx) => {
+      const c = client();
+      const signal = ctx.mcpReq.signal;
       const limit = a.limit ?? 20;
       const offset = a.offset ?? 0;
-      const res = await client().listCharts(
-        {
-          search: a.query,
-          folderId: a.folder_id,
-          teamId: a.team_id,
-          workspace: a.workspace,
-          published: a.published,
-          orderBy: a.order_by ?? "lastModifiedAt",
-          order: a.order_by === "title" ? "ASC" : "DESC",
-          limit: a.type ? 100 : limit,
-          offset,
-          deleted: a.deleted,
-          userId: a.team_id || a.workspace ? undefined : "me",
-        },
-        ctx.mcpReq.signal,
-      );
-      let list = res.list;
-      if (a.type) list = list.filter((c) => c.type === a.type).slice(0, limit);
-      const next = offset + res.list.length < res.total ? offset + res.list.length : null;
+      if (a.recent && (a.query || a.folder_id !== undefined || a.published !== undefined || a.deleted))
+        return text("`recent` cannot be combined with query, folder_id, published or deleted.", {
+          isError: true,
+        });
+      const workspace = a.recent ? (a.workspace ?? (await c.me(signal)).workspaces?.[0]?.slug) : a.workspace;
+      if (a.recent && !workspace)
+        return text("No workspace found; pass `workspace` (see whoami).", { isError: true });
+      const page = (off: number, n: number) =>
+        a.recent
+          ? c.recentCharts(a.recent, { workspace: workspace!, limit: n, offset: off }, signal)
+          : c.listCharts(
+              {
+                search: a.query,
+                folderId: a.folder_id,
+                teamId: a.team_id,
+                workspace: a.workspace,
+                published: a.published,
+                orderBy: a.order_by ?? "lastModifiedAt",
+                order: a.order_by === "title" ? "ASC" : "DESC",
+                limit: n,
+                offset: off,
+                deleted: a.deleted,
+                userId: a.team_id || a.workspace ? undefined : "me",
+              },
+              signal,
+            );
+      // The API has no type filter: scan up to 5 pages of 100 and filter here.
+      const list: Chart[] = [];
+      let scanned = offset;
+      let total = 0;
+      scan: for (let i = 0; i < (a.type ? 5 : 1); i++) {
+        const res = await page(scanned, a.type ? 100 : limit);
+        total = res.total;
+        if (!res.list.length) break;
+        for (const ch of res.list) {
+          scanned++; // next_offset resumes right after the last chart returned
+          if (!a.type || ch.type === a.type) list.push(ch);
+          if (list.length >= limit) break scan;
+        }
+        if (scanned >= total) break;
+      }
+      const res = { total };
+      const next = scanned < total ? scanned : null;
       return text(
         list.length
           ? `${list.map((c) => `- ${chartLine(c)}`).join("\n")}\n\n${res.total} total${next !== null ? ` · next page: offset=${next}` : ""}`

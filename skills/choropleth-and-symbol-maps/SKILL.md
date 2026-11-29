@@ -33,6 +33,10 @@ ISO codes (`DEU`, `DE`), AGS/RS (German districts), FIPS (US), NUTS ids match un
 
 World map (`world-2019`) keys: `DW_STATE_CODE` = ISO 3166 alpha-3, `ISO_2` alpha-2, `DW_NAME` English name.
 
+### Your own regions (custom basemap)
+
+When no Datawrapper basemap has the regions (constituencies, sales territories, school districts), pass the geometry yourself: `map.topojson` (a TopoJSON Topology object, under 5 MB) plus `map.key_attr` (the region property matching your region column) instead of `map.basemap`; optional `map.label_attr` and `map.projection` (`geoAzimuthalEqualArea` default for regions, `geoNaturalEarth1` for the world, `geoAlbersUsa` for the US). GeoJSON is not accepted — convert it with mapshaper (Export → TopoJSON) and simplify large files. The server checks the keys against your data, reports unmatched rows and fixes ring orientation (wrongly wound files otherwise render as a filled globe).
+
 ## Color scales
 
 - **Sequential** (low → high): one hue, light to dark. Default choice.

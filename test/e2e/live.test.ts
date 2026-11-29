@@ -1,6 +1,6 @@
 /**
  * Live end-to-end tests against the real Datawrapper API.
- * Run with: npm run e2e   (needs DATAWRAPPER_API_KEY; uses ~6 creates, 1 publish, ~8 exports)
+ * Run with: npm run e2e   (needs DATAWRAPPER_API_KEY; uses ~6 creates, 1 publish, ~10 exports)
  * All charts are created in a temporary folder and permanently deleted afterwards.
  */
 import { readFileSync } from "node:fs";
@@ -140,11 +140,30 @@ describe.skipIf(!token)("live Datawrapper API", () => {
             [13.3995, 52.5175],
           ],
         },
+        { type: "arrow", from: [13.3777, 52.5163], to: [13.4094, 52.5208], curve: 0.5 },
+        { type: "arrow", from: [13.37, 52.505], to: [13.4, 52.515], style: "flow", width: 12 },
       ],
+      map: {
+        compass: true,
+        scale_bar: true,
+        view: { pitch: 30 },
+        legend: { title: "Legend", items: [{ label: "Landmark", icon: "circle", color: "#333333" }] },
+      },
       folder_id: folderId,
     });
     expect(r.isError, r.text).toBeFalsy();
-    created.push(idFrom(r.text)!);
+    const id = idFrom(r.text)!;
+    created.push(id);
+    const c = new DatawrapperClient({ token: token! });
+    const data = (await c.getData(id)) as unknown as string;
+    const markers = (typeof data === "string" ? JSON.parse(data) : data).markers as { type: string }[];
+    expect(markers.filter((m) => m.type === "arrow")).toHaveLength(2);
+    const vis = (await c.getChart(id)).metadata.visualize as {
+      view: { pitch: number };
+      key: { items: unknown[] };
+    };
+    expect(vis.view.pitch).toBe(30);
+    expect(vis.key.items).toHaveLength(1);
   });
 
   it("creates a table with heatmap, publishes (confirmed) and exports", async () => {
@@ -171,6 +190,38 @@ describe.skipIf(!token)("live Datawrapper API", () => {
     const exp = await session.call("export_chart", { chart_id: id, format: "png", width: 400, zoom: 1 });
     expect(exp.isError, exp.text).toBeFalsy();
     expect((exp.content as { type: string }[])[0]?.type).toBe("image");
+
+    // width × zoom > 2000 px goes through the async export
+    const big = await session.call("export_chart", { chart_id: id, format: "png", width: 1200, zoom: 2 });
+    expect(big.isError, big.text).toBeFalsy();
+    expect((big.content as { type: string }[])[0]?.type).toBe("image");
+
+    const embed = await session.call("get_embed_code", {
+      chart_id: id,
+      variant: "all",
+      flags: { dark: true },
+    });
+    expect(embed.isError, embed.text).toBeFalsy();
+    const codes = (embed.structuredContent as { embed_codes: { variant: string; code: string }[] })
+      .embed_codes;
+    expect(codes.map((c) => c.variant)).toEqual(["responsive", "iframe", "script", "amp", "oembed"]);
+    expect(codes.find((c) => c.variant === "script")!.code).toContain('data-dark="true"');
+
+    const posted = await session.call("add_comment", {
+      chart_id: id,
+      text: "e2e comment",
+      user_confirmed: true,
+    });
+    expect(posted.isError, posted.text).toBeFalsy();
+    const comments = await session.call("get_comments", { chart_id: id });
+    expect(comments.text).toContain("e2e comment");
+    expect(JSON.stringify(comments)).not.toMatch(/@/);
+  });
+
+  it("renames the temporary folder", async () => {
+    const r = await session.call("update_folder", { folder_id: folderId!, name: "mcp-e2e renamed" });
+    expect(r.isError, r.text).toBeFalsy();
+    expect((await new DatawrapperClient({ token: token! }).folder(folderId!)).name).toBe("mcp-e2e renamed");
   });
 
   it("search finds the created charts", async () => {

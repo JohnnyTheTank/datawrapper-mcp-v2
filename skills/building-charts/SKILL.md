@@ -30,6 +30,8 @@ Dates: ISO (`2024-03-01`), years (`2024`), months (`2024-03`), quarters (`2024 Q
 
 `describe_chart_type(type)` shows the column roles, an example and the options for any type.
 
+Live data: `data.external_url` (a public CSV) makes Datawrapper fetch the data itself, so published charts update without republishing. Add `data.external_metadata_url` (a public JSON such as `{"title": "…", "describe": {"intro": "…"}}`) to update texts live too; its values override what is set on the chart.
+
 ## The `style` field (preferred)
 
 Intent-level settings, mapped to the right option for each chart type:

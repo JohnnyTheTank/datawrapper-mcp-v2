@@ -21,6 +21,7 @@ import { DatawrapperClient } from "./dw/client.js";
 import { registerChartTools } from "./tools/charts.js";
 import { registerDiscoveryTools } from "./tools/discovery.js";
 import { registerMapTools } from "./tools/maps.js";
+import { registerOrganizeTools } from "./tools/organize.js";
 import { registerPublishTools } from "./tools/publish.js";
 import { safe, type ToolEnv, text } from "./tools/util.js";
 
@@ -32,7 +33,7 @@ Workflow
 1. Unsure which chart fits? analyze_data (local, free) → describe_chart_type for data shape and options.
 2. create_chart in ONE call with data + title + source + alt_text + style + annotations. It validates first and returns a PNG preview — look at it and fix issues with update_chart (same chart_id; never create duplicates).
 3. Choropleth maps: find_basemap → create_chart with map.basemap (regions are matched and normalized automatically; match_regions shows problems).
-4. Publish only when the user asks (publish_chart needs their confirmation). Deleting goes to the trash (restore_charts).
+4. Publish only when the user asks (publish_chart needs their confirmation). Other embed variants (script, AMP, oEmbed) and dark/plain versions: get_embed_code. Deleting goes to the trash (restore_charts).
 
 Good charts: a title that states the finding, a source, alt text, sorted bars, few colors with one highlight, readable labels. Detailed guidance: skills at skill://datawrapper/… or get_guide(topic).
 
@@ -127,6 +128,7 @@ export async function createServer(deps: ServerDeps, reqCtx: McpRequestContext):
   registerMapTools(env);
   registerChartTools(env);
   registerPublishTools(env);
+  registerOrganizeTools(env);
   await registerKnowledge(server, config);
   registerResources(server, env);
   registerPrompts(server, env);
@@ -392,7 +394,7 @@ function registerPrompts(server: McpServer, env: ToolEnv) {
           role: "user",
           content: {
             type: "text",
-            text: `Review Datawrapper chart ${chart_id}. Call get_chart(include: ['metadata','data']) and preview_chart (desktop and width 360 for mobile). Check: does the title state the finding; is the chart type right for the data; sorting; colors (few, meaningful, colorblind-safe, sufficient contrast); labels and number formats; axis range; annotations; source, byline and alt text; dark mode. List problems by severity, then propose the exact update_chart call to fix them (use dry_run first). Do not apply changes without my OK.`,
+            text: `Review Datawrapper chart ${chart_id}. Call get_chart(include: ['metadata','data']) and preview_chart (desktop and width 360 for mobile). Check: does the title state the finding; is the chart type right for the data; sorting; colors (few, meaningful, colorblind-safe, sufficient contrast); labels and number formats; axis range; annotations; source, byline and alt text; dark mode. If the chart has comments, read them with get_comments and take them into account. List problems by severity, then propose the exact update_chart call to fix them (use dry_run first). Do not apply changes without my OK; if I want the review shared with my team instead, post it with add_comment.`,
           },
         },
       ],

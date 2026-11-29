@@ -19,7 +19,15 @@ import {
 import { DatawrapperApiError, type DatawrapperClient, EDITOR_BASE_URL } from "../dw/client.js";
 import type { Chart, ChartMetadata } from "../dw/types.js";
 import { listBasemaps, matchRegions, searchBasemaps } from "../maps/basemaps.js";
-import { buildMarkers, fitView, type MarkerInput } from "../maps/markers.js";
+import {
+  buildLegend,
+  buildMarkers,
+  fitView,
+  type LegendInput,
+  type LOCATOR_LAYERS,
+  type MarkerInput,
+} from "../maps/markers.js";
+import { prepareTopology, TopoJsonError } from "../maps/topojson.js";
 import {
   applyMergePatch,
   type DiffEntry,
@@ -57,6 +65,15 @@ export interface ChartContentInput {
     lon_column?: string;
     style?: string;
     mini_map?: boolean;
+    topojson?: Record<string, unknown>;
+    key_attr?: string;
+    label_attr?: string;
+    projection?: string;
+    view?: { bearing?: number; pitch?: number; center?: [number, number]; zoom?: number };
+    layers?: Partial<Record<(typeof LOCATOR_LAYERS)[number], boolean>>;
+    compass?: boolean;
+    scale_bar?: boolean;
+    legend?: LegendInput | false;
   };
   axes?: Record<string, string | string[]>;
   style?: Style;
@@ -73,6 +90,8 @@ export interface BuildResult {
   /** CSV text or marker JSON to upload, if any. */
   upload?: string | Record<string, unknown>;
   externalData?: string;
+  /** Custom basemap TopoJSON to upload as `<chartId>.map.json`. */
+  customBasemap?: string;
   warnings: string[];
   notes: string[];
   data?: NormalizedData;
@@ -242,6 +261,18 @@ export async function buildChart(
     if (input.map?.style) meta.visualize!.style = input.map.style;
     if (input.map?.mini_map !== undefined)
       meta.visualize!.miniMap = { enabled: input.map.mini_map, opt: "globe" };
+    const map = input.map ?? {};
+    if (map.view) {
+      const view = { ...((meta.visualize!.view as Record<string, unknown> | undefined) ?? {}) };
+      for (const [k, v] of Object.entries(map.view)) if (v !== undefined) view[k] = v;
+      // A manual center/zoom must win over the fitted bounds the editor keeps in view.fit.
+      if (map.view.center || map.view.zoom !== undefined) view.fit = null;
+      meta.visualize!.view = view;
+    }
+    if (map.layers) meta.visualize!.visibility = { ...map.layers };
+    if (map.compass !== undefined) meta.visualize!.compass = map.compass;
+    if (map.scale_bar !== undefined) meta.visualize!.scale = map.scale_bar;
+    if (map.legend !== undefined) meta.visualize!.key = buildLegend(map.legend, warnings);
   } else if (input.markers) {
     throw new ChartInputError(`\`markers\` only work with locator-map; ${type.id} needs \`data\`.`);
   }
@@ -264,6 +295,7 @@ export async function buildChart(
         meta.data!["upload-method"] = "external-data";
         meta.data!["external-data"] = data.externalUrl;
         meta.data!["use-datawrapper-cdn"] = true;
+        if (data.externalMetadataUrl) meta.data!["external-metadata"] = data.externalMetadataUrl;
       }
       notes.push(
         "Datawrapper fetches the external data itself; the chart updates when the source changes (published charts refresh on republish or via the CDN).",
@@ -297,7 +329,13 @@ export async function buildChart(
   }
 
   // ---------------------------------------------------------------- maps
-  if (type.id === "d3-maps-choropleth" || (type.id === "d3-maps-symbols" && input.map?.basemap)) {
+  let customBasemap: string | undefined;
+  if (input.map?.topojson) {
+    if (type.id !== "d3-maps-choropleth")
+      throw new ChartInputError("map.topojson works with d3-maps-choropleth only.");
+    if (input.map.basemap) throw new ChartInputError("Pass either map.basemap or map.topojson, not both.");
+    customBasemap = applyCustomMap(input, effectiveData, meta, warnings, notes);
+  } else if (type.id === "d3-maps-choropleth" || (type.id === "d3-maps-symbols" && input.map?.basemap)) {
     await applyMap(
       client,
       type,
@@ -429,7 +467,62 @@ export async function buildChart(
   for (const [k, v] of Object.entries(meta)) if (Object.keys(v).length) metadata[k] = v;
   if (input.metadata) metadata = mergePatches(metadata, input.metadata);
 
-  return { metadata, upload, externalData, warnings: dedupe(warnings), notes, data };
+  return { metadata, upload, externalData, customBasemap, warnings: dedupe(warnings), notes, data };
+}
+
+/** Choropleth on an uploaded TopoJSON: validate locally, bind columns, report unmatched regions. */
+function applyCustomMap(
+  input: ChartContentInput,
+  effectiveData: NormalizedData | undefined,
+  meta: Record<string, Record<string, unknown>>,
+  warnings: string[],
+  notes: string[],
+): string {
+  const m = input.map!;
+  if (!m.key_attr)
+    throw new ChartInputError("map.topojson needs map.key_attr: the region property that matches your data.");
+  let prepared: ReturnType<typeof prepareTopology>;
+  try {
+    prepared = prepareTopology(m.topojson, m.key_attr, m.label_attr);
+  } catch (e) {
+    if (e instanceof TopoJsonError) throw new ChartInputError(e.message);
+    throw e;
+  }
+  warnings.push(...prepared.warnings);
+  Object.assign(meta.visualize!, {
+    basemap: "custom_upload",
+    basemapProjection: m.projection ?? "geoAzimuthalEqualArea",
+    basemapRegions: prepared.objectName,
+    "map-key-attr": m.key_attr,
+    ...(m.label_attr ? { "map-label-attr": m.label_attr } : {}),
+  });
+  if (!effectiveData) return prepared.json;
+  const regionCol =
+    (m.region_column && effectiveData.columns.find((c) => c.name === m.region_column)) ||
+    effectiveData.columns.find((c) => c.type === "text") ||
+    effectiveData.columns[0];
+  const valueCol =
+    (m.value_column && effectiveData.columns.find((c) => c.name === m.value_column)) ||
+    effectiveData.columns.find((c) => c.type === "number" && c !== regionCol);
+  if (!regionCol || !valueCol)
+    throw new ChartInputError("The data needs a region column and a numeric value column.");
+  if (!input.axes) Object.assign(meta.axes!, { keys: regionCol.name, values: valueCol.name });
+  const keys = new Set(prepared.keys);
+  const idx = effectiveData.headers.indexOf(regionCol.name);
+  const values = effectiveData.rows.map((r) => String(r[idx] ?? ""));
+  const unmatched = values.filter((v) => !keys.has(v));
+  if (unmatched.length === values.length)
+    throw new ChartInputError(
+      `None of the values in "${regionCol.name}" match the TopoJSON property "${m.key_attr}" (e.g. ${prepared.keys.slice(0, 5).join(", ")}).`,
+    );
+  if (unmatched.length)
+    warnings.push(
+      `${unmatched.length} value(s) in "${regionCol.name}" have no region in the TopoJSON and will not be shown: ${unmatched.slice(0, 8).join(", ")}.`,
+    );
+  notes.push(
+    `Custom basemap: ${prepared.keys.length} regions in object "${prepared.objectName}", ${values.length - unmatched.length}/${values.length} data rows matched.`,
+  );
+  return prepared.json;
 }
 
 async function applyMap(
@@ -604,6 +697,14 @@ export async function createChart(
   const warnings = [...built.warnings];
   const notes = [...built.notes];
   try {
+    if (built.customBasemap)
+      await client.putAsset(
+        chart.id,
+        `${chart.id}.map.json`,
+        built.customBasemap,
+        "application/json",
+        signal,
+      );
     if (built.upload !== undefined) await client.putData(chart.id, built.upload, signal);
     if (built.externalData) await client.refreshData(chart.id, signal).catch(() => undefined);
   } catch (e) {
@@ -738,6 +839,14 @@ export async function updateChart(
   let chart = current;
   if (Object.keys(patch).length) chart = await client.patchChart(current.id, patch, signal);
   try {
+    if (built.customBasemap)
+      await client.putAsset(
+        current.id,
+        `${current.id}.map.json`,
+        built.customBasemap,
+        "application/json",
+        signal,
+      );
     if (built.upload !== undefined) await client.putData(current.id, built.upload, signal);
     if (built.externalData) await client.refreshData(current.id, signal).catch(() => undefined);
   } catch (e) {

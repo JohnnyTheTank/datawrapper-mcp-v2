@@ -10,6 +10,69 @@ type Icon = { path: string; width?: number; height?: number; "horiz-adv-x"?: num
 export const ICONS = iconsJson as Record<string, Icon>;
 export const ICON_IDS = Object.keys(ICONS);
 
+/** Toggleable basemap layers of locator maps (`metadata.visualize.visibility`). */
+export const LOCATOR_LAYERS = [
+  "boundary_country",
+  "boundary_state",
+  "building",
+  "building3d",
+  "glaciers",
+  "green",
+  "mountains",
+  "roads",
+  "urban",
+  "water",
+] as const;
+
+export interface LegendInput {
+  title?: string;
+  items?: { label: string; icon?: string; color?: string }[];
+  position?: "top" | "bottom";
+  layout?: "list" | "grid";
+}
+
+/** Locator-map legend (`metadata.visualize.key`) in the shape the editor stores. */
+export function buildLegend(legend: LegendInput | false, warnings: string[]): Record<string, unknown> {
+  if (legend === false) return { enabled: false };
+  return {
+    enabled: true,
+    title: legend.title ?? "",
+    position: legend.position ?? "bottom",
+    style: legend.layout ?? "list",
+    items: (legend.items ?? []).map((it) => {
+      let iconId = it.icon ?? "circle";
+      if (!ICONS[iconId]) {
+        warnings.push(`Unknown legend icon "${iconId}"; using "circle".`);
+        iconId = "circle";
+      }
+      const icon = ICONS[iconId]!;
+      return {
+        id: annotationId(),
+        type: "point",
+        text: it.label,
+        icon: {
+          id: iconId,
+          width: 1000,
+          height: 1000,
+          "horiz-adv-x": 1000,
+          ...icon,
+          scale: 1,
+          text: { enabled: false },
+        },
+        markerColor: it.color ?? "#333333",
+        stroke: "none",
+        iconText: "",
+        highlight: false,
+        fillOpacity: 1,
+        markerPattern: false,
+        strokeOpacity: 1,
+        backgroundColor: "none",
+        markerTextColor: "",
+      };
+    }),
+  };
+}
+
 const lonLat = z.tuple([z.number().min(-180).max(180), z.number().min(-90).max(90)]);
 
 export const markerSchema = z.discriminatedUnion("type", [
@@ -57,6 +120,35 @@ export const markerSchema = z.discriminatedUnion("type", [
     stroke: z.string().optional(),
     tooltip: z.string().optional(),
   }),
+  z.object({
+    type: z.literal("arrow"),
+    title: z.string().optional().describe("Name shown in the editor's marker list (not on the map)."),
+    from: lonLat.describe("Tail as [lon, lat]."),
+    to: lonLat.describe("Tip as [lon, lat]."),
+    style: z
+      .enum(["line", "flow"])
+      .optional()
+      .describe("line (default): thin arrow. flow: thick tapered band for movements/migration."),
+    color: z.string().optional().describe("Default '#333333'."),
+    opacity: z.number().min(0).max(1).optional(),
+    width: z
+      .number()
+      .min(1)
+      .max(50)
+      .optional()
+      .describe("line: 2–5 px (default 2). flow: weight 1–50 (default 14)."),
+    curve: z
+      .number()
+      .min(-1)
+      .max(1)
+      .optional()
+      .describe(
+        "Bend: 0 straight (default), 0.3 slight, 0.5 gentle, 1 strong. Positive bends to the right of the travel direction, negative to the left.",
+      ),
+    head: z.enum(["triangle", "lines"]).optional().describe("Arrow head. Flow arrows only have 'triangle'."),
+    bidirectional: z.boolean().optional().describe("line style only: heads on both ends."),
+    gradient: z.boolean().optional().describe("flow style only: fade from tail to tip."),
+  }),
 ]);
 
 export type MarkerInput = z.infer<typeof markerSchema>;
@@ -73,6 +165,7 @@ const ANCHOR = {
 
 export function buildMarkers(inputs: MarkerInput[], warnings: string[]): Record<string, unknown>[] {
   return inputs.map((m) => {
+    if (m.type === "arrow") return buildArrow(m, warnings);
     if (m.type === "point") {
       const iconId = m.icon ?? "circle";
       let icon = ICONS[iconId];
@@ -190,13 +283,86 @@ export function buildMarkers(inputs: MarkerInput[], warnings: string[]): Record<
   });
 }
 
+/**
+ * Datawrapper's `curve.angle` is the apex angle at the Bézier control point: ±180 is straight,
+ * smaller magnitudes bend more (90 ≈ strong, below ~60 the arrow loops off the map); 0 means
+ * straight. The sign picks the side. Map a friendly bend -1…1 onto ±180…±90.
+ */
+function curveAngle(bend = 0): number {
+  if (!bend) return 0;
+  return Math.sign(bend) * Math.round(180 - Math.min(1, Math.abs(bend)) * 90);
+}
+
+/** Point the curved arrow passes at its middle (quadratic Bézier: half the control offset). */
+function arrowBulge(from: [number, number], to: [number, number], bend = 0): [number, number] | undefined {
+  const apex = Math.abs(curveAngle(bend));
+  if (!apex || apex >= 180) return undefined;
+  const k = Math.cos((((from[1] + to[1]) / 2) * Math.PI) / 180) || 1;
+  const dx = (to[0] - from[0]) * k;
+  const dy = to[1] - from[1];
+  const chord = Math.hypot(dx, dy);
+  if (!chord) return undefined;
+  const h = chord / 2 / Math.tan(((apex / 2) * Math.PI) / 180) / 2;
+  const s = Math.sign(bend);
+  // Positive bends to the right of the travel direction (clockwise normal).
+  const nx = (dy / chord) * s;
+  const ny = (-dx / chord) * s;
+  return [(from[0] + to[0]) / 2 + (nx * h) / k, (from[1] + to[1]) / 2 + ny * h];
+}
+
+const LINE_WEIGHTS = ["style0", "style1", "style2", "style3"] as const; // 2, 3, 4, 5 px
+
+function buildArrow(m: Extract<MarkerInput, { type: "arrow" }>, warnings: string[]): Record<string, unknown> {
+  const flow = m.style === "flow";
+  const base = {
+    id: annotationId(),
+    type: "arrow",
+    title: m.title ?? "",
+    // Datawrapper bends exactly north–south arrows to the opposite side; a tiny offset keeps
+    // the side rule (positive = right of travel direction) consistent.
+    coordinates: { tail: m.from, tip: m.from[0] === m.to[0] ? [m.to[0] + 1e-6, m.to[1]] : m.to },
+    color: m.color ?? "#333333",
+    opacity: m.opacity ?? 1,
+    curve: { angle: curveAngle(m.curve), offset: 0.5 },
+    visibility: { enabled: true },
+  };
+  if (flow) {
+    if (m.head === "lines") warnings.push("Flow arrows only have a 'triangle' head; used triangle.");
+    if (m.bidirectional)
+      warnings.push("`bidirectional` only applies to line arrows; ignored for the flow arrow.");
+    return {
+      ...base,
+      arrowType: "flow",
+      head: "triangle",
+      flowWeight: Math.round(m.width ?? 14),
+      gradient: m.gradient ?? false,
+      taper: { direction: "tail", headStrength: 1.5, tailStrength: 0.9 },
+    };
+  }
+  if (m.gradient) warnings.push("`gradient` only applies to flow arrows; ignored for the line arrow.");
+  if (m.width !== undefined && (m.width < 2 || m.width > 5))
+    warnings.push(`Line arrows are 2–5 px wide; used ${Math.min(5, Math.max(2, Math.round(m.width)))} px.`);
+  const px = Math.min(5, Math.max(2, Math.round(m.width ?? 2)));
+  return {
+    ...base,
+    arrowType: "line",
+    head: m.head ?? "lines",
+    bidirectional: m.bidirectional ?? false,
+    lineWeight: LINE_WEIGHTS[px - 2],
+  };
+}
+
 /** Compute a locator-map view (center/zoom) that fits all markers. */
 export function fitView(inputs: MarkerInput[], height = 75): Record<string, unknown> {
   const pts: [number, number][] = [];
   for (const m of inputs) {
     if (m.type === "point") pts.push([m.lon, m.lat]);
     else if (m.type === "line") pts.push(...m.coordinates);
-    else for (const ring of m.coordinates) pts.push(...ring);
+    else if (m.type === "arrow") {
+      pts.push(m.from, m.to);
+      const bulge = arrowBulge(m.from, m.to, m.curve);
+      if (bulge) pts.push(bulge);
+    } else for (const ring of m.coordinates) pts.push(...ring);
   }
   if (!pts.length) return { center: [0, 20], zoom: 1, height, pitch: 0, bearing: 0 };
   const lons = pts.map((p) => p[0]);

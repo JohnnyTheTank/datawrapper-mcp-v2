@@ -13,10 +13,22 @@ const GROUPS: [string, string[]][] = [
     ["create_chart", "update_chart", "preview_chart", "get_chart", "search_charts", "open_in_editor"],
   ],
   ["🗺️ Maps", ["find_basemap", "match_regions"]],
-  ["🚀 Publish & export", ["publish_chart", "unpublish_chart", "export_chart"]],
+  ["🚀 Publish & export", ["publish_chart", "get_embed_code", "unpublish_chart", "export_chart"]],
   [
     "🗂️ Organise",
-    ["copy_chart", "move_charts", "create_folder", "list_folders", "delete_chart", "restore_charts"],
+    [
+      "copy_chart",
+      "move_charts",
+      "create_folder",
+      "update_folder",
+      "copy_folder",
+      "delete_folder",
+      "list_folders",
+      "delete_chart",
+      "restore_charts",
+      "get_comments",
+      "add_comment",
+    ],
   ],
 ];
 

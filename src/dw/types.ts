@@ -55,6 +55,10 @@ export interface Chart {
   organizationId?: string | null;
   workspace?: string;
   externalData?: string | null;
+  /** Number of open comments (with `openComments=true`). */
+  openComments?: number;
+  /** Source chart id for copies and forks. */
+  forkedFrom?: string | null;
   forkable?: boolean;
   isFork?: boolean;
   thumbnails?: { full?: string; plain?: string };
@@ -94,6 +98,17 @@ export interface EmbedCode {
   title?: string;
   template?: string;
   code: string;
+}
+
+export interface OEmbed {
+  type: string;
+  version: string;
+  provider_name: string;
+  provider_url: string;
+  title: string;
+  html: string;
+  width: number | string;
+  height: number | string;
 }
 
 export type ExportFormat = "png" | "pdf" | "svg";
@@ -151,6 +166,18 @@ export interface Folder {
   charts?: number | { id: string; title: string; type: string }[];
   folders?: Folder[];
   children?: Folder[];
+}
+
+export interface ChartComment {
+  id: number;
+  chartId: string;
+  parentId: number | null;
+  archived?: boolean;
+  createdAt: string;
+  body: string;
+  /** Contains the author's email address, which this server never returns. */
+  author?: { name?: string };
+  children?: ChartComment[];
 }
 
 export interface FolderList {

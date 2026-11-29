@@ -3,7 +3,7 @@ import * as z from "zod/v4";
 import { annotationSchema } from "../catalog/annotations.js";
 import { styleSchema } from "../catalog/style.js";
 import { dataInputSchema } from "../data/normalize.js";
-import { markerSchema } from "../maps/markers.js";
+import { LOCATOR_LAYERS, markerSchema } from "../maps/markers.js";
 
 export const describeFields = {
   title: z
@@ -61,6 +61,68 @@ export const mapFields = z
       .optional()
       .describe("Locator maps: basemap style (default dw-light)."),
     mini_map: z.boolean().optional().describe("Locator maps: show an inset globe/overview map."),
+    topojson: z
+      .record(z.string(), z.unknown())
+      .optional()
+      .describe(
+        "Choropleth maps: your own basemap as a TopoJSON Topology object (< 5 MB) instead of map.basemap — e.g. constituencies or sales regions. Needs map.key_attr.",
+      ),
+    key_attr: z
+      .string()
+      .optional()
+      .describe("With topojson: region property whose values match the region column (e.g. 'id', 'AGS')."),
+    label_attr: z.string().optional().describe("With topojson: region property used as region name."),
+    projection: z
+      .enum([
+        "geoAzimuthalEqualArea",
+        "geoNaturalEarth1",
+        "geoConicEquidistant",
+        "geoConicConformal",
+        "geoAlbersUsa",
+      ])
+      .optional()
+      .describe(
+        "With topojson: map projection (default geoAzimuthalEqualArea; geoNaturalEarth1 for world maps).",
+      ),
+    view: z
+      .object({
+        bearing: z.number().min(-180).max(180).optional().describe("Rotation in degrees (0 = north up)."),
+        pitch: z.number().min(0).max(60).optional().describe("Tilt in degrees for a 3D look (0 = flat)."),
+        center: z
+          .tuple([z.number().min(-180).max(180), z.number().min(-90).max(90)])
+          .optional()
+          .describe("[lon, lat]. Default: fitted to the markers."),
+        zoom: z.number().min(0).max(16).optional().describe("0 = world … 16 = street. Default: fitted."),
+      })
+      .optional()
+      .describe("Locator maps: camera. Unset fields keep the fitted/current values."),
+    layers: z
+      .partialRecord(z.enum(LOCATOR_LAYERS), z.boolean())
+      .optional()
+      .describe("Locator maps: show/hide basemap layers, e.g. {building3d: true, roads: false}."),
+    compass: z.boolean().optional().describe("Locator maps: show a compass."),
+    scale_bar: z.boolean().optional().describe("Locator maps: show a scale bar."),
+    legend: z
+      .union([
+        z.literal(false),
+        z.object({
+          title: z.string().optional(),
+          items: z
+            .array(
+              z.object({
+                label: z.string(),
+                icon: z.string().optional().describe("Icon id like the point markers (default 'circle')."),
+                color: z.string().optional().describe("Hex color (default '#333333')."),
+              }),
+            )
+            .max(30)
+            .optional(),
+          position: z.enum(["top", "bottom"]).optional().describe("Default bottom."),
+          layout: z.enum(["list", "grid"]).optional().describe("Default list."),
+        }),
+      ])
+      .optional()
+      .describe("Locator maps: legend (key) below or above the map; false removes it."),
   })
   .describe("Map settings for choropleth, symbol and locator maps.");
 

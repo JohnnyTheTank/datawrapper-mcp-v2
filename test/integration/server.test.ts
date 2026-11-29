@@ -26,11 +26,12 @@ describe("server surface", () => {
         "export_chart",
         "delete_chart",
         "restore_charts",
+        "get_embed_code",
         "get_guide",
       ]),
     );
     expect(names).not.toContain("list_marker_icons");
-    expect(tools).toHaveLength(22);
+    expect(tools).toHaveLength(28);
     for (const t of tools) {
       expect(t.annotations, t.name).toBeDefined();
       expect(t.description?.startsWith("Datawrapper"), t.name).toBe(true);

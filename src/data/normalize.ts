@@ -33,6 +33,12 @@ export const dataInputSchema = z
       .describe(
         "Public URL of a CSV (or JSON for locator maps) that Datawrapper fetches itself, making the chart update when the source changes (live data).",
       ),
+    external_metadata_url: z
+      .url()
+      .optional()
+      .describe(
+        'With external_url: public URL of a JSON file with chart properties (e.g. {"title": …, "describe": {"intro": …}}) that the chart reads live, so titles and notes can change without republishing. Its values override the ones set on the chart.',
+      ),
     google_sheet: z
       .url()
       .optional()
@@ -67,6 +73,7 @@ export interface ColumnProfile {
 
 export interface NormalizedData {
   kind: "inline" | "external" | "google_sheet";
+  externalMetadataUrl?: string;
   csv?: string;
   externalUrl?: string;
   headers: string[];
@@ -246,10 +253,13 @@ export function normalizeData(input: DataInput): NormalizedData {
     );
   }
   const warnings: string[] = [];
+  if (input.external_metadata_url && !input.external_url)
+    throw new DataError("external_metadata_url only works together with external_url (live data).");
   if (input.external_url) {
     return {
       kind: "external",
       externalUrl: input.external_url,
+      externalMetadataUrl: input.external_metadata_url,
       headers: [],
       rows: [],
       rowCount: 0,

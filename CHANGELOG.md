@@ -1,5 +1,38 @@
 # Changelog — Datawrapper MCP V2
 
+## 1.2.0 — 2026-11-29
+
+Aligned with every page of datawrapper.de/developer. Each feature was checked against the live API (round-trips, rendered previews, embeds in a browser) before it was built; where the API behaves differently from the docs, the server follows the API.
+
+### New tools (28 instead of 22)
+
+- **`get_embed_code`**: responsive iframe, fixed iframe, script embed (web component), Google AMP and oEmbed, with render flags (`dark` true/false/auto, `plain`, `static`, `logo`, `transparent`, `fitchart`, `search`) and the share URL. Uses no quota. Notes flags a chart type ignores, and that the script embed has a transparent background (dark mode needs a dark page).
+- **`update_folder`** (rename, move under another folder, to the root or into a team), **`copy_folder`** (with subfolders and charts), **`delete_folder`** (with confirmation; says beforehand that subfolders are deleted and charts move to the root, which is what the API does).
+- **`get_comments`** and **`add_comment`** (with confirmation): comment threads from the Datawrapper editor. Author emails are never returned. Chart headers show the number of open comments; the `review_chart` prompt reads them.
+
+### Maps
+
+- **Arrow markers** on locator maps (`type: "arrow"`): thin line arrows and thick flow arrows (gradient, taper), with `curve` from −1 to 1. Datawrapper's `curve.angle` is the apex angle at the control point (180 = straight, small values loop off the map), not a bend in degrees; `curve` maps onto it, positive bends to the right of the travel direction, and the fitted view includes the bulge.
+- Locator map `map.view` (`bearing`, `pitch`, `center`, `zoom`), `map.layers` (incl. `building3d`), `compass`, `scale_bar` and `legend` (key with icon items).
+- **Custom basemaps**: `map.topojson` + `map.key_attr` for choropleths on your own regions. Validated locally (GeoJSON is rejected with a conversion hint, keys are checked against the data) and rings are rewound with d3-geo's spherical area — wrongly wound files otherwise render as a filled globe.
+
+### Data, export, publish, search
+
+- `data.external_metadata_url`: live titles/descriptions from a JSON file (its values override the chart's).
+- `export_chart` uses the async export for PDF/SVG and PNGs wider than 2000 px (polls `425 Too Early`), with a sync fallback; new `ligatures` and `logo_id`. The paid-plan hint also covers async PDF/SVG.
+- `publish_chart`: `notify_webhooks: false` publishes without calling the workspace webhooks.
+- `copy_chart`: `chart_ids` copies up to 100 charts at once (also into another team) via `POST /charts/copy`; sources are matched by `forkedFrom`.
+- `search_charts`: `recent: edited | published | viewed`; the `type` filter scans up to 500 charts (the API has no type filter) and `next_offset` resumes after the last hit.
+
+### Fixes
+
+- **No duplicate charts after network errors**: a POST is only retried when the connection was never made (it may already have created a chart and used quota).
+
+### Not added
+
+- `waterfall` and `dual-axis` are listed in the docs but the API rejects them for this account ("Invalid visualization type") and `/visualizations` does not offer them, so they stay unsupported until they can be verified.
+- Webhooks are configured in the workspace settings only (no API); interaction events are documented in the publishing skill.
+
 ## 1.1.0 — 2026-11-29
 
 Fixes found by building all 25 chart types against the live API, running the full chart lifecycle (publish, republish, unpublish, copy, move, export, delete, restore) and clicking through the MCP App viewer against the real server.

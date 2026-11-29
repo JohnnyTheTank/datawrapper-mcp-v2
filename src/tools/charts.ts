@@ -209,15 +209,21 @@ export function registerChartTools({ server, client, config }: ToolEnv) {
     {
       title: "Copy chart",
       description:
-        "Datawrapper: duplicate a chart (data, settings, annotations) as a new draft, to make variants or update a chart for a new period without touching the original. `fork` copies a public forkable chart from someone else.",
+        "Datawrapper: duplicate a chart (data, settings, annotations) as a new draft, to make variants or update a chart for a new period without touching the original. `chart_ids` copies up to 100 charts at once, also into another team. `fork` copies a public forkable chart from someone else. Each copy counts as a create operation.",
       inputSchema: z.object({
-        chart_id: chartId,
+        chart_id: chartId.optional().describe("The chart to copy (or use chart_ids)."),
+        chart_ids: z.array(chartId).min(1).max(100).optional().describe("Copy several charts in one call."),
         mode: z
           .enum(["copy", "fork"])
           .optional()
           .describe("copy (default): your own chart. fork: a public 'forkable' chart (River)."),
-        title: z.string().optional().describe("Title for the copy (default: 'Copy of …')."),
-        folder_id: z.number().int().optional(),
+        title: z.string().optional().describe("Title for the copy (single chart only; default: '… (Copy)')."),
+        folder_id: z.number().int().nullable().optional().describe("Destination folder; null = root."),
+        team_id: z.string().nullable().optional().describe("Destination team; null = your personal charts."),
+        mark_as_copy: z
+          .boolean()
+          .optional()
+          .describe("chart_ids: append '(Copy)' to the titles (default true)."),
       }),
       annotations: {
         readOnlyHint: false,
@@ -226,11 +232,36 @@ export function registerChartTools({ server, client, config }: ToolEnv) {
         openWorldHint: true,
       },
     },
-    safe(async ({ chart_id, mode, title, folder_id }, ctx) => {
+    safe(async ({ chart_id, chart_ids, mode, title, folder_id, team_id, mark_as_copy }, ctx) => {
       const c = client();
       const signal = ctx.mcpReq.signal;
-      const original = mode === "fork" ? undefined : await c.getChart(chart_id, signal);
-      let copy = mode === "fork" ? await c.forkChart(chart_id, signal) : await c.copyChart(chart_id, signal);
+      if (!chart_id && !chart_ids) return text("Pass chart_id or chart_ids.", { isError: true });
+      if (chart_ids || team_id !== undefined) {
+        if (mode === "fork") return text("Forking works one chart at a time (chart_id).", { isError: true });
+        if (title && (chart_ids?.length ?? 0) > 1)
+          return text("`title` only works when copying a single chart.", { isError: true });
+        const ids = chart_ids ?? [chart_id!];
+        const destination =
+          folder_id !== undefined || team_id !== undefined
+            ? { folderId: folder_id ?? null, ...(team_id !== undefined ? { teamId: team_id } : {}) }
+            : undefined;
+        let copies = await c.copyCharts(ids, destination, mark_as_copy ?? true, signal);
+        if (title && copies[0]) copies = [await c.patchChart(copies[0].id, { title }, signal)];
+        return text(
+          `Copied ${plural(copies.length, "chart")}:\n${copies.map((cp, i) => `- \`${cp.forkedFrom ?? ids[i]}\` → \`${cp.id}\` "${cp.title}"`).join("\n")}\n\n${quotaNote("create", copies.length)}`,
+          {
+            structuredContent: {
+              copies: copies.map((cp, i) => ({
+                source_id: cp.forkedFrom ?? ids[i],
+                ...chartStructured(cp).chart,
+              })),
+            },
+          },
+        );
+      }
+      const id = chart_id!;
+      const original = mode === "fork" ? undefined : await c.getChart(id, signal);
+      let copy = mode === "fork" ? await c.forkChart(id, signal) : await c.copyChart(id, signal);
       const patch: Record<string, unknown> = {};
       if (title) patch.title = title;
       if (folder_id !== undefined) patch.folderId = folder_id;
@@ -238,7 +269,7 @@ export function registerChartTools({ server, client, config }: ToolEnv) {
       if (original && copy.theme !== original.theme) patch.theme = original.theme;
       if (Object.keys(patch).length) copy = await c.patchChart(copy.id, patch, signal);
       return text(
-        `Copied \`${chart_id}\` → new draft \`${copy.id}\`.\n${chartHeader(copy)}\n\n${quotaNote("create")}`,
+        `Copied \`${id}\` → new draft \`${copy.id}\`.\n${chartHeader(copy)}\n\n${quotaNote("create")}`,
         {
           structuredContent: chartStructured(copy),
         },

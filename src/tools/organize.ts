@@ -1,0 +1,270 @@
+/** Folder housekeeping (rename, move, copy, delete) and chart comments. */
+import type { ServerContext } from "@modelcontextprotocol/server";
+import * as z from "zod/v4";
+import type { DatawrapperClient } from "../dw/client.js";
+import type { ChartComment, Folder } from "../dw/types.js";
+import { plural } from "../lib/text.js";
+import { confirmAction, safe, type ToolEnv, text } from "./util.js";
+
+const chartId = z.string().regex(/^[A-Za-z0-9]{5}$/, "Chart ids are 5 characters, e.g. 'aBc12'.");
+const folderId = z.number().int().positive();
+const userConfirmed = z
+  .boolean()
+  .optional()
+  .describe(
+    "Confirmation flag for clients without a confirmation dialog: true means the user approved this exact action in the conversation. Ignored when the client shows its own dialog.",
+  );
+
+/** Subfolders and charts below a folder (recursive, capped to keep API calls bounded). */
+async function folderContents(c: DatawrapperClient, id: number, signal: AbortSignal) {
+  let folders = 0;
+  let charts = 0;
+  const queue = [id];
+  let name = "";
+  for (let i = 0; queue.length && i < 50; i++) {
+    const f = await c.folder(queue.shift()!, signal);
+    if (f.id === id) name = f.name ?? "";
+    else folders++;
+    charts += Array.isArray(f.charts) ? f.charts.length : 0;
+    for (const ch of f.children ?? []) queue.push(ch.id);
+  }
+  return { name, folders, charts, truncated: queue.length > 0 };
+}
+
+/** id → parent id for every folder in the compact tree. */
+async function folderParents(c: DatawrapperClient, signal: AbortSignal) {
+  const parents = new Map<number, number | null>();
+  const walk = (f: Folder, parent: number | null, root: boolean) => {
+    if (!root) parents.set(f.id, parent);
+    for (const ch of f.folders ?? f.children ?? []) walk(ch, root ? null : f.id, false);
+  };
+  for (const root of (await c.folders({}, signal)).list) walk(root, null, true);
+  return parents;
+}
+
+function formatComments(list: ChartComment[], depth = 0): string[] {
+  return list.flatMap((cm) => [
+    `${"  ".repeat(depth)}- [${cm.id}] ${cm.author?.name ?? "?"} (${cm.createdAt.slice(0, 16).replace("T", " ")}${cm.archived ? ", resolved" : ""}): ${cm.body}`,
+    ...formatComments(cm.children ?? [], depth + 1),
+  ]);
+}
+
+const stripComment = (cm: ChartComment): Record<string, unknown> => ({
+  id: cm.id,
+  parent_id: cm.parentId,
+  author: cm.author?.name ?? null,
+  created_at: cm.createdAt,
+  resolved: !!cm.archived,
+  body: cm.body,
+  replies: (cm.children ?? []).map(stripComment),
+});
+
+type Confirm = ReturnType<typeof confirmAction>;
+function notConfirmed(conf: Confirm, cancelled: string, ask: string) {
+  if (conf.status === "ask") return conf.result;
+  if (conf.status === "unsupported")
+    return text(
+      "This server requires a confirmation dialog for this action, but the client does not support elicitation. Do it in the Datawrapper app or use a client with confirmation support.",
+      { isError: true },
+    );
+  if (conf.status === "declined") return text(cancelled, { isError: true });
+  if (conf.status === "needs_arg") return text(ask, { isError: true });
+  return undefined;
+}
+
+export function registerOrganizeTools({ server, client, config }: ToolEnv) {
+  const confirm = (ctx: ServerContext, message: string, flag: boolean | undefined) =>
+    confirmAction(server, ctx, message, flag, config.requireElicitation);
+
+  // ------------------------------------------------------------------ update_folder
+  server.registerTool(
+    "update_folder",
+    {
+      title: "Rename or move folder",
+      description:
+        "Datawrapper: rename a folder and/or move it (with its subfolders and charts) under another folder, to the root, or into a team.",
+      inputSchema: z.object({
+        folder_id: folderId,
+        name: z.string().min(1).max(128).optional().describe("New name."),
+        parent_id: folderId
+          .nullable()
+          .optional()
+          .describe("New parent folder id; null = root (of the team if team_id is set)."),
+        team_id: z
+          .string()
+          .nullable()
+          .optional()
+          .describe("Move into this team; null = your personal charts. See whoami for team ids."),
+      }),
+      annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: true },
+    },
+    safe(async ({ folder_id, name, parent_id, team_id }, ctx) => {
+      const c = client();
+      const signal = ctx.mcpReq.signal;
+      if (name === undefined && parent_id === undefined && team_id === undefined)
+        return text("Nothing to do: pass name, parent_id and/or team_id.", { isError: true });
+      if (parent_id === folder_id) return text("A folder cannot be its own parent.", { isError: true });
+      const done: string[] = [];
+      if (name !== undefined) {
+        await c.updateFolder(folder_id, { name }, signal);
+        done.push(`renamed to "${name}"`);
+      }
+      if (parent_id !== undefined || team_id !== undefined) {
+        await c.moveFolders(
+          [folder_id],
+          { folderId: parent_id ?? null, ...(team_id !== undefined ? { teamId: team_id } : {}) },
+          signal,
+        );
+        done.push(
+          `moved to ${parent_id ? `folder ${parent_id}` : "the root"}${team_id ? ` of team ${team_id}` : team_id === null ? " of your personal charts" : ""}`,
+        );
+      }
+      const f = await c.folder(folder_id, signal);
+      return text(`Folder ${folder_id} ${done.join(" and ")}.`, {
+        structuredContent: {
+          folder_id,
+          name: f.name ?? null,
+          parent_id: f.parentId ?? null,
+          team_id: f.teamId ?? null,
+        },
+      });
+    }),
+  );
+
+  // ------------------------------------------------------------------ copy_folder
+  server.registerTool(
+    "copy_folder",
+    {
+      title: "Copy folder",
+      description:
+        "Datawrapper: copy a folder with all its subfolders and charts (the charts become new drafts with new ids) into another folder, the root or a team. Each copied chart counts as a create operation.",
+      inputSchema: z.object({
+        folder_id: folderId,
+        parent_id: folderId.nullable().optional().describe("Destination folder id; null or omitted = root."),
+        team_id: z.string().nullable().optional().describe("Destination team; null = your personal charts."),
+      }),
+      annotations: {
+        readOnlyHint: false,
+        destructiveHint: false,
+        idempotentHint: false,
+        openWorldHint: true,
+      },
+    },
+    safe(async ({ folder_id, parent_id, team_id }, ctx) => {
+      const c = client();
+      const signal = ctx.mcpReq.signal;
+      const src = await folderContents(c, folder_id, signal);
+      const before = await folderParents(c, signal);
+      await c.copyFolders(
+        [folder_id],
+        { folderId: parent_id ?? null, ...(team_id !== undefined ? { teamId: team_id } : {}) },
+        signal,
+      );
+      const after = await folderParents(c, signal);
+      const created = [...after.keys()].filter((id) => !before.has(id));
+      const root = created.find((id) => !created.includes(after.get(id) ?? -1));
+      return text(
+        `Copied folder "${src.name}" (${folder_id}) with ${plural(src.folders, "subfolder")} and ${plural(src.charts, "chart")}${root ? ` → new folder ${root}` : ""}.${src.charts ? ` Used ${src.charts} create operations.` : ""}`,
+        {
+          structuredContent: { source_folder_id: folder_id, new_folder_id: root ?? null, charts: src.charts },
+        },
+      );
+    }),
+  );
+
+  // ------------------------------------------------------------------ delete_folder
+  server.registerTool(
+    "delete_folder",
+    {
+      title: "Delete folder",
+      description:
+        "Datawrapper: delete a folder. Its subfolders are deleted too; the charts inside are kept and move to the root (no chart is deleted). Requires confirmation: a client dialog, or `user_confirmed: true` after the user agreed.",
+      inputSchema: z.object({ folder_id: folderId, user_confirmed: userConfirmed }),
+      annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: true },
+    },
+    safe(async ({ folder_id, user_confirmed }, ctx) => {
+      const c = client();
+      const signal = ctx.mcpReq.signal;
+      const info = await folderContents(c, folder_id, signal);
+      const what = `folder "${info.name}" (${folder_id})${info.folders ? ` and its ${plural(info.folders, "subfolder")}` : ""}`;
+      const charts = info.charts
+        ? ` ${plural(info.charts, "chart")}${info.truncated ? " (or more)" : ""} inside will move to the root.`
+        : "";
+      const stop = notConfirmed(
+        confirm(ctx, `Delete ${what}?${charts} Folders cannot be restored.`, user_confirmed),
+        "Deletion cancelled by the user.",
+        `Not deleted. Ask the user to confirm deleting ${what}.${charts} Then call again with user_confirmed: true.`,
+      );
+      if (stop) return stop;
+      await c.deleteFolder(folder_id, signal);
+      return text(`Deleted ${what}.${charts.replace("will move", "moved")}`);
+    }),
+  );
+
+  // ------------------------------------------------------------------ get_comments
+  server.registerTool(
+    "get_comments",
+    {
+      title: "Get chart comments",
+      description:
+        "Datawrapper: read the comment threads on a chart (team feedback from the Datawrapper editor), with author names, dates, replies and resolved state.",
+      inputSchema: z.object({ chart_id: chartId }),
+      annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: true },
+    },
+    safe(async ({ chart_id }, ctx) => {
+      const list = await client().comments(chart_id, ctx.mcpReq.signal);
+      const lines = formatComments(list);
+      return text(
+        lines.length
+          ? `Comments on \`${chart_id}\`:\n${lines.join("\n")}`
+          : `No comments on \`${chart_id}\`.`,
+        {
+          structuredContent: { chart_id, comments: list.map(stripComment) },
+        },
+      );
+    }),
+  );
+
+  // ------------------------------------------------------------------ add_comment
+  server.registerTool(
+    "add_comment",
+    {
+      title: "Add chart comment",
+      description:
+        "Datawrapper: post a comment (or a reply to one) on a chart under the user's name; everyone with access to the chart sees it in the editor. Requires confirmation: a client dialog, or `user_confirmed: true` after the user agreed.",
+      inputSchema: z.object({
+        chart_id: chartId,
+        text: z.string().min(1).max(5000).describe("Comment text."),
+        reply_to: z
+          .number()
+          .int()
+          .positive()
+          .optional()
+          .describe("Comment id to reply to (see get_comments)."),
+        user_confirmed: userConfirmed,
+      }),
+      annotations: {
+        readOnlyHint: false,
+        destructiveHint: false,
+        idempotentHint: false,
+        openWorldHint: true,
+      },
+    },
+    safe(async ({ chart_id, text: body, reply_to, user_confirmed }, ctx) => {
+      const preview = body.length > 200 ? `${body.slice(0, 200)}…` : body;
+      const stop = notConfirmed(
+        confirm(ctx, `Post this comment on chart ${chart_id} under your name?\n\n${preview}`, user_confirmed),
+        "Comment not posted (cancelled by the user).",
+        `Not posted. Show the user the comment text and ask for confirmation, then call again with user_confirmed: true.`,
+      );
+      if (stop) return stop;
+      const cm = await client().addComment(chart_id, body, reply_to, ctx.mcpReq.signal);
+      return text(
+        `Posted comment ${cm.id} on \`${chart_id}\`${reply_to ? ` as a reply to ${reply_to}` : ""}.`,
+        {
+          structuredContent: { chart_id, comment: stripComment(cm) },
+        },
+      );
+    }),
+  );
+}

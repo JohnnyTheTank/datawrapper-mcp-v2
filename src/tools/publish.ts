@@ -4,8 +4,10 @@ import { resolve } from "node:path";
 import type { CallToolResult } from "@modelcontextprotocol/server";
 import * as z from "zod/v4";
 import { APP_TOOL_META } from "../app/meta.js";
+import { buildEmbed, flagWarnings, withIframeFlags } from "../charts/embed.js";
 import { renderPreview } from "../charts/preview.js";
 import { chartUrls } from "../charts/service.js";
+import { DatawrapperApiError } from "../dw/client.js";
 import type { Chart, ExportParams } from "../dw/types.js";
 import { chartHeader, chartStructured } from "./format.js";
 import { bullet, confirmAction, quotaNote, safe, type ToolEnv, text } from "./util.js";
@@ -38,11 +40,18 @@ export function registerPublishTools({ server, client, config }: ToolEnv) {
       title: "Publish chart",
       description:
         "Datawrapper: publish (or republish) a chart so it is publicly visible at its URL and embeddable. Returns the public URL, version, embed codes (responsive iframe) and a preview image. Requires confirmation: a client dialog, or `user_confirmed: true` after the user agreed. Republishing updates all embeds. In clients that support MCP Apps the result opens in an interactive chart viewer.",
-      inputSchema: z.object({ chart_id: chartId, user_confirmed: userConfirmed }),
+      inputSchema: z.object({
+        chart_id: chartId,
+        notify_webhooks: z
+          .boolean()
+          .optional()
+          .describe("Call the workspace's publish webhooks (default true; false for silent test publishes)."),
+        user_confirmed: userConfirmed,
+      }),
       annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: true },
       _meta: APP_TOOL_META,
     },
-    safe(async ({ chart_id, user_confirmed }, ctx) => {
+    safe(async ({ chart_id, notify_webhooks, user_confirmed }, ctx) => {
       const c = client();
       const signal = ctx.mcpReq.signal;
       const chart = await c.getChart(chart_id, signal);
@@ -69,7 +78,11 @@ export function registerPublishTools({ server, client, config }: ToolEnv) {
           { isError: true },
         );
       }
-      const res = await c.publish(chart_id, signal);
+      const res = await c.publish(
+        chart_id,
+        signal,
+        notify_webhooks === undefined ? {} : { callWebhooks: notify_webhooks },
+      );
       const fresh = res.data ?? (await c.getChart(chart_id, signal));
       const urls = chartUrls(fresh);
       const codes = await c.embedCodes(chart_id, signal).catch(() => []);
@@ -82,6 +95,7 @@ export function registerPublishTools({ server, client, config }: ToolEnv) {
           ? `**Embed code** (${responsive.title ?? responsive.id}):\n\`\`\`html\n${responsive.code}\n\`\`\``
           : "",
         issues.length ? `Checklist items still open:\n${bullet(issues)}` : "",
+        "Other variants (script embed, AMP, oEmbed) and render flags such as dark mode: get_embed_code.",
         `${quotaNote("publish")} The CDN may take a few seconds to serve the new version${urls.public_url ? `: ${urls.public_url}` : ""}.`,
       ]
         .filter(Boolean)
@@ -98,6 +112,127 @@ export function registerPublishTools({ server, client, config }: ToolEnv) {
           embed_codes: codes.map((e) => ({ id: e.id, title: e.title, code: e.code })),
         }),
       };
+    }),
+  );
+
+  // ------------------------------------------------------------------ get_embed_code
+  server.registerTool(
+    "get_embed_code",
+    {
+      title: "Get embed code",
+      description:
+        "Datawrapper: embed codes for a published chart — responsive iframe, fixed iframe, script embed (web component, no iframe), Google AMP or oEmbed — optionally with render flags (dark mode, plain without header/footer, static without interactivity, logo on/off, transparent background, fitchart, table search). Also returns the shareable standalone URL. Uses no API quota.",
+      inputSchema: z.object({
+        chart_id: chartId,
+        variant: z
+          .enum(["responsive", "iframe", "script", "amp", "oembed", "all"])
+          .optional()
+          .describe(
+            "responsive (default): iframe that resizes itself. script: web component. all: every variant.",
+          ),
+        flags: z
+          .object({
+            dark: z
+              .union([z.boolean(), z.literal("auto")])
+              .optional()
+              .describe("true/false forces, 'auto' follows the reader's system."),
+            plain: z.boolean().optional().describe("Hide header (title, description) and footer."),
+            static: z
+              .boolean()
+              .optional()
+              .describe("Disable interactivity (tooltips, hover); links become text."),
+            logo: z.enum(["on", "off"]).optional().describe("Show or hide the theme logo."),
+            transparent: z.boolean().optional().describe("Transparent instead of the theme background."),
+            fitchart: z.boolean().optional().describe("Fit the chart to the embed height."),
+            search: z.string().max(200).optional().describe("Tables: pre-fill the search box."),
+          })
+          .optional()
+          .describe("Render flags, added to the iframe URL or as data attributes of the script embed."),
+        max_width: z
+          .number()
+          .int()
+          .min(100)
+          .max(5000)
+          .optional()
+          .describe("oembed only: maximum width in px."),
+        max_height: z
+          .number()
+          .int()
+          .min(100)
+          .max(10000)
+          .optional()
+          .describe("oembed only: maximum height in px."),
+      }),
+      annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: true },
+    },
+    safe(async ({ chart_id, variant = "responsive", flags = {}, max_width, max_height }, ctx) => {
+      const c = client();
+      const signal = ctx.mcpReq.signal;
+      const chart = await c.getChart(chart_id, signal);
+      const urls = chartUrls(chart);
+      if (!urls.public_url || !chart.publicVersion) {
+        return text(
+          `\`${chart_id}\` is not published, so it has no embed code yet. Publish it first (publish_chart, after the user agrees).`,
+          { isError: true },
+        );
+      }
+      const [codes, display] = await Promise.all([
+        c.embedCodes(chart_id, signal).catch(() => []),
+        c.displayUrls(chart_id, signal).catch(() => []),
+      ]);
+      const warnings = flagWarnings(flags, chart.type);
+      const pub = (chart.metadata.publish ?? {}) as Record<string, unknown>;
+      const info = {
+        id: chart_id,
+        version: chart.publicVersion,
+        title: chart.title ?? "",
+        width: Number(pub["embed-width"]) || 600,
+        height: Number(pub["embed-height"]) || 400,
+      };
+      const wanted: Exclude<typeof variant, "all">[] =
+        variant === "all" ? ["responsive", "iframe", "script", "amp", "oembed"] : [variant];
+      const out: { variant: string; code: string }[] = [];
+      for (const v of wanted) {
+        if (v === "oembed") {
+          const o = await c.oembed(
+            `https://datawrapper.dwcdn.net/${chart_id}/${chart.publicVersion}/`,
+            { maxwidth: max_width, maxheight: max_height },
+            signal,
+          );
+          out.push({ variant: "oembed", code: withIframeFlags(o.html, flags) });
+          continue;
+        }
+        const code = buildEmbed(v, codes, flags, info);
+        if (code) out.push({ variant: v, code });
+        else warnings.push(`Datawrapper returned no ${v} embed code for this chart.`);
+      }
+      if (wanted.includes("script") && flags.dark !== undefined && flags.dark !== false)
+        warnings.push(
+          "The script embed has a transparent background: in dark mode its text is light, so place it on a dark page (the iframe variants bring the theme's dark background).",
+        );
+      if (wanted.includes("script") && chart.publishedAt && chart.publishedAt < "2023-03-03")
+        warnings.push(
+          "The script embed needs a chart published after 2023-03-03; republish the chart first.",
+        );
+      const share = display.find((d) => d.id === "standalone")?.url;
+      const body = [
+        `Embed code${out.length > 1 ? "s" : ""} for \`${chart_id}\` (version ${chart.publicVersion}):`,
+        ...out.map((o) => `**${o.variant}**\n\`\`\`html\n${o.code}\n\`\`\``),
+        `Public URL: ${urls.public_url}${share ? `\nShare page: ${share}` : ""}`,
+        warnings.length ? `Notes:\n${bullet(warnings)}` : "",
+      ]
+        .filter(Boolean)
+        .join("\n\n");
+      return text(body, {
+        structuredContent: {
+          chart_id,
+          public_version: chart.publicVersion,
+          public_url: urls.public_url,
+          share_url: share ?? null,
+          embed_codes: out,
+          warnings,
+        },
+      });
     }),
   );
 
@@ -171,6 +306,8 @@ export function registerPublishTools({ server, client, config }: ToolEnv) {
         border_color: z.string().optional(),
         logo: z.enum(["auto", "on", "off"]).optional(),
         full_vector: z.boolean().optional().describe("SVG/PDF: convert text to paths."),
+        ligatures: z.boolean().optional().describe("Typographic ligatures (default true)."),
+        logo_id: z.string().optional().describe("Which logo to show when the theme defines several."),
         save_to: z
           .string()
           .optional()
@@ -195,13 +332,22 @@ export function registerPublishTools({ server, client, config }: ToolEnv) {
         borderColor: a.border_color,
         logo: a.logo,
         fullVector: a.full_vector,
+        ligatures: a.ligatures,
+        logoId: a.logo_id,
       };
-      const { bytes, contentType } = await client().exportChart(
-        a.chart_id,
-        format,
-        params,
-        ctx.mcpReq.signal,
-      );
+      const c = client();
+      const signal = ctx.mcpReq.signal;
+      // Big renders go through the async export (no request held open for 10 s+); small PNGs stay sync.
+      const pxWidth = (params.width ?? 600) * (params.zoom ?? 1);
+      const useAsync = format !== "png" || params.unit === "mm" || params.unit === "in" || pxWidth > 2000;
+      const { bytes, contentType } = useAsync
+        ? await c.exportChartAsync(a.chart_id, format, params, signal).catch((e: unknown) => {
+            // Fall back to the sync endpoint if the async one is unavailable; keep real errors.
+            if (e instanceof DatawrapperApiError && [404, 405, 501].includes(e.status))
+              return c.exportChart(a.chart_id, format, params, signal);
+            throw e;
+          })
+        : await c.exportChart(a.chart_id, format, params, signal);
       const mime = contentType.split(";")[0] ?? "application/octet-stream";
       const b64 = Buffer.from(bytes).toString("base64");
       const size = `${Math.round(bytes.byteLength / 1024)} KB`;
