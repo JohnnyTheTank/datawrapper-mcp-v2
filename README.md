@@ -489,6 +489,8 @@ npx vite --config app/harness/vite.config.ts   # chart-viewer dev harness (http:
 
 The harness replays a sample result by default. Open `http://localhost:5199/?live=<chart_id>` to drive the viewer against your local server and a real chart: every button calls the real tools (Publish really publishes), and the token from `.env` stays in the Vite process. `?n=2` mounts two viewers (supersession), `?theme=dark` starts dark, `?fs=0` hides the fullscreen control.
 
+**Releasing.** Set the new version in `package.json` (`npm version X.Y.Z --no-git-tag-version`) and in both places in `server.json`, add a `## X.Y.Z — date` section to the CHANGELOG, commit and push, then publish a GitHub release `vX.Y.Z`. That release deploys the hosted server ([`deploy.yml`](.github/workflows/deploy.yml)) and publishes to npm and then to the MCP Registry ([`release.yml`](.github/workflows/release.yml)) — through GitHub's OIDC identity, without stored tokens. The workflow stops before publishing if the versions or the CHANGELOG do not match. `gh workflow run release.yml` (dry run by default) checks it all without publishing.
+
 Contributions are welcome — please run `npm run lint && npm test` before opening a pull request. See [CHANGELOG.md](CHANGELOG.md) for releases.
 
 ## 📄 License

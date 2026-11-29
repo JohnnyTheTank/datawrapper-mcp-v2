@@ -18,6 +18,7 @@ MCP server for Datawrapper on `@modelcontextprotocol/server` v2 (spec 2026-07-28
 - After changing skills or the option catalog run `npx tsx scripts/gen-skill-references.ts`.
 - Never log or return the Datawrapper token; the HTTP server keeps it only inside encrypted JWEs.
 - Verify visually: render previews of changed chart types (the API accepting a payload does not mean the chart looks right).
+- Releases: bump `package.json` + both versions in `server.json` + CHANGELOG `## X.Y.Z`, push, `gh release create vX.Y.Z` → `deploy.yml` (Fly) and `release.yml` (npm via Trusted Publishing, then MCP Registry via OIDC) run automatically; no manual `npm publish`/`mcp-publisher`.
 - README tool list is generated: `npx tsx scripts/gen-readme-tools.ts` (CI fails if stale). Gallery images: `npx tsx scripts/gen-readme-gallery.ts` (uses API quota).
 - MCP App viewer: never embed third-party iframes (Claude blocks `frameDomains`); keep inline height ≤ 500 px; test in `app/harness`.
 - Tool descriptions state facts only — no "never/always/must" instructions (Claude directory review rule); workflow guidance belongs in the server `instructions`.
