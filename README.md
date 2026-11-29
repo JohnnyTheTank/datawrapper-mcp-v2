@@ -147,25 +147,30 @@ Run your own instance and add `https://<your-host>/mcp` as a custom connector �
 
 ## 🖼️ Gallery
 
-Real charts produced by this server — each from a single `create_chart` call.
+Real charts with real data, each made by a single `create_chart` call — the exact calls are in [`scripts/gen-readme-gallery.ts`](scripts/gen-readme-gallery.ts).
 
+<!-- gallery:start -->
 <table>
   <tr>
-    <td align="center" valign="top" width="33%"><img src="https://raw.githubusercontent.com/JohnnyTheTank/datawrapper-mcp-v2/main/docs/assets/gallery/lines.png" width="260" alt="Line chart with a highlighted series and a shaded period"><br><sub><b>Line</b> · highlight + range annotation</sub></td>
-    <td align="center" valign="top" width="33%"><img src="https://raw.githubusercontent.com/JohnnyTheTank/datawrapper-mcp-v2/main/docs/assets/gallery/bars.png" width="260" alt="Sorted bar chart with one highlighted bar"><br><sub><b>Bars</b> · sorted, one accent color</sub></td>
-    <td align="center" valign="top" width="33%"><img src="https://raw.githubusercontent.com/JohnnyTheTank/datawrapper-mcp-v2/main/docs/assets/gallery/stacked.png" width="260" alt="Stacked column chart of an electricity mix"><br><sub><b>Stacked columns</b> · custom series colors</sub></td>
+    <td align="center" valign="top" width="25%"><img src="https://raw.githubusercontent.com/JohnnyTheTank/datawrapper-mcp-v2/main/docs/assets/gallery/temperature.png" width="200" alt="Line chart of global temperature since 1880 crossing the 1.5 °C line in 2024"><br><sub><b>Line</b> · reference line, arrow annotation with circle</sub></td>
+    <td align="center" valign="top" width="25%"><img src="https://raw.githubusercontent.com/JohnnyTheTank/datawrapper-mcp-v2/main/docs/assets/gallery/budget.png" width="200" alt="US federal receipts and outlays since 1960 with the deficit shaded red and surpluses blue"><br><sub><b>Line</b> · area fill between two lines with a second color, striped ranges</sub></td>
+    <td align="center" valign="top" width="25%"><img src="https://raw.githubusercontent.com/JohnnyTheTank/datawrapper-mcp-v2/main/docs/assets/gallery/life-expectancy.png" width="200" alt="Eight small line charts of life expectancy since 1950 with dips in China around 1960 and Russia in the 1990s"><br><sub><b>Small multiples</b> · long data pivoted automatically, per-panel annotations</sub></td>
+    <td align="center" valign="top" width="25%"><img src="https://raw.githubusercontent.com/JohnnyTheTank/datawrapper-mcp-v2/main/docs/assets/gallery/renewables.png" width="200" alt="Sorted bar chart of the renewable energy share in EU countries in 2024 with a marker for 2014"><br><sub><b>Bars</b> · flags, overlay for a second value, highlight</sub></td>
   </tr>
   <tr>
-    <td align="center" valign="top"><img src="https://raw.githubusercontent.com/JohnnyTheTank/datawrapper-mcp-v2/main/docs/assets/gallery/choropleth.png" width="260" alt="Choropleth map of German states in five color steps"><br><sub><b>Choropleth</b> · German state names matched automatically</sub></td>
-    <td align="center" valign="top"><img src="https://raw.githubusercontent.com/JohnnyTheTank/datawrapper-mcp-v2/main/docs/assets/gallery/locator.png" width="260" alt="Locator map of three Berlin landmarks"><br><sub><b>Locator map</b> · markers, icons, a route</sub></td>
-    <td align="center" valign="top"><img src="https://raw.githubusercontent.com/JohnnyTheTank/datawrapper-mcp-v2/main/docs/assets/gallery/table.png" width="260" alt="Table with a red-to-green heatmap"><br><sub><b>Table</b> · heatmap, sorted</sub></td>
+    <td align="center" valign="top" width="25%"><img src="https://raw.githubusercontent.com/JohnnyTheTank/datawrapper-mcp-v2/main/docs/assets/gallery/pyramid.png" width="200" alt="Population pyramid of Germany in 2025 with the largest groups aged 55 to 64"><br><sub><b>Population pyramid</b> · mirrored split bars</sub></td>
+    <td align="center" valign="top" width="25%"><img src="https://raw.githubusercontent.com/JohnnyTheTank/datawrapper-mcp-v2/main/docs/assets/gallery/electricity.png" width="200" alt="Stacked column chart of German electricity generation by source from 2014 to 2025"><br><sub><b>Stacked columns</b> · totals, series colors, annotation</sub></td>
+    <td align="center" valign="top" width="25%"><img src="https://raw.githubusercontent.com/JohnnyTheTank/datawrapper-mcp-v2/main/docs/assets/gallery/wealth-health.png" width="200" alt="Bubble chart of GDP per capita on a log scale against life expectancy for 91 countries, sized by population"><br><sub><b>Scatter</b> · log axis, bubble sizes, colors by region, trend line</sub></td>
+    <td align="center" valign="top" width="25%"><img src="https://raw.githubusercontent.com/JohnnyTheTank/datawrapper-mcp-v2/main/docs/assets/gallery/employment-gap.png" width="200" alt="Range plot of women's and men's employment rates in EU countries in 2024, sorted by the gap"><br><sub><b>Range plot</b> · flags, sorted by difference</sub></td>
   </tr>
   <tr>
-    <td align="center" valign="top"><img src="https://raw.githubusercontent.com/JohnnyTheTank/datawrapper-mcp-v2/main/docs/assets/gallery/scatter.png" width="260" alt="Scatter plot of GDP per capita and life expectancy with labeled points"><br><sub><b>Scatter</b> · labeled points</sub></td>
-    <td align="center" valign="top"><img src="https://raw.githubusercontent.com/JohnnyTheTank/datawrapper-mcp-v2/main/docs/assets/gallery/arrows.png" width="260" alt="Arrow plot showing change between two years"><br><sub><b>Arrow plot</b> · change over time</sub></td>
-    <td align="center" valign="top"><img src="https://raw.githubusercontent.com/JohnnyTheTank/datawrapper-mcp-v2/main/docs/assets/gallery/donut.png" width="260" alt="Donut chart with one highlighted slice"><br><sub><b>Donut</b> · one highlighted answer</sub></td>
+    <td align="center" valign="top" width="25%"><img src="https://raw.githubusercontent.com/JohnnyTheTank/datawrapper-mcp-v2/main/docs/assets/gallery/eu-table.png" width="200" alt="Table of the 27 EU countries with population bars, GDP growth sparklines and heatmap columns for unemployment and inflation"><br><sub><b>Table</b> · sparklines, mini bars, flags, heatmap, search</sub></td>
+    <td align="center" valign="top" width="25%"><img src="https://raw.githubusercontent.com/JohnnyTheTank/datawrapper-mcp-v2/main/docs/assets/gallery/population-change.png" width="200" alt="Map of Europe colored by population change from 2015 to 2025, growth in the west and north, decline in the south-east"><br><sub><b>Choropleth</b> · German country names matched automatically, diverging scale</sub></td>
+    <td align="center" valign="top" width="25%"><img src="https://raw.githubusercontent.com/JohnnyTheTank/datawrapper-mcp-v2/main/docs/assets/gallery/cities.png" width="200" alt="Spike map of German cities with 100,000 or more inhabitants, Berlin's spike the tallest"><br><sub><b>Spike map</b> · symbols by coordinates, sized by a column</sub></td>
+    <td align="center" valign="top" width="25%"><img src="https://raw.githubusercontent.com/JohnnyTheTank/datawrapper-mcp-v2/main/docs/assets/gallery/berlin-3d.png" width="200" alt="Tilted 3D locator map of Berlin's government quarter with five numbered places, the Band des Bundes and a walking route"><br><sub><b>Locator map</b> · 3D buildings, tilted camera, area, route, numbered key, inset</sub></td>
   </tr>
 </table>
+<!-- gallery:end -->
 
 <details>
 <summary><b>All 25 chart types</b></summary>

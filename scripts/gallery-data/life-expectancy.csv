@@ -1,0 +1,593 @@
+Year,Country,Life expectancy
+1950,Japan,59.3
+1951,Japan,61.0
+1952,Japan,63.0
+1953,Japan,63.3
+1954,Japan,64.5
+1955,Japan,65.7
+1956,Japan,65.6
+1957,Japan,65.4
+1958,Japan,67.0
+1959,Japan,67.5
+1960,Japan,67.7
+1961,Japan,68.4
+1962,Japan,68.7
+1963,Japan,69.7
+1964,Japan,70.2
+1965,Japan,70.3
+1966,Japan,71.1
+1967,Japan,71.4
+1968,Japan,71.7
+1969,Japan,71.9
+1970,Japan,72.0
+1971,Japan,72.8
+1972,Japan,73.3
+1973,Japan,73.4
+1974,Japan,73.8
+1975,Japan,74.4
+1976,Japan,74.8
+1977,Japan,75.3
+1978,Japan,75.7
+1979,Japan,76.2
+1980,Japan,76.1
+1981,Japan,76.6
+1982,Japan,77.1
+1983,Japan,77.1
+1984,Japan,77.5
+1985,Japan,77.8
+1986,Japan,78.2
+1987,Japan,78.6
+1988,Japan,78.5
+1989,Japan,79.0
+1990,Japan,79.0
+1991,Japan,79.3
+1992,Japan,79.3
+1993,Japan,79.4
+1994,Japan,79.8
+1995,Japan,79.7
+1996,Japan,80.4
+1997,Japan,80.6
+1998,Japan,80.6
+1999,Japan,80.6
+2000,Japan,81.2
+2001,Japan,81.5
+2002,Japan,81.8
+2003,Japan,81.9
+2004,Japan,82.1
+2005,Japan,82.0
+2006,Japan,82.4
+2007,Japan,82.5
+2008,Japan,82.6
+2009,Japan,83.0
+2010,Japan,82.9
+2011,Japan,82.7
+2012,Japan,83.2
+2013,Japan,83.4
+2014,Japan,83.6
+2015,Japan,83.9
+2016,Japan,84.1
+2017,Japan,84.2
+2018,Japan,84.3
+2019,Japan,84.4
+2020,Japan,84.7
+2021,Japan,84.5
+2022,Japan,84.1
+2023,Japan,84.7
+1950,Germany,66.8
+1951,Germany,67.1
+1952,Germany,67.5
+1953,Germany,67.8
+1954,Germany,68.1
+1955,Germany,68.3
+1956,Germany,68.6
+1957,Germany,68.5
+1958,Germany,69.2
+1959,Germany,69.3
+1960,Germany,69.3
+1961,Germany,69.8
+1962,Germany,70.0
+1963,Germany,70.1
+1964,Germany,70.6
+1965,Germany,70.6
+1966,Germany,70.7
+1967,Germany,71.0
+1968,Germany,70.6
+1969,Germany,70.5
+1970,Germany,70.7
+1971,Germany,70.9
+1972,Germany,71.1
+1973,Germany,71.4
+1974,Germany,71.7
+1975,Germany,71.5
+1976,Germany,72.0
+1977,Germany,72.6
+1978,Germany,72.6
+1979,Germany,72.9
+1980,Germany,73.1
+1981,Germany,73.3
+1982,Germany,73.6
+1983,Germany,73.9
+1984,Germany,74.4
+1985,Germany,74.5
+1986,Germany,74.7
+1987,Germany,75.1
+1988,Germany,75.3
+1989,Germany,75.5
+1990,Germany,75.3
+1991,Germany,75.6
+1992,Germany,76.0
+1993,Germany,76.1
+1994,Germany,76.4
+1995,Germany,76.6
+1996,Germany,76.8
+1997,Germany,77.2
+1998,Germany,77.6
+1999,Germany,77.8
+2000,Germany,78.1
+2001,Germany,78.4
+2002,Germany,78.5
+2003,Germany,78.5
+2004,Germany,79.1
+2005,Germany,79.3
+2006,Germany,79.6
+2007,Germany,79.7
+2008,Germany,79.8
+2009,Germany,79.9
+2010,Germany,80.1
+2011,Germany,80.4
+2012,Germany,80.5
+2013,Germany,80.5
+2014,Germany,80.9
+2015,Germany,80.6
+2016,Germany,80.8
+2017,Germany,80.9
+2018,Germany,80.9
+2019,Germany,81.2
+2020,Germany,81.0
+2021,Germany,81.1
+2022,Germany,80.6
+2023,Germany,81.4
+1950,United States,68.1
+1951,United States,68.2
+1952,United States,68.4
+1953,United States,68.7
+1954,United States,69.5
+1955,United States,69.6
+1956,United States,69.6
+1957,United States,69.4
+1958,United States,69.7
+1959,United States,69.9
+1960,United States,69.8
+1961,United States,70.3
+1962,United States,70.1
+1963,United States,69.9
+1964,United States,70.2
+1965,United States,70.2
+1966,United States,70.2
+1967,United States,70.5
+1968,United States,70.2
+1969,United States,70.5
+1970,United States,70.7
+1971,United States,71.1
+1972,United States,71.2
+1973,United States,71.4
+1974,United States,72.0
+1975,United States,72.5
+1976,United States,72.8
+1977,United States,73.2
+1978,United States,73.4
+1979,United States,73.8
+1980,United States,73.7
+1981,United States,74.1
+1982,United States,74.5
+1983,United States,74.6
+1984,United States,74.7
+1985,United States,74.7
+1986,United States,74.7
+1987,United States,74.9
+1988,United States,74.8
+1989,United States,75.1
+1990,United States,75.4
+1991,United States,75.5
+1992,United States,75.8
+1993,United States,75.6
+1994,United States,75.7
+1995,United States,75.9
+1996,United States,76.2
+1997,United States,76.5
+1998,United States,76.7
+1999,United States,76.7
+2000,United States,76.8
+2001,United States,76.9
+2002,United States,77.0
+2003,United States,77.1
+2004,United States,77.5
+2005,United States,77.5
+2006,United States,77.8
+2007,United States,78.0
+2008,United States,78.1
+2009,United States,78.5
+2010,United States,78.7
+2011,United States,78.7
+2012,United States,78.8
+2013,United States,78.8
+2014,United States,78.9
+2015,United States,78.7
+2016,United States,78.7
+2017,United States,78.6
+2018,United States,78.8
+2019,United States,78.9
+2020,United States,77.0
+2021,United States,76.4
+2022,United States,78.0
+2023,United States,79.3
+1950,Brazil,48.5
+1951,Brazil,49.0
+1952,Brazil,49.6
+1953,Brazil,50.0
+1954,Brazil,50.4
+1955,Brazil,50.9
+1956,Brazil,51.3
+1957,Brazil,51.8
+1958,Brazil,52.2
+1959,Brazil,52.7
+1960,Brazil,53.2
+1961,Brazil,53.6
+1962,Brazil,54.0
+1963,Brazil,54.5
+1964,Brazil,54.8
+1965,Brazil,55.2
+1966,Brazil,55.6
+1967,Brazil,56.0
+1968,Brazil,56.5
+1969,Brazil,56.9
+1970,Brazil,57.3
+1971,Brazil,57.8
+1972,Brazil,58.3
+1973,Brazil,58.7
+1974,Brazil,59.1
+1975,Brazil,59.6
+1976,Brazil,60.0
+1977,Brazil,60.5
+1978,Brazil,60.9
+1979,Brazil,61.4
+1980,Brazil,61.8
+1981,Brazil,62.3
+1982,Brazil,62.7
+1983,Brazil,63.1
+1984,Brazil,63.6
+1985,Brazil,64.0
+1986,Brazil,64.4
+1987,Brazil,64.8
+1988,Brazil,65.2
+1989,Brazil,65.5
+1990,Brazil,65.9
+1991,Brazil,66.2
+1992,Brazil,66.5
+1993,Brazil,66.9
+1994,Brazil,67.3
+1995,Brazil,67.7
+1996,Brazil,68.1
+1997,Brazil,68.5
+1998,Brazil,68.8
+1999,Brazil,69.2
+2000,Brazil,69.6
+2001,Brazil,70.0
+2002,Brazil,70.4
+2003,Brazil,70.9
+2004,Brazil,71.4
+2005,Brazil,71.8
+2006,Brazil,72.3
+2007,Brazil,72.7
+2008,Brazil,73.1
+2009,Brazil,73.5
+2010,Brazil,73.8
+2011,Brazil,74.0
+2012,Brazil,74.3
+2013,Brazil,74.6
+2014,Brazil,74.8
+2015,Brazil,75.1
+2016,Brazil,75.1
+2017,Brazil,75.4
+2018,Brazil,75.6
+2019,Brazil,75.8
+2020,Brazil,74.5
+2021,Brazil,73.0
+2022,Brazil,74.9
+2023,Brazil,75.8
+1950,China,43.8
+1951,China,44.6
+1952,China,45.3
+1953,China,45.9
+1954,China,46.8
+1955,China,47.2
+1956,China,47.8
+1957,China,48.4
+1958,China,48.8
+1959,China,40.2
+1960,China,33.4
+1961,China,40.2
+1962,China,51.0
+1963,China,51.7
+1964,China,52.3
+1965,China,53.0
+1966,China,53.7
+1967,China,54.4
+1968,China,55.2
+1969,China,56.0
+1970,China,56.8
+1971,China,57.7
+1972,China,58.6
+1973,China,59.5
+1974,China,60.2
+1975,China,61.0
+1976,China,61.2
+1977,China,62.5
+1978,China,63.1
+1979,China,63.7
+1980,China,64.2
+1981,China,64.8
+1982,China,65.2
+1983,China,65.7
+1984,China,66.1
+1985,China,66.5
+1986,China,66.9
+1987,China,67.3
+1988,China,67.6
+1989,China,67.9
+1990,China,68.2
+1991,China,68.6
+1992,China,69.1
+1993,China,69.5
+1994,China,69.8
+1995,China,70.4
+1996,China,70.8
+1997,China,71.2
+1998,China,71.6
+1999,China,72.0
+2000,China,72.3
+2001,China,72.7
+2002,China,73.0
+2003,China,73.4
+2004,China,73.7
+2005,China,74.1
+2006,China,74.4
+2007,China,74.8
+2008,China,74.8
+2009,China,75.3
+2010,China,75.7
+2011,China,75.9
+2012,China,76.2
+2013,China,76.5
+2014,China,76.7
+2015,China,77.0
+2016,China,77.2
+2017,China,77.2
+2018,China,77.7
+2019,China,77.9
+2020,China,78.0
+2021,China,78.1
+2022,China,78.2
+2023,China,78.0
+1950,Russia,55.5
+1951,Russia,55.3
+1952,Russia,57.6
+1953,Russia,58.8
+1954,Russia,59.9
+1955,Russia,62.1
+1956,Russia,66.5
+1957,Russia,66.0
+1958,Russia,67.7
+1959,Russia,67.4
+1960,Russia,68.3
+1961,Russia,68.6
+1962,Russia,68.5
+1963,Russia,69.1
+1964,Russia,69.5
+1965,Russia,69.3
+1966,Russia,69.4
+1967,Russia,69.2
+1968,Russia,69.1
+1969,Russia,68.6
+1970,Russia,68.7
+1971,Russia,68.9
+1972,Russia,68.8
+1973,Russia,68.9
+1974,Russia,68.7
+1975,Russia,68.3
+1976,Russia,68.1
+1977,Russia,67.9
+1978,Russia,67.8
+1979,Russia,67.6
+1980,Russia,67.5
+1981,Russia,67.6
+1982,Russia,68.1
+1983,Russia,68.0
+1984,Russia,67.6
+1985,Russia,68.3
+1986,Russia,70.0
+1987,Russia,70.1
+1988,Russia,69.9
+1989,Russia,69.7
+1990,Russia,69.3
+1991,Russia,69.0
+1992,Russia,67.8
+1993,Russia,65.0
+1994,Russia,63.8
+1995,Russia,64.0
+1996,Russia,65.4
+1997,Russia,66.6
+1998,Russia,66.9
+1999,Russia,65.6
+2000,Russia,65.0
+2001,Russia,65.0
+2002,Russia,64.7
+2003,Russia,64.7
+2004,Russia,65.1
+2005,Russia,65.2
+2006,Russia,66.5
+2007,Russia,67.5
+2008,Russia,67.9
+2009,Russia,68.7
+2010,Russia,68.2
+2011,Russia,69.7
+2012,Russia,70.1
+2013,Russia,70.6
+2014,Russia,70.8
+2015,Russia,71.3
+2016,Russia,71.9
+2017,Russia,72.8
+2018,Russia,72.9
+2019,Russia,73.1
+2020,Russia,71.2
+2021,Russia,69.8
+2022,Russia,72.5
+2023,Russia,73.2
+1950,India,41.2
+1951,India,41.6
+1952,India,42.1
+1953,India,42.4
+1954,India,43.2
+1955,India,43.7
+1956,India,44.1
+1957,India,44.4
+1958,India,44.8
+1959,India,45.3
+1960,India,45.6
+1961,India,45.8
+1962,India,46.1
+1963,India,46.5
+1964,India,46.7
+1965,India,45.6
+1966,India,45.9
+1967,India,46.2
+1968,India,47.9
+1969,India,48.3
+1970,India,48.6
+1971,India,48.9
+1972,India,49.2
+1973,India,49.6
+1974,India,50.3
+1975,India,50.8
+1976,India,51.3
+1977,India,51.8
+1978,India,52.4
+1979,India,53.0
+1980,India,53.6
+1981,India,54.2
+1982,India,54.7
+1983,India,55.3
+1984,India,55.8
+1985,India,56.3
+1986,India,56.8
+1987,India,57.3
+1988,India,57.7
+1989,India,58.2
+1990,India,58.6
+1991,India,59.0
+1992,India,59.4
+1993,India,59.8
+1994,India,60.2
+1995,India,60.6
+1996,India,61.0
+1997,India,61.4
+1998,India,61.9
+1999,India,62.3
+2000,India,62.7
+2001,India,63.2
+2002,India,63.6
+2003,India,64.1
+2004,India,64.5
+2005,India,64.9
+2006,India,65.4
+2007,India,65.8
+2008,India,66.2
+2009,India,66.7
+2010,India,67.2
+2011,India,67.6
+2012,India,68.1
+2013,India,68.5
+2014,India,68.9
+2015,India,69.3
+2016,India,69.7
+2017,India,70.1
+2018,India,70.4
+2019,India,70.7
+2020,India,70.2
+2021,India,67.3
+2022,India,71.7
+2023,India,72.0
+1950,Nigeria,35.5
+1951,Nigeria,35.7
+1952,Nigeria,35.9
+1953,Nigeria,36.0
+1954,Nigeria,36.2
+1955,Nigeria,36.3
+1956,Nigeria,36.5
+1957,Nigeria,36.6
+1958,Nigeria,36.8
+1959,Nigeria,37.0
+1960,Nigeria,37.2
+1961,Nigeria,37.4
+1962,Nigeria,37.6
+1963,Nigeria,37.8
+1964,Nigeria,38.0
+1965,Nigeria,38.2
+1966,Nigeria,38.4
+1967,Nigeria,37.5
+1968,Nigeria,38.6
+1969,Nigeria,38.9
+1970,Nigeria,40.0
+1971,Nigeria,40.6
+1972,Nigeria,41.3
+1973,Nigeria,41.8
+1974,Nigeria,42.5
+1975,Nigeria,43.1
+1976,Nigeria,44.2
+1977,Nigeria,44.8
+1978,Nigeria,45.3
+1979,Nigeria,45.7
+1980,Nigeria,46.0
+1981,Nigeria,46.3
+1982,Nigeria,46.4
+1983,Nigeria,46.4
+1984,Nigeria,46.3
+1985,Nigeria,46.2
+1986,Nigeria,46.0
+1987,Nigeria,45.9
+1988,Nigeria,45.8
+1989,Nigeria,45.8
+1990,Nigeria,45.7
+1991,Nigeria,45.5
+1992,Nigeria,45.6
+1993,Nigeria,45.8
+1994,Nigeria,45.7
+1995,Nigeria,45.9
+1996,Nigeria,45.8
+1997,Nigeria,46.0
+1998,Nigeria,46.1
+1999,Nigeria,46.6
+2000,Nigeria,47.1
+2001,Nigeria,47.5
+2002,Nigeria,48.0
+2003,Nigeria,48.6
+2004,Nigeria,49.1
+2005,Nigeria,49.5
+2006,Nigeria,49.9
+2007,Nigeria,50.4
+2008,Nigeria,50.7
+2009,Nigeria,51.1
+2010,Nigeria,51.3
+2011,Nigeria,51.5
+2012,Nigeria,51.7
+2013,Nigeria,51.8
+2014,Nigeria,51.9
+2015,Nigeria,51.9
+2016,Nigeria,52.2
+2017,Nigeria,52.4
+2018,Nigeria,52.7
+2019,Nigeria,53.0
+2020,Nigeria,53.1
+2021,Nigeria,53.5
+2022,Nigeria,54.1
+2023,Nigeria,54.5
