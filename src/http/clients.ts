@@ -18,6 +18,21 @@ export interface ResolvedClient {
 
 const cimdCache = new TtlCache<ResolvedClient>(60 * 60 * 1000, 500);
 
+const USER_AGENT = "datawrapper-mcp (+https://github.com/JohnnyTheTank/datawrapper-mcp-v2)";
+
+/**
+ * Published metadata documents of major clients, used only when fetching the live document fails:
+ * claude.ai sits behind Cloudflare, which can refuse requests from cloud hosting IPs (HTTP 403).
+ * The client_id is the document's own URL on the client's domain, so this is the same trust as a
+ * successful fetch.
+ */
+export const KNOWN_CLIENTS: Record<string, { client_name: string; redirect_uris: string[] }> = {
+  "https://claude.ai/oauth/mcp-oauth-client-metadata": {
+    client_name: "Claude",
+    redirect_uris: ["https://claude.ai/api/mcp/auth_callback"],
+  },
+};
+
 export class ClientError extends Error {}
 
 function isPrivateAddress(ip: string): boolean {
@@ -57,7 +72,7 @@ async function fetchCimd(url: URL): Promise<ResolvedClient> {
   const res = await fetch(url, {
     redirect: "error",
     signal: AbortSignal.timeout(5000),
-    headers: { Accept: "application/json" },
+    headers: { Accept: "application/json", "User-Agent": USER_AGENT },
   });
   if (!res.ok) throw new ClientError(`client metadata document returned HTTP ${res.status}`);
   const text = await res.text();
@@ -82,7 +97,18 @@ async function fetchCimd(url: URL): Promise<ResolvedClient> {
 
 export async function resolveClient(keys: TokenKeys, clientId: string): Promise<ResolvedClient> {
   if (/^https:\/\//.test(clientId)) {
-    return cimdCache.getOrSet(clientId, () => fetchCimd(new URL(clientId)));
+    return cimdCache.getOrSet(clientId, async () => {
+      try {
+        return await fetchCimd(new URL(clientId));
+      } catch (e) {
+        const known = KNOWN_CLIENTS[clientId];
+        if (!known) throw e;
+        console.error(
+          `[oauth] client metadata fetch failed (${(e as Error).message}); using built-in document for ${clientId}`,
+        );
+        return { clientId, name: known.client_name, redirectUris: known.redirect_uris, kind: "cimd" };
+      }
+    });
   }
   const dcr = await verifyClientId(keys, clientId);
   if (!dcr) throw new ClientError("unknown client_id");
