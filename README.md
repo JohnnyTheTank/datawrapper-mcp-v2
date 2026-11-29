@@ -70,7 +70,7 @@
 2. **Sign in.** A Datawrapper page opens: create an [API token](https://app.datawrapper.de/account/api-tokens) with the scopes `chart:read` `chart:write` `folder:read` `folder:write` `auth:read` `auth:write` (+ `team:read` for team folders) and paste it.
 3. **Ask for a chart:**
 
-   > *Make a line chart of German and French unemployment since 2019 from this CSV, highlight Germany and shade the first lockdown.*
+   > *Look up annual inflation in Germany, France and Italy since 2015 (Eurostat) and make a line chart — highlight Germany and shade the 2022 energy crisis.*
 
 ## 🔌 Connect your client
 
