@@ -10,8 +10,8 @@
 import { didYouMean } from "../lib/text.js";
 import defaultsSnapshot from "./defaults.snapshot.json" with { type: "json" };
 import { keyDoc } from "./knowledge.js";
-import { CHART_TYPES, getChartType } from "./registry.js";
 import observedSnapshot from "./observed.snapshot.json" with { type: "json" };
+import { CHART_TYPES, getChartType } from "./registry.js";
 
 export type JsonType = "string" | "number" | "boolean" | "array" | "object" | "null";
 

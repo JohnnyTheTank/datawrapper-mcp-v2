@@ -170,30 +170,30 @@ Real charts produced by this server — each from a single `create_chart` call.
 <details>
 <summary><b>All 25 chart types</b></summary>
 
-| Family | Types |
-|---|---|
-| Bars | `d3-bars` · `d3-bars-split` · `d3-bars-stacked` · `d3-bars-grouped` · `d3-bars-bullet` |
-| Columns | `column-chart` · `grouped-column-chart` · `stacked-column-chart` · `multiple-columns` |
-| Lines & areas | `d3-lines` · `multiple-lines` · `d3-area` |
-| Dots, ranges, arrows | `d3-dot-plot` · `d3-range-plot` · `d3-arrow-plot` |
-| Pies | `d3-pies` · `d3-donuts` · `d3-multiple-pies` · `d3-multiple-donuts` · `election-donut-chart` |
-| Scatter | `d3-scatter-plot` |
-| Maps | `d3-maps-choropleth` · `d3-maps-symbols` · `locator-map` |
-| Tables | `tables` |
+| Family               | Types                                                                                        |
+| -------------------- | -------------------------------------------------------------------------------------------- |
+| Bars                 | `d3-bars` · `d3-bars-split` · `d3-bars-stacked` · `d3-bars-grouped` · `d3-bars-bullet`       |
+| Columns              | `column-chart` · `grouped-column-chart` · `stacked-column-chart` · `multiple-columns`        |
+| Lines & areas        | `d3-lines` · `multiple-lines` · `d3-area`                                                    |
+| Dots, ranges, arrows | `d3-dot-plot` · `d3-range-plot` · `d3-arrow-plot`                                            |
+| Pies                 | `d3-pies` · `d3-donuts` · `d3-multiple-pies` · `d3-multiple-donuts` · `election-donut-chart` |
+| Scatter              | `d3-scatter-plot`                                                                            |
+| Maps                 | `d3-maps-choropleth` · `d3-maps-symbols` · `locator-map`                                     |
+| Tables               | `tables`                                                                                     |
 
 Aliases in plain language work too: `bar`, `stacked bars`, `choropleth`, `Kreisdiagramm`, `table` …
 </details>
 
 ## 💬 Example prompts
 
-| Use case | Prompt |
-|---|---|
-| Trend with context | *“Line chart of these monthly prices, start at zero and mark the 2022 energy crisis.”* |
-| Ranking | *“Sorted bar chart of the top 10 cities by rent, highlight Munich, values in €.”* |
-| Regional data | *“Map unemployment by German district from this CSV with 5 color steps.”* |
-| Places | *“Locator map with our three office locations in Berlin, the HQ in red.”* |
-| Lookup table | *“Searchable table of all countries with a heatmap on the growth column.”* |
-| Review | *“Review chart aBc12 for clarity and accessibility — propose fixes, don't change anything yet.”* |
+| Use case           | Prompt                                                                                           |
+| ------------------ | ------------------------------------------------------------------------------------------------ |
+| Trend with context | *“Line chart of these monthly prices, start at zero and mark the 2022 energy crisis.”*           |
+| Ranking            | *“Sorted bar chart of the top 10 cities by rent, highlight Munich, values in €.”*                |
+| Regional data      | *“Map unemployment by German district from this CSV with 5 color steps.”*                        |
+| Places             | *“Locator map with our three office locations in Berlin, the HQ in red.”*                        |
+| Lookup table       | *“Searchable table of all countries with a heatmap on the growth column.”*                       |
+| Review             | *“Review chart aBc12 for clarity and accessibility — propose fixes, don't change anything yet.”* |
 
 A typical conversation:
 
@@ -282,16 +282,16 @@ Resources: `datawrapper://chart-types`, `datawrapper://chart-types/{type}/schema
 
 The server ships expert guidance as [skills over MCP](https://modelcontextprotocol.io/community/working-groups/skills-over-mcp) (`skill://datawrapper/…`, SHA-256-verified). Clients without skills support read the same content through the `get_guide` tool.
 
-| Skill | Use it for | Try |
-|---|---|---|
-| [`choosing-a-chart`](skills/choosing-a-chart/SKILL.md) | Picking the right chart, map or table for a message | *“How should I show these survey results?”* |
-| [`building-charts`](skills/building-charts/SKILL.md) | Data shapes, the `style` field, update rules — plus a reference for all 25 types | *“Build a bar chart from this table.”* |
-| [`annotations-and-highlights`](skills/annotations-and-highlights/SKILL.md) | Labels, shaded ranges, reference lines, highlighting | *“Mark the 2008 crisis on this chart.”* |
-| [`choropleth-and-symbol-maps`](skills/choropleth-and-symbol-maps/SKILL.md) | Basemaps, region matching, color scales | *“Map this by US county.”* |
-| [`locator-maps`](skills/locator-maps/SKILL.md) | Points, routes, areas on a detailed map | *“Show where the bridge closed.”* |
-| [`tables`](skills/tables/SKILL.md) | Heatmaps, mini bars, sparklines, search | *“Make this a searchable table.”* |
-| [`tooltips-and-number-formats`](skills/tooltips-and-number-formats/SKILL.md) | Number/date formats and tooltip templates | *“Show values as millions with one decimal.”* |
-| [`accessibility-and-publishing`](skills/accessibility-and-publishing/SKILL.md) | Alt text, colors, dark mode, publishing, export | *“Is this ready to publish?”* |
+| Skill                                                                          | Use it for                                                                       | Try                                           |
+| ------------------------------------------------------------------------------ | -------------------------------------------------------------------------------- | --------------------------------------------- |
+| [`choosing-a-chart`](skills/choosing-a-chart/SKILL.md)                         | Picking the right chart, map or table for a message                              | *“How should I show these survey results?”*   |
+| [`building-charts`](skills/building-charts/SKILL.md)                           | Data shapes, the `style` field, update rules — plus a reference for all 25 types | *“Build a bar chart from this table.”*        |
+| [`annotations-and-highlights`](skills/annotations-and-highlights/SKILL.md)     | Labels, shaded ranges, reference lines, highlighting                             | *“Mark the 2008 crisis on this chart.”*       |
+| [`choropleth-and-symbol-maps`](skills/choropleth-and-symbol-maps/SKILL.md)     | Basemaps, region matching, color scales                                          | *“Map this by US county.”*                    |
+| [`locator-maps`](skills/locator-maps/SKILL.md)                                 | Points, routes, areas on a detailed map                                          | *“Show where the bridge closed.”*             |
+| [`tables`](skills/tables/SKILL.md)                                             | Heatmaps, mini bars, sparklines, search                                          | *“Make this a searchable table.”*             |
+| [`tooltips-and-number-formats`](skills/tooltips-and-number-formats/SKILL.md)   | Number/date formats and tooltip templates                                        | *“Show values as millions with one decimal.”* |
+| [`accessibility-and-publishing`](skills/accessibility-and-publishing/SKILL.md) | Alt text, colors, dark mode, publishing, export                                  | *“Is this ready to publish?”*                 |
 
 ## 🪟 Chart viewer
 
@@ -344,26 +344,26 @@ Endpoints: `/mcp`, `/.well-known/oauth-protected-resource/mcp`, `/.well-known/oa
 
 ## ⚙️ Configuration
 
-| Variable | Default | Description |
-|---|---|---|
-| `DATAWRAPPER_API_KEY` | — | Datawrapper API token (stdio and `MCP_AUTH=none`) |
-| `DW_MCP_INSTRUCTIONS` | — | House style added to the server instructions, e.g. *“Always use theme X, byline Data Team”* |
-| `DW_PREVIEW` | `auto` | PNG preview after create/update: `auto`, `always`, `never` |
-| `DW_REQUIRE_ELICITATION` | `false` | `true` = publish/unpublish/delete only through the client's confirmation dialog |
-| `DW_EXPORT_DIR` | `./exports` | Where `export_chart(save_to)` writes files (stdio only) |
-| `PUBLIC_URL` | `http://HOST:PORT` | Public base URL of the HTTP server (OAuth issuer and resource) |
-| `OAUTH_SECRET` | ephemeral on localhost | ≥ 32-byte secret for token encryption; keep it stable across restarts and instances |
-| `HOST` / `PORT` | `127.0.0.1` / `3000` | Bind address (`0.0.0.0` in Docker) |
-| `TRUST_PROXY_HOPS` | `0` | Number of reverse proxies in front of the server (for client-IP rate limits) |
-| `RATE_LIMIT_PER_MINUTE` | `240` | Requests per minute per token on `/mcp` |
-| `ALLOW_RAW_TOKENS` | `false` | Accept a Datawrapper token directly as `Bearer` — private deployments only |
-| `ALLOWED_HOSTS` | — | Extra `Host` header names (reverse proxies) |
+| Variable                 | Default                | Description                                                                                 |
+| ------------------------ | ---------------------- | ------------------------------------------------------------------------------------------- |
+| `DATAWRAPPER_API_KEY`    | —                      | Datawrapper API token (stdio and `MCP_AUTH=none`)                                           |
+| `DW_MCP_INSTRUCTIONS`    | —                      | House style added to the server instructions, e.g. *“Always use theme X, byline Data Team”* |
+| `DW_PREVIEW`             | `auto`                 | PNG preview after create/update: `auto`, `always`, `never`                                  |
+| `DW_REQUIRE_ELICITATION` | `false`                | `true` = publish/unpublish/delete only through the client's confirmation dialog             |
+| `DW_EXPORT_DIR`          | `./exports`            | Where `export_chart(save_to)` writes files (stdio only)                                     |
+| `PUBLIC_URL`             | `http://HOST:PORT`     | Public base URL of the HTTP server (OAuth issuer and resource)                              |
+| `OAUTH_SECRET`           | ephemeral on localhost | ≥ 32-byte secret for token encryption; keep it stable across restarts and instances         |
+| `HOST` / `PORT`          | `127.0.0.1` / `3000`   | Bind address (`0.0.0.0` in Docker)                                                          |
+| `TRUST_PROXY_HOPS`       | `0`                    | Number of reverse proxies in front of the server (for client-IP rate limits)                |
+| `RATE_LIMIT_PER_MINUTE`  | `240`                  | Requests per minute per token on `/mcp`                                                     |
+| `ALLOW_RAW_TOKENS`       | `false`                | Accept a Datawrapper token directly as `Bearer` — private deployments only                  |
+| `ALLOWED_HOSTS`          | —                      | Extra `Host` header names (reverse proxies)                                                 |
 
 ## 🏗️ Architecture
 
 ```mermaid
 flowchart LR
-  client["MCP client<br/>Claude · VS Code · Cursor …"] -- "stdio or Streamable HTTP + OAuth" --> server["Datawrapper MCP V2<br/>(npm: datawrapper-mcp)"]
+  client["MCP client<br/>Claude · VS Code · Cursor …"] -- "stdio or Streamable HTTP + OAuth" --> server["Datawrapper MCP V2"]
   server -- "REST API v3" --> dw[("Datawrapper")]
   server -- "ui:// resource" --> viewer["Chart viewer<br/>(MCP App)"]
   server -- "skill://" --> skills["8 skills"]
