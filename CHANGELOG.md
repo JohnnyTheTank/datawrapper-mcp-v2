@@ -10,6 +10,10 @@
 - **`/healthz` answers for any `Host`** so platform health checks pass; every other route keeps the DNS-rebinding check.
 - **Deployment:** `fly.toml` (one always-on machine) and a Deploy workflow that ships each published release and smoke-tests the endpoints. `server.json` lists the remote.
 
+### Fixes (verified live)
+
+- **Line and area year axes** repeated every year ("2020 2020 2020 2020 2021 …"): Datawrapper places quarterly ticks on a few years, and the year format alone repeated them. Yearly data on `d3-lines`, `d3-area` and `multiple-lines` now gets ticks on whole years (every 1, 2, 5, 10, … years, at most 11) unless `style.x_ticks` or `custom-ticks-x` is set. Column charts label each bar and were not affected.
+
 ## 1.4.0 — 2026-11-29
 
 Most of this release comes from rebuilding 51 complex charts of the Datawrapper River (the 48 "Our favorites" on page 1 plus 8VHD9, LymRc and cErgH). Their metadata and published data were run through the server's data pipeline and option checks; every gap was rebuilt live and checked with rendered previews. `npm run river-benchmark` repeats the analysis (51 charts: 28 findings before, 18 after, none new).
