@@ -1,5 +1,13 @@
 # Changelog — Datawrapper MCP V2
 
+## 2.0.1 — 2026-11-29
+
+No code changes: the server works exactly as in 2.0.0.
+
+### Registry
+
+- **`server.json` lists icons** for the MCP Registry and the directories built on it: 256 × 256 PNGs in light and dark variants (`docs/assets/icon-256-light.png`, `docs/assets/icon-256-dark.png`, each under 10 KB so they also fit ChatGPT's custom connector dialog).
+
 ## 2.0.0 — 2026-11-29
 
 No breaking changes: the hosted URL, `npx -y datawrapper-mcp` and all tools work as in 1.5.0.

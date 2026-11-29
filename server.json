@@ -8,12 +8,26 @@
     "source": "github"
   },
   "websiteUrl": "https://github.com/JohnnyTheTank/datawrapper-mcp-v2",
-  "version": "2.0.0",
+  "icons": [
+    {
+      "src": "https://raw.githubusercontent.com/JohnnyTheTank/datawrapper-mcp-v2/main/docs/assets/icon-256-light.png",
+      "mimeType": "image/png",
+      "sizes": ["256x256"],
+      "theme": "light"
+    },
+    {
+      "src": "https://raw.githubusercontent.com/JohnnyTheTank/datawrapper-mcp-v2/main/docs/assets/icon-256-dark.png",
+      "mimeType": "image/png",
+      "sizes": ["256x256"],
+      "theme": "dark"
+    }
+  ],
+  "version": "2.0.1",
   "packages": [
     {
       "registryType": "npm",
       "identifier": "datawrapper-mcp",
-      "version": "2.0.0",
+      "version": "2.0.1",
       "transport": {
         "type": "stdio"
       },
