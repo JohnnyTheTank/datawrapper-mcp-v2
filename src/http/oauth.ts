@@ -14,7 +14,7 @@ import { DatawrapperClient } from "../dw/client.js";
 import { TtlCache } from "../lib/cache.js";
 import { type ClientError, redirectAllowed, resolveClient, validRedirectUri } from "./clients.js";
 import { seal, sha256, signClientId, type TokenKeys, unseal } from "./crypto.js";
-import { consentPage, errorPage } from "./pages.js";
+import { consentPage, errorPage, type LegalLinks } from "./pages.js";
 
 export const ACCESS_TTL = 60 * 60; // 1 hour
 export const REFRESH_TTL = 90 * 24 * 60 * 60; // 90 days
@@ -31,6 +31,7 @@ export interface OAuthOptions {
   /** Override for tests. */
   fetch?: typeof fetch;
   apiBaseUrl?: string;
+  legal?: LegalLinks;
 }
 
 export function authorizationServerMetadata(o: OAuthOptions): OAuthMetadata {
@@ -58,6 +59,21 @@ interface AuthRequest {
   code_challenge: string;
   scope: string;
   resource: string;
+}
+
+/**
+ * Headers for the consent page. Browsers apply `form-action` to the redirect that follows the
+ * form POST too, so the client's redirect target must be allowed or "Connect" is silently blocked.
+ */
+export function consentHeaders(redirectUri: string): Record<string, string> {
+  const u = new URL(redirectUri);
+  const target = u.protocol === "http:" || u.protocol === "https:" ? u.origin : u.protocol; // custom scheme: "vscode:"
+  return {
+    "Cache-Control": "no-store",
+    "X-Frame-Options": "DENY",
+    "Content-Security-Policy": `default-src 'none'; style-src 'unsafe-inline'; form-action 'self' ${target}; frame-ancestors 'none'`,
+    "Referrer-Policy": "no-referrer",
+  };
 }
 
 function oauthError(c: Context, status: 400 | 401, error: string, description: string) {
@@ -149,15 +165,15 @@ export function mountOAuth(app: Hono, o: OAuthOptions) {
   app.get("/authorize", async (c) => {
     const q = c.req.query();
     if (!q.client_id || !q.redirect_uri)
-      return c.html(errorPage("The request is missing client_id or redirect_uri."), 400);
+      return c.html(errorPage("The request is missing client_id or redirect_uri.", o.legal), 400);
     let client: Awaited<ReturnType<typeof resolveClient>>;
     try {
       client = await resolveClient(o.keys, q.client_id);
     } catch (e) {
-      return c.html(errorPage(`Unknown or invalid client: ${(e as ClientError).message}`), 400);
+      return c.html(errorPage(`Unknown or invalid client: ${(e as ClientError).message}`, o.legal), 400);
     }
     if (!redirectAllowed(client, q.redirect_uri))
-      return c.html(errorPage("The redirect_uri is not registered for this client."), 400);
+      return c.html(errorPage("The redirect_uri is not registered for this client.", o.legal), 400);
     // From here on errors go back to the client.
     if (q.response_type !== "code")
       return redirectWith(c, q.redirect_uri, { error: "unsupported_response_type", state: q.state }, iss);
@@ -188,19 +204,14 @@ export function mountOAuth(app: Hono, o: OAuthOptions) {
     const ticket = await seal(o.keys, "authreq", { req }, AUTHREQ_TTL);
     return c.html(
       consentPage({
+        legal: o.legal,
         clientName: client.name,
         redirectHost: new URL(q.redirect_uri).host,
         ticket,
         verified: client.kind === "cimd",
       }),
       200,
-      {
-        "Cache-Control": "no-store",
-        "X-Frame-Options": "DENY",
-        "Content-Security-Policy":
-          "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'",
-        "Referrer-Policy": "no-referrer",
-      },
+      consentHeaders(q.redirect_uri),
     );
   });
 
@@ -211,7 +222,7 @@ export function mountOAuth(app: Hono, o: OAuthOptions) {
       req = (await unseal<{ req: AuthRequest }>(o.keys, "authreq", String(form.ticket ?? ""))).req;
     } catch {
       return c.html(
-        errorPage("This sign-in link has expired. Please start connecting again from your app."),
+        errorPage("This sign-in link has expired. Please start connecting again from your app.", o.legal),
         400,
       );
     }
@@ -223,24 +234,28 @@ export function mountOAuth(app: Hono, o: OAuthOptions) {
     if (!/^[A-Za-z0-9]{20,}$/.test(dwToken)) {
       return c.html(
         consentPage({
+          legal: o.legal,
           clientName: name,
           redirectHost: new URL(req.redirect_uri).host,
           ticket: String(form.ticket),
           error: "Please paste a valid Datawrapper API token.",
         }),
         400,
+        consentHeaders(req.redirect_uri),
       );
     }
     const check = await checkDatawrapperToken(o, dwToken);
     if (!check.ok) {
       return c.html(
         consentPage({
+          legal: o.legal,
           clientName: name,
           redirectHost: new URL(req.redirect_uri).host,
           ticket: String(form.ticket),
           error: check.message,
         }),
         400,
+        consentHeaders(req.redirect_uri),
       );
     }
     const code = await seal(o.keys, "code", { req, dwt: dwToken, uid: check.id, unm: check.user }, CODE_TTL);

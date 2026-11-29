@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### Hosted server
+
+- **Public instance at `https://datawrapper-mcp.alpacatools.org/mcp`** (Fly.io, Frankfurt): add it as a custom connector in claude.ai, ChatGPT and other web clients; sign in with a Datawrapper token on the consent page.
+- **`/privacy`** — a privacy policy for the HTTP server (or a redirect to `PRIVACY_URL`), and **`IMPRINT_URL`** for the operator's legal notice. Both are linked from the consent, error and new HTML landing page (`/`; plain text for non-browser clients).
+- **"Connect" on the consent page works in browsers.** Its CSP allowed form targets only on the server itself, and browsers apply `form-action` to the redirect back to the client (claude.ai, loopback, custom schemes), so the sign-in was silently blocked. The client's redirect target is now allowed.
+- **`/healthz` answers for any `Host`** so platform health checks pass; every other route keeps the DNS-rebinding check.
+- **Deployment:** `fly.toml` (one always-on machine) and a Deploy workflow that ships each published release and smoke-tests the endpoints. `server.json` lists the remote.
+
 ### Fixes (verified live)
 
 - **Line and area year axes** repeated every year ("2020 2020 2020 2020 2021 …"): Datawrapper places quarterly ticks on a few years, and the year format alone repeated them. Yearly data on `d3-lines`, `d3-area` and `multiple-lines` now gets ticks on whole years (every 1, 2, 5, 10, … years, at most 11) unless `style.x_ticks` or `custom-ticks-x` is set. Column charts label each bar and were not affected.
