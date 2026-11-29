@@ -6,7 +6,8 @@
  *   /.well-known/oauth-authorization-server      RFC 8414
  *   /authorize /token /register                  OAuth 2.1 AS (see oauth.ts)
  *   /server-card, /.well-known/mcp/server-card   pre-connection discovery (SEP-2127)
- *   /healthz
+ *   /, /privacy                                  landing page and privacy policy
+ *   /healthz                                     liveness (answers for any Host)
  */
 import { createHash, randomBytes } from "node:crypto";
 import { serve } from "@hono/node-server";
@@ -34,6 +35,7 @@ import {
   SCOPE,
   verifyAccessToken,
 } from "./oauth.js";
+import { homePage, type LegalLinks, privacyPage } from "./pages.js";
 
 export interface HttpOptions {
   publicUrl: URL;
@@ -51,6 +53,8 @@ export interface HttpOptions {
   trustProxyHops?: number;
   /** Local single-user mode: no bearer required, the server's own DATAWRAPPER_API_KEY is used. Loopback only. */
   noAuth?: boolean;
+  /** Operator's legal pages (privacy policy, imprint), linked from every HTML page. */
+  legal?: LegalLinks;
   fetch?: typeof fetch;
 }
 
@@ -85,6 +89,7 @@ export function createHttpApp(config: Config, opts: HttpOptions) {
         resourceUrl,
         fetch: opts.fetch,
         apiBaseUrl: config.baseUrl,
+        legal: opts.legal,
       }
     : undefined;
   const allowRaw = opts.allowRawTokens ?? false;
@@ -144,6 +149,9 @@ export function createHttpApp(config: Config, opts: HttpOptions) {
 
   const app = new Hono();
 
+  // Liveness for platform health checks, which do not send our public Host header.
+  app.get("/healthz", (c) => c.json({ ok: true, version: config.version }));
+
   app.use("*", async (c, next) => {
     // DNS-rebinding protection: only answer for our own host names.
     const hostHeader = c.req.header("host") ?? new URL(c.req.url).host;
@@ -156,8 +164,6 @@ export function createHttpApp(config: Config, opts: HttpOptions) {
     await next();
     c.header("X-Content-Type-Options", "nosniff");
   });
-
-  app.get("/healthz", (c) => c.json({ ok: true, version: config.version }));
 
   const serverCard = {
     $schema: "https://static.modelcontextprotocol.io/schemas/server-card/v1.json",
@@ -240,11 +246,27 @@ export function createHttpApp(config: Config, opts: HttpOptions) {
     return handler.fetch(req, { authInfo: auth });
   });
 
+  const pageHeaders = {
+    "X-Frame-Options": "DENY",
+    "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'",
+    "Referrer-Policy": "no-referrer",
+  };
   app.get("/", (c) =>
-    c.text(
-      `${SERVER_NAME} MCP server ${config.version}\nMCP endpoint: ${resourceUrl.href}\nDocs: https://github.com/JohnnyTheTank/datawrapper-mcp-v2\n`,
-    ),
+    c.req.header("accept")?.includes("text/html")
+      ? c.html(
+          homePage({ mcpUrl: resourceUrl.href, version: config.version, legal: opts.legal }),
+          200,
+          pageHeaders,
+        )
+      : c.text(
+          `${SERVER_NAME} MCP server ${config.version}\nMCP endpoint: ${resourceUrl.href}\nDocs: https://github.com/JohnnyTheTank/datawrapper-mcp-v2\n`,
+        ),
   );
+  app.get("/privacy", (c) => {
+    const external = opts.legal?.privacyUrl;
+    if (external && !external.startsWith("/")) return c.redirect(external, 302);
+    return c.html(privacyPage({ host: base.host, legal: opts.legal }), 200, pageHeaders);
+  });
 
   return { app, handler, resourceUrl };
 }
@@ -285,6 +307,10 @@ export async function startHttpServer(config: Config): Promise<void> {
       .map((s) => s.trim())
       .filter(Boolean),
     rateLimitPerMinute: Number(process.env.RATE_LIMIT_PER_MINUTE ?? 240),
+    legal: {
+      privacyUrl: process.env.PRIVACY_URL || undefined,
+      imprintUrl: process.env.IMPRINT_URL || undefined,
+    },
   });
   serve({ fetch: app.fetch, port, hostname: host }, () => {
     console.error(

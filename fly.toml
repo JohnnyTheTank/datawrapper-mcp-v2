@@ -1,21 +1,44 @@
-# fly.toml app configuration file generated for datawrapper-mcp-v2 on 2026-11-29T16:37:42Z
-#
-# See https://docs.fly.io/reference/configuration for information about how to use this file.
-#
-
-app = 'datawrapper-mcp-v2'
-primary_region = 'iad'
+# Public instance: https://datawrapper-mcp.alpacatools.org/mcp
+# Deploy: `fly deploy --ha=false` (or the Deploy workflow on a published release).
+# Secret (set once, never commit): fly secrets set OAUTH_SECRET="$(openssl rand -base64 32)"
+app = "datawrapper-mcp-v2"
+primary_region = "fra"
 
 [build]
+  dockerfile = "Dockerfile"
+
+[env]
+  NODE_ENV = "production"
+  HOST = "0.0.0.0"
+  PORT = "3000"
+  PUBLIC_URL = "https://datawrapper-mcp.alpacatools.org"
+  # Also answer on the platform hostname (OAuth issuer stays PUBLIC_URL).
+  ALLOWED_HOSTS = "datawrapper-mcp-v2.fly.dev"
+  # Fly's edge proxy appends the client IP to X-Forwarded-For.
+  TRUST_PROXY_HOPS = "1"
+  # Operator imprint (Impressum), linked from every page.
+  IMPRINT_URL = "https://alpacatools.org/impressum.html"
+
 [http_service]
-  internal_port = 8080
+  internal_port = 3000
   force_https = true
-  auto_stop_machines = 'stop'
+  # One always-on machine: rate limits and the single-use code cache live in memory.
+  auto_stop_machines = "off"
   auto_start_machines = true
-  min_machines_running = 0
-  processes = ['app']
+  min_machines_running = 1
+
+  [http_service.concurrency]
+    type = "requests"
+    soft_limit = 200
+    hard_limit = 250
+
+  [[http_service.checks]]
+    grace_period = "10s"
+    interval = "30s"
+    timeout = "5s"
+    method = "GET"
+    path = "/healthz"
 
 [[vm]]
-  memory = '256mb'
-  cpu_kind = 'shared'
-  cpus = 1
+  size = "shared-cpu-1x"
+  memory = "512mb"
