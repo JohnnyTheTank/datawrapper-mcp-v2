@@ -1,5 +1,11 @@
 # Changelog — Datawrapper MCP V2
 
+## 2.0.2 — 2026-11-29
+
+### Hosted server
+
+- **Cursor can connect again.** The consent page no longer sets a CSP `form-action` directive. Browsers apply it to every redirect after "Connect", including the client's own hops: Cursor's callback on `www.cursor.com` forwards to `cursor.com`, which was not on the list, so Chrome blocked the sign-in. The form only posts to the server itself; `default-src 'none'` and escaped output still protect the page.
+
 ## 2.0.1 — 2026-11-29
 
 No code changes: the server works exactly as in 2.0.0.

@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { loadConfig } from "../../src/config.js";
 import { createHttpApp } from "../../src/http/app.js";
-import { consentHeaders } from "../../src/http/oauth.js";
 import type { LegalLinks } from "../../src/http/pages.js";
 
 const BASE = "https://mcp.example.com";
@@ -74,30 +73,30 @@ describe("hosted pages", () => {
     expect(html).not.toContain(">Imprint<");
   });
 
-  it("lets the consent form redirect back to the client (CSP form-action covers the redirect)", async () => {
+  it("does not restrict form-action, so client redirect chains (www.cursor.com → cursor.com) work", async () => {
     const req = setup();
     const reg = await req("/register", {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ redirect_uris: ["https://claude.ai/api/mcp/auth_callback"], client_name: "C" }),
+      body: JSON.stringify({
+        redirect_uris: ["https://www.cursor.com/oauth/callback"],
+        client_name: "Cursor",
+      }),
     });
     const { client_id } = await reg.json();
     const q = new URLSearchParams({
       response_type: "code",
       client_id,
-      redirect_uri: "https://claude.ai/api/mcp/auth_callback",
+      redirect_uri: "https://www.cursor.com/oauth/callback",
       code_challenge: "x".repeat(43),
       code_challenge_method: "S256",
       state: "s",
     });
     const page = await req(`/authorize?${q}`);
     expect(page.status).toBe(200);
-    expect(page.headers.get("content-security-policy")).toContain("form-action 'self' https://claude.ai;");
-  });
-
-  it("builds form-action sources for loopback and custom-scheme redirects", () => {
-    const csp = (u: string) => consentHeaders(u)["Content-Security-Policy"];
-    expect(csp("http://127.0.0.1:8765/callback")).toContain("form-action 'self' http://127.0.0.1:8765;");
-    expect(csp("com.example.app:/oauth")).toContain("form-action 'self' com.example.app:;");
+    const csp = page.headers.get("content-security-policy") ?? "";
+    expect(csp).not.toContain("form-action");
+    expect(csp).toContain("default-src 'none'");
+    expect(csp).toContain("frame-ancestors 'none'");
   });
 });

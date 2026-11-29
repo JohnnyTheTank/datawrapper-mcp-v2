@@ -77,16 +77,16 @@ interface AuthRequest {
 }
 
 /**
- * Headers for the consent page. Browsers apply `form-action` to the redirect that follows the
- * form POST too, so the client's redirect target must be allowed or "Connect" is silently blocked.
+ * Headers for the consent page. No `form-action`: browsers apply it to every redirect that follows
+ * the form POST, including the client's own hops (www.cursor.com → cursor.com → cursor://), which the
+ * server cannot predict, so "Connect" would be blocked. The form only posts to this origin, the page
+ * escapes all input and `default-src 'none'` blocks scripts.
  */
-export function consentHeaders(redirectUri: string): Record<string, string> {
-  const u = new URL(redirectUri);
-  const target = u.protocol === "http:" || u.protocol === "https:" ? u.origin : u.protocol; // custom scheme: "vscode:"
+export function consentHeaders(): Record<string, string> {
   return {
     "Cache-Control": "no-store",
     "X-Frame-Options": "DENY",
-    "Content-Security-Policy": `default-src 'none'; style-src 'unsafe-inline'; form-action 'self' ${target}; frame-ancestors 'none'`,
+    "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'",
     "Referrer-Policy": "no-referrer",
   };
 }
@@ -226,7 +226,7 @@ export function mountOAuth(app: Hono, o: OAuthOptions) {
         verified: client.kind === "cimd",
       }),
       200,
-      consentHeaders(q.redirect_uri),
+      consentHeaders(),
     );
   });
 
@@ -256,7 +256,7 @@ export function mountOAuth(app: Hono, o: OAuthOptions) {
           error: "Please paste a valid Datawrapper API token.",
         }),
         400,
-        consentHeaders(req.redirect_uri),
+        consentHeaders(),
       );
     }
     const check = await checkDatawrapperToken(o, dwToken);
@@ -270,7 +270,7 @@ export function mountOAuth(app: Hono, o: OAuthOptions) {
           error: check.message,
         }),
         400,
-        consentHeaders(req.redirect_uri),
+        consentHeaders(),
       );
     }
     const ctry = o.countryOf?.(c);
