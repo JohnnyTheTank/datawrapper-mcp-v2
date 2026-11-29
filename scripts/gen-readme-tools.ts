@@ -55,7 +55,7 @@ function summary(description = ""): string {
   let first = text.match(/^(.+?[.!?])(\s|$)/)?.[1] ?? text;
   // Drop long enumerations after a colon ("…on a topic: a, b, c, …").
   first = first.replace(/:\s[^:]{60,}$/, ".");
-  return (first.charAt(0).toUpperCase() + first.slice(1)).replace(/\|/g, "\\|");
+  return (first.charAt(0).toUpperCase() + first.slice(1)).replace(/\\/g, "\\\\").replace(/\|/g, "\\|");
 }
 
 const blocks = GROUPS.map(([title, names]) => {

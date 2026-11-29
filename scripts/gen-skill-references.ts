@@ -8,6 +8,9 @@ import { join } from "node:path";
 import { OBSERVED_META, rankedOptions } from "../src/catalog/options.js";
 import { CHART_TYPES } from "../src/catalog/registry.js";
 
+/** Escape text for a Markdown table cell: backslashes first, then the column separator. */
+const cell = (s: string) => s.replace(/\\/g, "\\\\").replace(/\|/g, "\\|");
+
 const dir = "skills/building-charts/references/types";
 mkdirSync(dir, { recursive: true });
 for (const f of readdirSync(dir)) rmSync(join(dir, f));
@@ -28,14 +31,14 @@ for (const t of CHART_TYPES) {
     .join("\n");
   const rows = opts
     .map((o) => {
-      const desc = (o.description ?? "").replace(/\|/g, "\\|").replace(/\n/g, " ");
+      const desc = cell(o.description ?? "").replace(/\n/g, " ");
       const values = o.values?.length
         ? o.values
             .slice(0, 8)
             .map((v) => `\`${v}\``)
             .join(", ")
         : "";
-      return `| \`${o.key}\` | ${o.types.join(" \\| ")} | ${o.default !== undefined ? `\`${fmt(o.default).replace(/\|/g, "\\|")}\`` : ""} | ${values} | ${desc} |`;
+      return `| \`${o.key}\` | ${o.types.join(" \\| ")} | ${o.default !== undefined ? `\`${cell(fmt(o.default))}\`` : ""} | ${values} | ${desc} |`;
     })
     .join("\n");
   const md = `# ${t.title} (\`${t.id}\`)
