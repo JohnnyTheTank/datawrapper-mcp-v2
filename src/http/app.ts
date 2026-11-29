@@ -7,9 +7,11 @@
  *   /authorize /token /register                  OAuth 2.1 AS (see oauth.ts)
  *   /server-card, /.well-known/mcp/server-card   pre-connection discovery (SEP-2127)
  *   /, /privacy                                  landing page and privacy policy
+ *   /stats                                       anonymous daily usage counts (Bearer STATS_TOKEN)
  *   /healthz                                     liveness (answers for any Host)
  */
-import { createHash, randomBytes } from "node:crypto";
+import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
+import { dirname, resolve } from "node:path";
 import { serve } from "@hono/node-server";
 import {
   type AuthInfo,
@@ -26,6 +28,7 @@ import { bodyLimit } from "hono/body-limit";
 import type { Config } from "../config.js";
 import { createServer, SERVER_NAME } from "../server.js";
 import { deriveKeys, looksLikeJwe } from "./crypto.js";
+import { type CountryLookup, loadCountryLookup } from "./geo.js";
 import { clientIp, isAnthropicEgress } from "./ip.js";
 import {
   ACCESS_TTL,
@@ -36,6 +39,7 @@ import {
   verifyAccessToken,
 } from "./oauth.js";
 import { homePage, type LegalLinks, privacyPage } from "./pages.js";
+import { UsageStats } from "./stats.js";
 
 export interface HttpOptions {
   publicUrl: URL;
@@ -55,7 +59,31 @@ export interface HttpOptions {
   noAuth?: boolean;
   /** Operator's legal pages (privacy policy, imprint), linked from every HTML page. */
   legal?: LegalLinks;
+  /** Anonymous daily usage counts (see stats.ts). */
+  stats?: UsageStats;
+  /** Offline IP → country lookup for the statistics. */
+  countryLookup?: CountryLookup;
+  /** Bearer token for GET /stats; the endpoint is off without it. */
+  statsToken?: string;
   fetch?: typeof fetch;
+}
+
+/** Names of the tools called in a JSON-RPC POST body (single message or batch). */
+async function calledTools(req: Request): Promise<string[]> {
+  if (req.method !== "POST" || !req.headers.get("content-type")?.includes("json")) return [];
+  try {
+    const body = (await req.clone().json()) as unknown;
+    return (Array.isArray(body) ? body : [body])
+      .filter((m) => m?.method === "tools/call" && typeof m.params?.name === "string")
+      .map((m) => String(m.params.name));
+  } catch {
+    return [];
+  }
+}
+
+function sameSecret(a: string, b: string): boolean {
+  const h = (s: string) => createHash("sha256").update(s).digest();
+  return timingSafeEqual(h(a), h(b));
 }
 
 /** Simple per-key token bucket. */
@@ -82,6 +110,13 @@ export function createHttpApp(config: Config, opts: HttpOptions) {
   const base = new URL(opts.publicUrl.href.replace(/\/$/, ""));
   const resourceUrl = new URL(`${base.href.replace(/\/$/, "")}/mcp`);
   const metadataUrl = getOAuthProtectedResourceMetadataUrl(resourceUrl);
+  const trustProxyHops = opts.trustProxyHops ?? 0;
+  /** Country of the caller's IP; undefined for Anthropic's egress, which does not reflect the user. */
+  const countryOf = (c: Parameters<typeof clientIp>[0]) => {
+    if (!opts.countryLookup) return undefined;
+    const ip = clientIp(c, trustProxyHops);
+    return isAnthropicEgress(ip) ? undefined : opts.countryLookup(ip);
+  };
   const oauth: OAuthOptions | undefined = opts.oauthSecret
     ? {
         keys: deriveKeys(opts.oauthSecret, base.href.replace(/\/$/, "")),
@@ -90,10 +125,10 @@ export function createHttpApp(config: Config, opts: HttpOptions) {
         fetch: opts.fetch,
         apiBaseUrl: config.baseUrl,
         legal: opts.legal,
+        countryOf,
       }
     : undefined;
   const allowRaw = opts.allowRawTokens ?? false;
-  const trustProxyHops = opts.trustProxyHops ?? 0;
   const limiter = new RateLimiter(opts.rateLimitPerMinute ?? 240);
   const allowedHosts = [base.hostname, "localhost", "127.0.0.1", ...(opts.allowedHosts ?? [])];
 
@@ -122,7 +157,7 @@ export function createHttpApp(config: Config, opts: HttpOptions) {
               scopes: [SCOPE],
               expiresAt: at.exp,
               resource: new URL(at.aud),
-              extra: { datawrapperToken: at.dwt, userId: at.sub },
+              extra: { datawrapperToken: at.dwt, userId: at.sub, clientName: at.cnm, country: at.ctry },
             };
           } catch {
             throw new OAuthError(OAuthErrorCode.InvalidToken, "Invalid or expired access token");
@@ -136,7 +171,7 @@ export function createHttpApp(config: Config, opts: HttpOptions) {
             scopes: [SCOPE],
             expiresAt: Math.floor(Date.now() / 1000) + ACCESS_TTL,
             resource: resourceUrl,
-            extra: { datawrapperToken: token },
+            extra: { datawrapperToken: token, clientName: "Datawrapper token" },
           };
         }
         throw new OAuthError(OAuthErrorCode.InvalidToken, "Unrecognised bearer token");
@@ -243,6 +278,16 @@ export function createHttpApp(config: Config, opts: HttpOptions) {
       return c.json({ error: "rate_limited", error_description: "Too many requests; slow down." }, 429, {
         "Retry-After": "10",
       });
+    if (opts.stats) {
+      const extra = auth.extra ?? {};
+      opts.stats.record({
+        userKey: extra.userId ? `dw:${extra.userId}` : `token:${key}`,
+        client: extra.clientName as string | undefined,
+        // Tokens issued before statistics existed carry no country: fall back to the request IP.
+        country: (extra.country as string | undefined) ?? countryOf(c),
+        tools: await calledTools(req),
+      });
+    }
     return handler.fetch(req, { authInfo: auth });
   });
 
@@ -266,6 +311,26 @@ export function createHttpApp(config: Config, opts: HttpOptions) {
     const external = opts.legal?.privacyUrl;
     if (external && !external.startsWith("/")) return c.redirect(external, 302);
     return c.html(privacyPage({ host: base.host, legal: opts.legal }), 200, pageHeaders);
+  });
+
+  app.get("/stats", (c) => {
+    const auth = c.req.header("authorization") ?? "";
+    if (!opts.stats || !opts.statsToken) return c.notFound();
+    if (!auth.startsWith("Bearer ") || !sameSecret(auth.slice(7).trim(), opts.statsToken))
+      return c.json({ error: "unauthorized" }, 401, { "WWW-Authenticate": "Bearer" });
+    const days = Number(c.req.query("days") ?? 30);
+    return c.json(
+      {
+        timezone: "UTC",
+        note: "Anonymous counts. users = distinct users per day; countries and clients count distinct users; countries with fewer users than minCountryUsers are merged into 'other'.",
+        minCountryUsers: opts.stats.minCountryUsers,
+        days: opts.stats
+          .report(Number.isFinite(days) ? days : 30)
+          .map(({ date, stats }) => ({ date, ...stats })),
+      },
+      200,
+      { "Cache-Control": "no-store" },
+    );
   });
 
   return { app, handler, resourceUrl };
@@ -297,6 +362,19 @@ export async function startHttpServer(config: Config): Promise<void> {
     console.error(
       "[datawrapper-mcp] MCP_AUTH=none — local single-user mode, using DATAWRAPPER_API_KEY for every request.",
     );
+  const stats = new UsageStats({
+    file: process.env.STATS_FILE || undefined,
+    minCountryUsers: Number(process.env.STATS_MIN_COUNTRY_USERS ?? 5),
+  });
+  stats.start();
+  const countryLookup = loadCountryLookup(
+    process.env.GEOIP_DB || resolve(dirname(config.skillsDir), "geoip/dbip-country-lite.mmdb"),
+  );
+  for (const signal of ["SIGINT", "SIGTERM"] as const)
+    process.once(signal, () => {
+      stats.flush();
+      process.exit(0);
+    });
   const { app } = createHttpApp(config, {
     noAuth,
     publicUrl,
@@ -311,6 +389,9 @@ export async function startHttpServer(config: Config): Promise<void> {
       privacyUrl: process.env.PRIVACY_URL || undefined,
       imprintUrl: process.env.IMPRINT_URL || undefined,
     },
+    stats,
+    countryLookup,
+    statsToken: process.env.STATS_TOKEN || undefined,
   });
   serve({ fetch: app.fetch, port, hostname: host }, () => {
     console.error(

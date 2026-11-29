@@ -1,6 +1,7 @@
 # Public instance: https://datawrapper-mcp.alpacatools.org/mcp
 # Deploy: `fly deploy --ha=false` (or the Deploy workflow on a published release).
 # Secret (set once, never commit): fly secrets set OAUTH_SECRET="$(openssl rand -base64 32)"
+# Usage stats endpoint (optional): fly secrets set STATS_TOKEN="$(openssl rand -hex 24)"
 app = "datawrapper-mcp-v2"
 primary_region = "fra"
 

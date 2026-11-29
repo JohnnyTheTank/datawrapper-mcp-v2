@@ -32,6 +32,11 @@ export interface OAuthOptions {
   fetch?: typeof fetch;
   apiBaseUrl?: string;
   legal?: LegalLinks;
+  /**
+   * Country (ISO code) of the browser that submits the consent form, for the anonymous usage
+   * statistics. Only the code is kept, inside the user's own encrypted tokens.
+   */
+  countryOf?: (c: Context) => string | undefined;
 }
 
 export function authorizationServerMetadata(o: OAuthOptions): OAuthMetadata {
@@ -51,6 +56,16 @@ export function authorizationServerMetadata(o: OAuthOptions): OAuthMetadata {
     client_id_metadata_document_supported: true,
   } as OAuthMetadata;
 }
+
+type TokenGrant = {
+  dwt: string;
+  uid: number;
+  cid: string;
+  /** Client display name (statistics only). */
+  cnm?: string;
+  /** Sign-in country, ISO code (statistics only). */
+  ctry?: string;
+};
 
 interface AuthRequest {
   client_id: string;
@@ -258,7 +273,13 @@ export function mountOAuth(app: Hono, o: OAuthOptions) {
         consentHeaders(req.redirect_uri),
       );
     }
-    const code = await seal(o.keys, "code", { req, dwt: dwToken, uid: check.id, unm: check.user }, CODE_TTL);
+    const ctry = o.countryOf?.(c);
+    const code = await seal(
+      o.keys,
+      "code",
+      { req, dwt: dwToken, uid: check.id, unm: check.user, cnm: name.slice(0, 40), ctry },
+      CODE_TTL,
+    );
     return redirectWith(c, req.redirect_uri, { code, state: req.state }, iss);
   });
 
@@ -270,17 +291,26 @@ export function mountOAuth(app: Hono, o: OAuthOptions) {
       : ((await c.req.parseBody()) as Record<string, string>);
     const grant = form.grant_type;
 
-    const issue = async (p: { dwt: string; uid: number; cid: string; resource: string }) => {
+    // cnm/ctry (client name, sign-in country) only feed the anonymous usage statistics.
+    const issue = async (p: TokenGrant & { resource: string }) => {
       const access_token = await seal(
         o.keys,
         "access",
-        { dwt: p.dwt, sub: String(p.uid), cid: p.cid, aud: p.resource, scope: SCOPE },
+        {
+          dwt: p.dwt,
+          sub: String(p.uid),
+          cid: p.cid,
+          aud: p.resource,
+          scope: SCOPE,
+          cnm: p.cnm,
+          ctry: p.ctry,
+        },
         ACCESS_TTL,
       );
       const refresh_token = await seal(
         o.keys,
         "refresh",
-        { dwt: p.dwt, uid: p.uid, cid: p.cid, aud: p.resource },
+        { dwt: p.dwt, uid: p.uid, cid: p.cid, aud: p.resource, cnm: p.cnm, ctry: p.ctry },
         REFRESH_TTL,
       );
       return c.json(
@@ -294,7 +324,7 @@ export function mountOAuth(app: Hono, o: OAuthOptions) {
     };
 
     if (grant === "authorization_code") {
-      let code: { req: AuthRequest; dwt: string; uid: number };
+      let code: { req: AuthRequest; dwt: string; uid: number; cnm?: string; ctry?: string };
       try {
         code = await unseal(o.keys, "code", String(form.code ?? ""));
       } catch {
@@ -314,13 +344,20 @@ export function mountOAuth(app: Hono, o: OAuthOptions) {
       if (usedCodes.get(codeId))
         return oauthError(c, 400, "invalid_grant", "authorization code was already used");
       usedCodes.set(codeId, true);
-      return issue({ dwt: code.dwt, uid: code.uid, cid: code.req.client_id, resource });
+      return issue({
+        dwt: code.dwt,
+        uid: code.uid,
+        cid: code.req.client_id,
+        cnm: code.cnm,
+        ctry: code.ctry,
+        resource,
+      });
     }
 
     if (grant === "refresh_token") {
-      let rt: { dwt: string; uid: number; cid: string; aud: string };
+      let rt: TokenGrant & { aud: string };
       try {
-        rt = await unseal(o.keys, "refresh", String(form.refresh_token ?? ""));
+        rt = await unseal<TokenGrant & { aud: string }>(o.keys, "refresh", String(form.refresh_token ?? ""));
       } catch {
         return oauthError(c, 400, "invalid_grant", "refresh token is invalid or expired");
       }
@@ -335,7 +372,7 @@ export function mountOAuth(app: Hono, o: OAuthOptions) {
           "invalid_grant",
           "the linked Datawrapper token is no longer valid; reconnect",
         );
-      return issue({ dwt: rt.dwt, uid: rt.uid, cid: rt.cid, resource });
+      return issue({ dwt: rt.dwt, uid: rt.uid, cid: rt.cid, cnm: rt.cnm, ctry: rt.ctry, resource });
     }
     return oauthError(c, 400, "unsupported_grant_type", "use authorization_code or refresh_token");
   });
@@ -343,10 +380,14 @@ export function mountOAuth(app: Hono, o: OAuthOptions) {
 
 /** Verify one of our access tokens; returns the Datawrapper token and metadata. */
 export async function verifyAccessToken(o: OAuthOptions, token: string) {
-  const at = await unseal<{ dwt: string; sub: string; cid: string; aud: string; scope: string }>(
-    o.keys,
-    "access",
-    token,
-  );
+  const at = await unseal<{
+    dwt: string;
+    sub: string;
+    cid: string;
+    aud: string;
+    scope: string;
+    cnm?: string;
+    ctry?: string;
+  }>(o.keys, "access", token);
   return at;
 }
