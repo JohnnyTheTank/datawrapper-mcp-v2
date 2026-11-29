@@ -11,12 +11,12 @@
   </p>
   <p>
     <a href="#-quickstart">Quickstart</a> ·
-    <a href="#-install-in-your-client">Install</a> ·
-    <a href="#-hosted-server">Hosted</a> ·
+    <a href="#-connect-your-client">Connect</a> ·
     <a href="#-tools">Tools</a> ·
     <a href="#-skills">Skills</a> ·
     <a href="#-chart-viewer">Chart viewer</a> ·
-    <a href="#-faq">FAQ</a>
+    <a href="#-faq">FAQ</a> ·
+    <a href="#-run-locally">Run locally</a>
   </p>
   <p>
     <a href="https://www.npmjs.com/package/datawrapper-mcp"><img src="https://img.shields.io/npm/v/datawrapper-mcp.svg?color=cb3837&label=npm" alt="npm version"></a>
@@ -26,9 +26,13 @@
     <a href="LICENSE"><img src="https://img.shields.io/github/license/JohnnyTheTank/datawrapper-mcp-v2" alt="MIT license"></a>
   </p>
   <p>
-    <a href="https://cursor.com/en/install-mcp?name=datawrapper&config=eyJjb21tYW5kIjoibnB4IiwiYXJncyI6WyIteSIsImRhdGF3cmFwcGVyLW1jcCJdLCJlbnYiOnsiREFUQVdSQVBQRVJfQVBJX0tFWSI6IllPVVJfREFUQVdSQVBQRVJfQVBJX1RPS0VOIn19"><img src="https://custom-icon-badges.demolab.com/badge/Install_in_Cursor-000000?style=for-the-badge&logo=cursor-ai-white" alt="Install in Cursor"></a>
-    <a href="https://vscode.dev/redirect/mcp/install?name=datawrapper&inputs=%5B%7B%22type%22%3A%22promptString%22%2C%22id%22%3A%22datawrapper_api_key%22%2C%22description%22%3A%22Datawrapper%20API%20token%20(app.datawrapper.de%2Faccount%2Fapi-tokens)%22%2C%22password%22%3Atrue%7D%5D&config=%7B%22command%22%3A%22npx%22%2C%22args%22%3A%5B%22-y%22%2C%22datawrapper-mcp%22%5D%2C%22env%22%3A%7B%22DATAWRAPPER_API_KEY%22%3A%22%24%7Binput%3Adatawrapper_api_key%7D%22%7D%7D"><img src="https://custom-icon-badges.demolab.com/badge/Install_in_VS_Code-007ACC?style=for-the-badge&logo=vsc&logoColor=white" alt="Install in VS Code"></a>
-    <a href="https://insiders.vscode.dev/redirect/mcp/install?name=datawrapper&inputs=%5B%7B%22type%22%3A%22promptString%22%2C%22id%22%3A%22datawrapper_api_key%22%2C%22description%22%3A%22Datawrapper%20API%20token%20(app.datawrapper.de%2Faccount%2Fapi-tokens)%22%2C%22password%22%3Atrue%7D%5D&config=%7B%22command%22%3A%22npx%22%2C%22args%22%3A%5B%22-y%22%2C%22datawrapper-mcp%22%5D%2C%22env%22%3A%7B%22DATAWRAPPER_API_KEY%22%3A%22%24%7Binput%3Adatawrapper_api_key%7D%22%7D%7D&quality=insiders"><img src="https://custom-icon-badges.demolab.com/badge/VS_Code_Insiders-24bfa5?style=for-the-badge&logo=vsc&logoColor=white" alt="Install in VS Code Insiders"></a>
+    <b>Hosted MCP server — nothing to install:</b><br>
+    <code>https://datawrapper-mcp.alpacatools.org/mcp</code>
+  </p>
+  <p>
+    <a href="https://cursor.com/en/install-mcp?name=datawrapper&config=eyJ1cmwiOiJodHRwczovL2RhdGF3cmFwcGVyLW1jcC5hbHBhY2F0b29scy5vcmcvbWNwIn0="><img src="https://custom-icon-badges.demolab.com/badge/Add_to_Cursor-000000?style=for-the-badge&logo=cursor-ai-white" alt="Add to Cursor"></a>
+    <a href="https://vscode.dev/redirect/mcp/install?name=datawrapper&config=%7B%22type%22%3A%22http%22%2C%22url%22%3A%22https%3A%2F%2Fdatawrapper-mcp.alpacatools.org%2Fmcp%22%7D"><img src="https://custom-icon-badges.demolab.com/badge/Add_to_VS_Code-007ACC?style=for-the-badge&logo=vsc&logoColor=white" alt="Add to VS Code"></a>
+    <a href="https://insiders.vscode.dev/redirect/mcp/install?name=datawrapper&config=%7B%22type%22%3A%22http%22%2C%22url%22%3A%22https%3A%2F%2Fdatawrapper-mcp.alpacatools.org%2Fmcp%22%7D&quality=insiders"><img src="https://custom-icon-badges.demolab.com/badge/VS_Code_Insiders-24bfa5?style=for-the-badge&logo=vsc&logoColor=white" alt="Add to VS Code Insiders"></a>
   </p>
 </div>
 
@@ -44,7 +48,7 @@
 > [!NOTE]
 > Community project — not affiliated with Datawrapper GmbH. You need a free [Datawrapper](https://www.datawrapper.de) account.
 >
-> **Two ways to use it:** add the hosted server `https://datawrapper-mcp.alpacatools.org/mcp` as a [custom connector](#-hosted-server) in claude.ai, ChatGPT and other web clients, or run it locally via `npx` in desktop and IDE clients (Claude Desktop, Claude Code, Cursor, VS Code, Windsurf, Codex, Goose).
+> **Use the hosted server:** add `https://datawrapper-mcp.alpacatools.org/mcp` to Claude, ChatGPT, Cursor, VS Code or any MCP client and sign in once with your Datawrapper token — no Node.js, no config files, always the latest release. Prefer to keep everything on your machine? You can still [run it locally](#-run-locally).
 
 ## ✨ What you can do
 
@@ -57,94 +61,90 @@
 
 ## 🚀 Quickstart
 
-1. **Create a Datawrapper API token** at <https://app.datawrapper.de/account/api-tokens> with the scopes `chart:read` `chart:write` `folder:read` `folder:write` `auth:read` `auth:write` (+ `team:read` for team folders).
-2. **Add the server** to your client — the [hosted URL](#-hosted-server) `https://datawrapper-mcp.alpacatools.org/mcp` for web clients, or a button above / one of the setups below for local use.
+1. **Add the server** `https://datawrapper-mcp.alpacatools.org/mcp` to your client — in claude.ai: *Settings → Connectors → Add custom connector*. Other clients: [Connect your client](#-connect-your-client).
+2. **Sign in.** A Datawrapper page opens: create an [API token](https://app.datawrapper.de/account/api-tokens) with the scopes `chart:read` `chart:write` `folder:read` `folder:write` `auth:read` `auth:write` (+ `team:read` for team folders) and paste it.
 3. **Ask for a chart:**
 
    > *Make a line chart of German and French unemployment since 2019 from this CSV, highlight Germany and shade the first lockdown.*
 
-## 🔌 Install in your client
+## 🔌 Connect your client
 
-Every client uses the same command — `npx -y datawrapper-mcp` with your token in `DATAWRAPPER_API_KEY`:
+Every client uses the same URL: **`https://datawrapper-mcp.alpacatools.org/mcp`**. The first time, a sign-in page asks for your Datawrapper API token.
 
-```json
-{
-  "mcpServers": {
-    "datawrapper": {
-      "command": "npx",
-      "args": ["-y", "datawrapper-mcp"],
-      "env": { "DATAWRAPPER_API_KEY": "your-token" }
-    }
-  }
-}
-```
+<details open>
+<summary><b>Claude (claude.ai, Desktop, mobile)</b></summary>
+
+*Settings → Connectors → **Add custom connector***, name it “Datawrapper” and paste the URL, then **Connect**. The connector is available in claude.ai, Claude Desktop and the mobile apps, including the interactive [chart viewer](#-chart-viewer). On Team and Enterprise plans an owner can add it once for the whole organization in the admin settings.
+</details>
 
 <details>
 <summary><b>Claude Code</b></summary>
 
 ```bash
-claude mcp add datawrapper --env DATAWRAPPER_API_KEY=your-token -- npx -y datawrapper-mcp
+claude mcp add --transport http datawrapper https://datawrapper-mcp.alpacatools.org/mcp
 ```
 
-Claude Code also loads the server's skills (they appear as `/datawrapper:<skill>`).
+Then run `/mcp` and choose **Authenticate**. Claude Code also loads the server's skills (they appear as `/datawrapper:<skill>`).
 </details>
 
 <details>
-<summary><b>Claude Desktop</b></summary>
+<summary><b>ChatGPT</b></summary>
 
-Settings → Developer → **Edit Config**, add the JSON above to `claude_desktop_config.json` and restart Claude Desktop.
+Turn on developer mode in ChatGPT's settings, then create a connector with the URL (authentication: OAuth).
 </details>
 
 <details>
 <summary><b>Cursor</b></summary>
 
-Click **Install in Cursor** above and replace `YOUR_DATAWRAPPER_API_TOKEN`, or add the JSON above to `~/.cursor/mcp.json`.
+Click **Add to Cursor** above, or add to `~/.cursor/mcp.json`:
+
+```json
+{ "mcpServers": { "datawrapper": { "url": "https://datawrapper-mcp.alpacatools.org/mcp" } } }
+```
 </details>
 
 <details>
 <summary><b>VS Code / VS Code Insiders</b></summary>
 
-Click the install button above — VS Code asks for the token and stores it securely. Manually: add to `.vscode/mcp.json`
+Click **Add to VS Code** above, or add to `.vscode/mcp.json`:
 
 ```json
-{
-  "inputs": [{ "type": "promptString", "id": "datawrapper_api_key", "description": "Datawrapper API token", "password": true }],
-  "servers": {
-    "datawrapper": {
-      "command": "npx",
-      "args": ["-y", "datawrapper-mcp"],
-      "env": { "DATAWRAPPER_API_KEY": "${input:datawrapper_api_key}" }
-    }
-  }
-}
+{ "servers": { "datawrapper": { "type": "http", "url": "https://datawrapper-mcp.alpacatools.org/mcp" } } }
 ```
 </details>
 
 <details>
 <summary><b>Windsurf</b></summary>
 
-Add the JSON above to `~/.codeium/windsurf/mcp_config.json`.
+Add to `~/.codeium/windsurf/mcp_config.json`:
+
+```json
+{ "mcpServers": { "datawrapper": { "serverUrl": "https://datawrapper-mcp.alpacatools.org/mcp" } } }
+```
 </details>
 
 <details>
 <summary><b>Codex</b></summary>
 
 ```bash
-codex mcp add datawrapper --env DATAWRAPPER_API_KEY=your-token -- npx -y datawrapper-mcp
+codex mcp add datawrapper --url https://datawrapper-mcp.alpacatools.org/mcp
+codex mcp login datawrapper
 ```
 </details>
 
 <details>
 <summary><b>Goose</b></summary>
 
-`goose configure` → Add Extension → Command-line Extension → command `npx -y datawrapper-mcp`, environment variable `DATAWRAPPER_API_KEY`.
+`goose configure` → Add Extension → **Remote Extension (Streamable HTTP)** → URL above.
 </details>
 
 <details>
-<summary><b>Remote (OAuth): hosted or self-hosted</b></summary>
+<summary><b>Other clients</b></summary>
 
-Add `https://datawrapper-mcp.alpacatools.org/mcp` as a custom connector — see [Hosted server](#-hosted-server) — or run your own instance: [Self-host a remote server](#-self-host-a-remote-server).
+Any client with Streamable HTTP and OAuth works: `{ "type": "http", "url": "https://datawrapper-mcp.alpacatools.org/mcp" }`. Clients without remote servers can [run it locally](#-run-locally).
 </details>
+
+**How sign-in works:** the token you paste is checked against Datawrapper and then kept only inside encrypted connection tokens held by your client. The server stores nothing, logs no tokens and never shows the token to the model. Charts and API quota belong to your own Datawrapper workspace. Revoke access any time by deleting the token in Datawrapper. The server runs on Fly.io in Frankfurt — see the [privacy policy](https://datawrapper-mcp.alpacatools.org/privacy).
 
 ## 🖼️ Gallery
 
@@ -307,7 +307,7 @@ The server ships expert guidance as [skills over MCP](https://modelcontextprotoc
 
 ## 🪟 Chart viewer
 
-In clients that support [MCP Apps](https://github.com/modelcontextprotocol/ext-apps), chart tools open an interactive viewer right in the conversation. Locally that includes Claude Desktop, VS Code and Goose; claude.ai and ChatGPT show it through the [hosted server](#-hosted-server).
+In clients that support [MCP Apps](https://github.com/modelcontextprotocol/ext-apps), chart tools open an interactive viewer right in the conversation. That includes claude.ai, Claude Desktop, ChatGPT, VS Code and Goose.
 
 1. **Preview** — the rendered chart, with desktop/mobile and light/dark toggles.
 2. **Edit ↗** — opens the chart in the Datawrapper editor for fine-tuning by hand.
@@ -316,19 +316,51 @@ In clients that support [MCP Apps](https://github.com/modelcontextprotocol/ext-a
 
 Other clients get the same information as text plus a PNG preview.
 
-## ☁️ Hosted server
+## 💻 Run locally
 
-A public instance runs at **`https://datawrapper-mcp.alpacatools.org/mcp`** (Fly.io, Frankfurt). Nothing to install:
+The [hosted server](#-connect-your-client) is the easiest way in. Run the server on your own machine instead when you want the token to stay local, write exports to disk (`export_chart` with `save_to`) or add house rules (`DW_MCP_INSTRUCTIONS`, see [Configuration](#-configuration)). It needs Node.js 22+; every client starts the same command with your token in `DATAWRAPPER_API_KEY`:
 
-1. **claude.ai / Claude Desktop:** Settings → Connectors → **Add custom connector**, paste the URL. **ChatGPT:** add it as a connector (requires developer mode). Other clients: `{ "type": "http", "url": "https://datawrapper-mcp.alpacatools.org/mcp" }`.
-2. **Connect:** a sign-in page opens and asks for a Datawrapper API token (scopes as in the [Quickstart](#-quickstart)).
-3. **Ask for a chart.** The token is kept only inside encrypted connection tokens — the server stores nothing and the model never sees it. Revoke access any time by deleting the token in Datawrapper.
+```json
+{
+  "mcpServers": {
+    "datawrapper": {
+      "command": "npx",
+      "args": ["-y", "datawrapper-mcp"],
+      "env": { "DATAWRAPPER_API_KEY": "your-token" }
+    }
+  }
+}
+```
 
-Charts and quota belong to your own Datawrapper workspace. [Privacy policy](https://datawrapper-mcp.alpacatools.org/privacy). The hosted server is the current release from this repository; `export_chart` returns files inline (no `save_to`).
+<details>
+<summary><b>Setup per client</b></summary>
+
+- **Claude Code:** `claude mcp add datawrapper --env DATAWRAPPER_API_KEY=your-token -- npx -y datawrapper-mcp`
+- **Claude Desktop:** Settings → Developer → **Edit Config**, add the JSON above to `claude_desktop_config.json`, restart.
+- **Cursor:** add the JSON above to `~/.cursor/mcp.json`.
+- **VS Code:** add to `.vscode/mcp.json` — VS Code asks for the token and stores it securely:
+
+  ```json
+  {
+    "inputs": [{ "type": "promptString", "id": "datawrapper_api_key", "description": "Datawrapper API token", "password": true }],
+    "servers": {
+      "datawrapper": {
+        "command": "npx",
+        "args": ["-y", "datawrapper-mcp"],
+        "env": { "DATAWRAPPER_API_KEY": "${input:datawrapper_api_key}" }
+      }
+    }
+  }
+  ```
+
+- **Windsurf:** add the JSON above to `~/.codeium/windsurf/mcp_config.json`.
+- **Codex:** `codex mcp add datawrapper --env DATAWRAPPER_API_KEY=your-token -- npx -y datawrapper-mcp`
+- **Goose:** `goose configure` → Add Extension → Command-line Extension → command `npx -y datawrapper-mcp`, environment variable `DATAWRAPPER_API_KEY`.
+</details>
 
 ## 🌐 Self-host a remote server
 
-For your own domain, a team or a private deployment, run the server over Streamable HTTP behind a public HTTPS URL. Users connect once through OAuth: the consent page asks for their own Datawrapper token, which is kept only inside encrypted, stateless access tokens — it never reaches the model and no database is needed.
+For your own domain or a private team deployment, run the same server over Streamable HTTP behind a public HTTPS URL. Users connect once through OAuth: the consent page asks for their own Datawrapper token, which is kept only inside encrypted, stateless access tokens — it never reaches the model and no database is needed.
 
 ```bash
 docker build -t datawrapper-mcp .
@@ -365,6 +397,8 @@ npx -y datawrapper-mcp --http
 Endpoints: `/mcp`, `/.well-known/oauth-protected-resource/mcp`, `/.well-known/oauth-authorization-server`, `/authorize`, `/token`, `/register`, `/server-card`, `/privacy`, `/healthz`. On Fly.io, [`fly.toml`](fly.toml) is a ready config (one always-on machine; `fly deploy --ha=false`).
 
 ## ⚙️ Configuration
+
+For local and self-hosted servers (the hosted server uses the defaults).
 
 | Variable                 | Default                | Description                                                                                 |
 | ------------------------ | ---------------------- | ------------------------------------------------------------------------------------------- |
@@ -410,17 +444,17 @@ The option catalog in `src/catalog/` comes from Datawrapper's own `defaultMetada
 **How is this different from [palewire/datawrapper-mcp](https://github.com/palewire/datawrapper-mcp)?**
 It covers all 25 chart types (not 8), maps and tables, maps semantic styling to each type, adds annotations, basemap search, region matching, dry runs, a chart viewer, skills and a self-hostable OAuth server — and it is written in TypeScript on the MCP 2026-07-28 SDK.
 
-**Is there a hosted version I can add by URL?**
-Yes: `https://datawrapper-mcp.alpacatools.org/mcp` — see [Hosted server](#-hosted-server). You can also [deploy your own instance](#-self-host-a-remote-server).
+**Hosted or local?**
+Hosted (`https://datawrapper-mcp.alpacatools.org/mcp`) for almost everyone: no install, works in web and mobile clients, always up to date. [Run locally](#-run-locally) to keep the token on your machine, save exports to disk or add house rules; [self-host](#-self-host-a-remote-server) for your own domain.
 
 **Does it cost anything?**
-The server is free (MIT). Datawrapper's API is free for 500 chart creations, 1,000 publishes and 3,000 exports per workspace and month; previews count as exports. The server validates before calling the API and caches previews, so failed calls cost nothing.
+No. The hosted server and the code (MIT) are free. Datawrapper's API is free for 500 chart creations, 1,000 publishes and 3,000 exports per workspace and month; previews count as exports. The server validates before calling the API and caches previews, so failed calls cost nothing.
 
 **My map shows grey regions.**
 Those regions didn't match the basemap. Run `match_regions` — it shows unmatched values with suggestions — or use codes (ISO, AGS, FIPS) instead of names.
 
 **Can I use my team's theme and folders?**
-Yes: pass `theme` and `folder_id` (see `list_themes`, `list_folders`), and put house rules into `DW_MCP_INSTRUCTIONS`.
+Yes: new charts use your team's default theme; ask for another one or a folder by name (see `list_themes`, `list_folders`). Fixed house rules for every chart go into `DW_MCP_INSTRUCTIONS` on a local or self-hosted server.
 
 **The assistant can't publish.**
 Publishing needs a confirmation. In clients without a confirmation dialog, tell the assistant explicitly that it may publish.
