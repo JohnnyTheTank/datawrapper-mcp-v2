@@ -37,7 +37,10 @@ export const markerSchema = z.discriminatedUnion("type", [
     coordinates: z.array(lonLat).min(2).describe("Route as [[lon, lat], …]."),
     color: z.string().optional().describe("Default '#c71e1d'."),
     width: z.number().min(1).max(12).optional().describe("Stroke width px (default 3)."),
-    dashed: z.boolean().optional(),
+    dashed: z
+      .union([z.boolean(), z.enum(["dashed", "dotted"])])
+      .optional()
+      .describe("true/'dashed' for a dashed line, 'dotted' for dots."),
     tooltip: z.string().optional(),
   }),
   z.object({
@@ -57,6 +60,8 @@ export const markerSchema = z.discriminatedUnion("type", [
 ]);
 
 export type MarkerInput = z.infer<typeof markerSchema>;
+
+const DASH = { none: "none", dashed: "1,2", dotted: "1,2.2" } as const;
 
 const ANCHOR = {
   right: "middle-right",
@@ -141,7 +146,9 @@ export function buildMarkers(inputs: MarkerInput[], warnings: string[]): Record<
           stroke: m.color ?? "#c71e1d",
           "stroke-width": m.width ?? 3,
           "stroke-opacity": 1,
-          "stroke-dasharray": m.dashed ? "6,4" : "none",
+          // Only Datawrapper's own dash patterns work: the renderer derives line-cap from them, and
+          // any other value breaks the line and every shape drawn after it.
+          "stroke-dasharray": DASH[m.dashed === true ? "dashed" : m.dashed || "none"],
         },
         tooltip: { enabled: !!m.tooltip, text: m.tooltip ?? "" },
         feature: {

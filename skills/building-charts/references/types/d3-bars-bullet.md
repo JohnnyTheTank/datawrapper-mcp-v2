@@ -2,12 +2,12 @@
 
 Actual value against a target or benchmark per category.
 
-**Data:** First column: labels. Second: actual value. Third: target/benchmark value.
+**Data:** First column: labels. Second: target/benchmark (drawn as the wide background bar, base-color). Third: actual value (thin bar in front, base-color2).
 
 ```
-Region,Actual,Target
-North,82,100
-South,95,90
+Region,Target,Actual
+North,100,82
+South,90,95
 ```
 
 ## Column roles (`metadata.axes`)
@@ -18,6 +18,10 @@ South,95,90
 | `bars2` | number | no | no |
 | `groups` | text | no | yes |
 | `labels` | text, date | no | no |
+
+## Tips
+
+- The server sets hex colors (grey target, blue actual) and a color key; style.series_colors with the two column names overrides them.
 
 ## `metadata.visualize` options
 

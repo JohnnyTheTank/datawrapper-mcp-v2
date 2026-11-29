@@ -113,6 +113,10 @@ export function toDatePosition(value: string | number, isDateAxis: boolean): str
 interface Context {
   family?: string;
   data?: NormalizedData;
+  /** style.y_range of the chart, if set. */
+  yRange?: [number | null, number | null];
+  /** Values are stacked (stacked columns/areas): the plot top is the largest row sum. */
+  stacked?: boolean;
 }
 
 export function buildAnnotations(inputs: AnnotationInput[], ctx: Context): BuiltAnnotations {
@@ -139,6 +143,16 @@ export function buildAnnotations(inputs: AnnotationInput[], ctx: Context): Built
 
   const textObj = (t: Extract<AnnotationInput, { type: "text" }>): Record<string, unknown> => {
     const position: Record<string, unknown> = { yAxis: "y" };
+    const name = `Annotation "${t.text.slice(0, 30)}"`;
+    if (t.arrow && Math.hypot(t.dx ?? 0, t.dy ?? 0) < 30)
+      warnings.push(
+        `${name}: the arrow is hidden under the text with an offset under ~30 px; set dx/dy (e.g. dy: -60) to move the text away from the point.`,
+      );
+    const y = typeof t.y === "number" ? t.y : Number.NaN;
+    if (!isBars && Number.isFinite(y) && plotTop !== undefined && y > plotTop)
+      warnings.push(
+        `${name}: y=${y} is above the plot (top ≈ ${Number(plotTop.toPrecision(6))}), so the text is drawn over the header. Lower y or raise style.y_range.`,
+      );
     if (isBars) {
       // Bars: x is the value axis, the row is addressed by index.
       if (t.x !== undefined) position.x = String(t.x);
@@ -244,6 +258,12 @@ export function buildAnnotations(inputs: AnnotationInput[], ctx: Context): Built
       .flatMap((r) => seriesIdx.map((i) => Number.parseFloat((r[i] ?? "").replace(",", "."))))
       .filter(Number.isFinite) ?? [];
   const yMax = yValues.length ? Math.max(...yValues) : undefined;
+  const rowSums =
+    ctx.data?.rows.map((r) =>
+      seriesIdx.reduce((sum, i) => sum + (Number.parseFloat((r[i] ?? "").replace(",", ".")) || 0), 0),
+    ) ?? [];
+  const dataTop = ctx.stacked && rowSums.length ? Math.max(...rowSums) : yMax;
+  const plotTop = ctx.yRange?.[1] ?? dataTop;
 
   const label = (
     txt: string,
@@ -283,11 +303,12 @@ export function buildAnnotations(inputs: AnnotationInput[], ctx: Context): Built
       );
       if (a.label) {
         if (a.axis === "x")
+          // Top-left corner of the band: inside the plot at the y_range top, else just above the data.
           label(
             a.label,
             xCategorical ? xPosition(a.from, -0.5) : a.from,
-            isBars ? labels[0] : yMax,
-            "tl",
+            isBars ? labels[0] : (ctx.yRange?.[1] ?? yMax),
+            isBars || ctx.yRange?.[1] != null ? "tl" : "bl",
             undefined,
             a.plot,
           );

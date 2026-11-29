@@ -84,8 +84,12 @@ const TYPES: Base[] = [
     family: "bars",
     aliases: ["bullet", "bullet chart", "target vs actual", "bullet bars"],
     useFor: "Actual value against a target or benchmark per category.",
-    dataShape: "First column: labels. Second: actual value. Third: target/benchmark value.",
-    example: "Region,Actual,Target\nNorth,82,100\nSouth,95,90",
+    dataShape:
+      "First column: labels. Second: target/benchmark (drawn as the wide background bar, base-color). Third: actual value (thin bar in front, base-color2).",
+    example: "Region,Target,Actual\nNorth,100,82\nSouth,90,95",
+    tips: [
+      "The server sets hex colors (grey target, blue actual) and a color key; style.series_colors with the two column names overrides them.",
+    ],
     dataFormat: "csv",
   }),
   T({
@@ -225,7 +229,8 @@ const TYPES: Base[] = [
     family: "pies",
     aliases: ["multiple pies", "small multiple pies"],
     useFor: "Comparing composition across a few groups, one pie per row.",
-    dataShape: "First column: group labels (one pie each). Further numeric columns: the slices.",
+    dataShape:
+      "First column: group labels (one pie each). Further numeric columns: the slices. The server transposes the data so each row becomes a pie.",
     example: "Year,Yes,No\n2010,40,60\n2020,55,45",
     dataFormat: "csv",
   }),
@@ -235,7 +240,8 @@ const TYPES: Base[] = [
     family: "pies",
     aliases: ["multiple donuts", "small multiple donuts"],
     useFor: "Comparing composition across a few groups, one donut per row.",
-    dataShape: "First column: group labels. Further numeric columns: the slices.",
+    dataShape:
+      "First column: group labels (one donut each). Further numeric columns: the slices. The server transposes the data so each row becomes a donut.",
     example: "Region,Online,Store\nNorth,35,65\nSouth,48,52",
     dataFormat: "csv",
   }),

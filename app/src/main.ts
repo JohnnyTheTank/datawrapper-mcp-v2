@@ -89,7 +89,16 @@ function showPlaceholder(text: string, loading = false) {
   els.preview.hidden = true;
 }
 
-function render(result: ToolResult) {
+/** Ask the host to open a URL; hosts without link support get a message instead of a silent failure. */
+function openExternal(url: string) {
+  app.openLink({ url }).catch(() => setMsg(`Open ${url} in your browser.`));
+}
+
+/**
+ * Render a tool result. `keepImage` keeps the current preview (publish results carry a default
+ * 600 px light image, which would not match the width/theme toggles the user picked).
+ */
+function render(result: ToolResult, { keepImage = false } = {}) {
   const sc = result.structuredContent ?? {};
   const chart = sc.chart as ChartInfo | undefined;
   if (result.isError && !chart) {
@@ -112,7 +121,8 @@ function render(result: ToolResult) {
   els.publish.textContent = published ? "Republish" : "Publish";
   els.live.hidden = !(published && chart.public_url);
 
-  const image = result.content?.find((c) => c.type === "image" && c.data);
+  const image =
+    keepImage && !els.preview.hidden ? undefined : result.content?.find((c) => c.type === "image" && c.data);
   if (image) {
     els.preview.src = `data:${image.mimeType ?? "image/png"};base64,${image.data}`;
     els.preview.alt = `Preview of the chart “${chart.title}”`;
@@ -192,10 +202,10 @@ for (const b of document.querySelectorAll<HTMLButtonElement>("[data-dark]")) {
 }
 $("refresh").addEventListener("click", () => void refresh());
 els.live.addEventListener("click", () => {
-  if (state.chart?.public_url) void app.openLink({ url: state.chart.public_url });
+  if (state.chart?.public_url) openExternal(state.chart.public_url);
 });
 $("editor").addEventListener("click", () => {
-  if (state.chart) void app.openLink({ url: state.chart.editor_url });
+  if (state.chart) openExternal(state.chart.editor_url);
 });
 $("export").addEventListener("click", async () => {
   if (!state.chart) return;
@@ -245,15 +255,19 @@ els.publish.addEventListener("click", () => {
         again ? "Republished." : "Published.",
       );
       if (res && !res.isError) {
-        render(res);
-        void app.updateModelContext({
-          content: [
-            {
-              type: "text",
-              text: `The user ${again ? "republished" : "published"} chart ${state.chart.id} from the chart viewer. Public URL: ${state.chart.public_url ?? "(see publish result)"}`,
-            },
-          ],
-        });
+        render(res, { keepImage: true });
+        // Tell the model what the user did, where the host supports it.
+        if (!app.getHostCapabilities()?.updateModelContext) return;
+        app
+          .updateModelContext({
+            content: [
+              {
+                type: "text",
+                text: `The user ${again ? "republished" : "published"} chart ${state.chart.id} from the chart viewer. Public URL: ${state.chart.public_url ?? "(see publish result)"}`,
+              },
+            ],
+          })
+          .catch(() => undefined);
       }
     },
     { once: true },

@@ -171,6 +171,75 @@ describe("server surface", () => {
     expect(changes.find((c) => c.path === "metadata.visualize.custom-range")?.after).toEqual([0, 30]);
   });
 
+  it("create_chart fills settings API-created charts lack (round 2 regressions)", async () => {
+    let created: { type: string; metadata: Record<string, Record<string, unknown>> } | undefined;
+    const api = fakeApi([
+      ({ method, path, body }) => {
+        if (method === "POST" && path === "/charts") {
+          created = JSON.parse(body);
+          return json({ id: "abc12", ...created, theme: "datawrapper", language: "en-US" }, 201);
+        }
+        return undefined;
+      },
+      ({ method, path }) =>
+        method === "PUT" && path === "/charts/abc12/data" ? new Response(null, { status: 204 }) : undefined,
+      ({ method, path }) =>
+        method === "GET" && path === "/charts/abc12"
+          ? json({ id: "abc12", type: created?.type, title: "x", metadata: created?.metadata ?? {} })
+          : undefined,
+      ({ method, path }) =>
+        method === "GET" && path === "/basemaps"
+          ? json([
+              { id: "germany-states", label: "Germany states", keys: [{ value: "name", label: "Name" }] },
+            ])
+          : undefined,
+    ]);
+    session = await connect(api);
+    const make = async (args: Record<string, unknown>) => {
+      const res = await session!.call("create_chart", { title: "x", preview: "none", ...args });
+      expect(res.isError, res.text).toBeFalsy();
+      return { res, meta: created!.metadata };
+    };
+
+    // Multiple pies draw one pie per column: transpose, and keep the number format on the new columns.
+    let { meta, res } = await make({
+      type: "d3-multiple-pies",
+      data: { csv: "Country,A,B,C,D,E,F\nFrance,1,2,3,4,5,6\nPoland,6,5,4,3,2,1" },
+      style: { number_append: " %" },
+    });
+    expect(meta.data!.transpose).toBe(true);
+    const cf = meta.data!["column-format"] as Record<string, { "number-append"?: string }>;
+    expect(cf.France?.["number-append"]).toBe(" %");
+    expect(res.text).toMatch(/groups the smallest slices beyond 5/);
+
+    // Bare month names would become dates ("Jan 2026").
+    ({ meta } = await make({ type: "column-chart", data: { csv: "Month,T\nJan,-6\nFeb,-5\nMar,0" } }));
+    expect(meta.data!["column-format"]).toEqual({ Month: { type: "text" } });
+
+    // Multi-series bars need an explicit color key; bullet bars get hex colors for it.
+    ({ meta } = await make({ type: "d3-bars-grouped", data: { csv: "C,Men,Women\nA,1,2\nB,3,4" } }));
+    expect(meta.visualize!["show-color-key"]).toBe(true);
+    ({ meta } = await make({ type: "d3-bars-bullet", data: { csv: "C,Target,Actual\nA,1,2" } }));
+    expect(meta.visualize!["base-color"]).toBe("#cccccc");
+    expect(meta.visualize!["base-color2"]).toBe("#1d81a2");
+    ({ meta } = await make({
+      type: "d3-bars-grouped",
+      data: { csv: "C,Men,Women\nA,1,2" },
+      style: { legend: false },
+    }));
+    expect(meta.visualize!["show-color-key"]).toBe(false);
+
+    // Symbol maps with coordinates use the basemap as background only (no region matching).
+    ({ meta, res } = await make({
+      type: "d3-maps-symbols",
+      data: { csv: "Stadt,Einwohner,lat,lon\nBerlin,3662381,52.52,13.405\nEssen,584580,51.4556,7.0116" },
+      map: { basemap: "Deutschland Bundesländer" },
+    }));
+    expect(meta.visualize!.basemap).toBe("germany-states");
+    expect(meta.axes).toMatchObject({ lat: "lat", lon: "lon", area: "Einwohner" });
+    expect(api.calls.some((c) => c.path.startsWith("/basemaps/germany-states/"))).toBe(false);
+  });
+
   it("completes chart types in resource templates", async () => {
     session = await connect(fakeApi([]));
     const res = await session.client.complete({

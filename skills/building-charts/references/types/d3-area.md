@@ -59,29 +59,6 @@ Defaults are Datawrapper's own; "Values" lists valid or commonly used values. Pr
 | `y-grid-label-align` | string | `"left"` | `left`, `right` | Alignment of y axis labels. |
 | `y-grid-labels` | string | `"auto"` | `auto`, `inside`, `outside`, `off` | Where y axis labels sit. |
 | `y-grid-subdivide` | boolean |  |  | Allow intermediate grid lines between ticks. |
-| `color-by-column` | boolean |  |  | Color bars by a category column (set axes.colors to the column). |
-| `custom-range` | array |  |  | Value axis range [min, max] for bar charts; '' = auto. |
-| `reverse-order` | boolean |  |  | Reverse the order of bars/rows. |
-| `bar-padding` | number |  |  | Gap between columns in percent (0–100). |
-| `sort-by` | string |  | `first` | Sort criterion (depends on chart type, e.g. 'end', 'start', 'difference', 'change'). |
-| `background` | boolean |  |  | Draw a light background bar behind each bar (good for percentages). |
-| `block-labels` | boolean |  |  | Put category labels on their own line above the bar (good for long labels). |
-| `custom-grid-lines` | string |  |  | Comma-separated values where vertical grid lines are drawn. |
-| `group-by-column` | boolean |  |  | Group bars by a column (set axes.groups). |
-| `label-alignment` | string |  | `left`, `right` | Category label alignment. |
-| `range-extent` | string |  | `nice`, `custom`, `data` | Axis extent. |
-| `replace-flags` | object |  |  | Replace country names/codes in labels with flag icons: {enabled: bool, style: '4x3'\|'1x1'\|'circle'}. |
-| `rules` | boolean |  |  | Draw separator rules between bars. |
-| `show-category-labels` | boolean |  |  | Show category labels. |
-| `show-group-labels` | boolean |  |  | Show group headings when bars are grouped. |
-| `show-value-labels` | boolean |  |  | Show value labels (bars: boolean; columns: 'always'\|'hover'\|'off'). |
-| `sort-bars` | boolean |  |  | Sort bars by value (descending). Recommended unless categories have a natural order. |
-| `swap-labels` | boolean |  |  | Swap category and value label positions. |
-| `thick` | boolean |  |  | Thicker bars. |
-| `tick-position` | string |  | `top`, `bottom` | Axis tick position. |
-| `value-label-alignment` | string |  | `left`, `right` | Value label position for bars. |
-| `value-label-format` | string |  | `0,0.[00]` | Format of value labels. numeral.js format string: '0,0' thousands, '0.0' one decimal, '0.[0]' optional decimal, '0%' percent of 0–1 values, '0a' abbreviate (1.2k), '$0,0' currency. For dates use dayjs tokens like 'YYYY', 'MMM YYYY'. |
-| `thick-arrows` | boolean |  |  | Thicker arrows in arrow plots. |
 | `tooltip-number-format` | string \| null | `null` |  | Number format in tooltips. numeral.js format string: '0,0' thousands, '0.0' one decimal, '0.[0]' optional decimal, '0%' percent of 0–1 values, '0a' abbreviate (1.2k), '$0,0' currency. For dates use dayjs tokens like 'YYYY', 'MMM YYYY'. |
 | `tooltip-x-format` | null | `null` |  | Date/number format of the x value in tooltips, e.g. 'MMMM YYYY'. |
 | `area-separator-color` | number \| string | `0` |  |  |
@@ -90,28 +67,8 @@ Defaults are Datawrapper's own; "Values" lists valid or commonly used values. Pr
 | `overlays` | array |  |  |  |
 | `reverse-color-legend` | boolean | `false` |  |  |
 | `custom-colors` | object |  |  |  |
-| `negativeColor` | object |  |  |  |
 | `variate-colors` | boolean |  |  |  |
-| `sort-values` | boolean |  |  |  |
-| `category` | string |  | `direct` |  |
-| `categoryLabels` | object |  |  |  |
-| `custom-ticks` | string |  |  |  |
-| `grid-lines` | string |  | `show` |  |
-| `grid-lines-x` | object |  |  |  |
-| `label-space` | number |  |  |  |
-| `rotate-labels` | string |  | `auto` |  |
-| `totalsLabels` | boolean |  |  |  |
-| `valueLabels` | object |  |  |  |
-| `xGridAlignment` | string |  | `baseline` |  |
-| `yAxisLabels` | object |  |  |  |
-| `absolute-scale` | boolean |  |  |  |
-| `color-key` | boolean |  |  |  |
-| `series-padding` | number |  |  |  |
-| `date-label-format` | string |  | `YYYY` |  |
-| `force-grid` | boolean |  |  |  |
-| `value-label-visibility` | string |  | `always` |  |
 | `colorPanelTitles` | boolean |  |  |  |
-| `compact-group-labels` | boolean |  |  |  |
 | `gridColumnCount` | number |  |  |  |
 | `gridColumnCountMobile` | number |  |  |  |
 | `gridColumnMinWidth` | number |  |  |  |

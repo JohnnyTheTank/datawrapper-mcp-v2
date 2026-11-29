@@ -99,8 +99,17 @@ export function optionsFor(typeId: string): Map<string, OptionInfo> {
       Object.keys(DEFAULTS[t.id]?.visualize ?? {}),
     ),
   );
+  // Keys that only other families define are leftovers even in well-sampled types (split bars
+  // converted from line charts keep `custom-area-fills`).
+  const foreignKeys = new Set(
+    CHART_TYPES.filter((t) => t.family !== family)
+      .flatMap((t) => Object.keys(DEFAULTS[t.id]?.visualize ?? {}))
+      .filter((k) => !familyKeys.has(k)),
+  );
+  const hasDefaults = Object.keys(defaults).length > 0;
   for (const [key, o] of Object.entries(observed)) {
-    if (!key.includes(".") && o.share >= 0.15 && (trustAll || familyKeys.has(key))) add(key);
+    if (key.includes(".") || o.share < 0.15) continue;
+    if (familyKeys.has(key) || (trustAll && !(hasDefaults && foreignKeys.has(key)))) add(key);
   }
   for (const key of UNIVERSAL) add(key);
   cache.set(typeId, out);

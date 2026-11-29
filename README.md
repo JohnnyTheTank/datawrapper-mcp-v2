@@ -34,10 +34,10 @@
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/JohnnyTheTank/datawrapper-mcp-v2/main/docs/assets/viewer-dark.png">
-    <img src="https://raw.githubusercontent.com/JohnnyTheTank/datawrapper-mcp-v2/main/docs/assets/viewer-light.png" width="680" alt="The interactive chart viewer showing a Datawrapper line chart with a shaded lockdown period, with buttons for mobile and dark preview, editing, PNG export and publishing">
+    <img src="https://raw.githubusercontent.com/JohnnyTheTank/datawrapper-mcp-v2/main/docs/assets/viewer-light.png" width="680" alt="The interactive chart viewer showing a Datawrapper scatter plot of GDP per capita against life expectancy, with buttons for desktop/mobile and light/dark preview, editing, PNG export and publishing">
   </picture>
   <br>
-  <em>The interactive chart viewer (MCP App) with a chart from the gallery below.</em>
+  <em>The interactive chart viewer (MCP App) with a real chart rendered by Datawrapper — light and dark.</em>
 </p>
 
 > [!NOTE]
@@ -411,8 +411,10 @@ npm run e2e                 # live tests against Datawrapper (reads .env, cleans
 npm run build               # MCP App (single HTML file) + server
 npx tsx scripts/gen-readme-tools.ts       # refresh the tools section above
 npx tsx scripts/gen-readme-gallery.ts     # re-render the gallery (uses API quota)
-npx vite --config app/harness/vite.config.ts   # chart-viewer dev harness
+npx vite --config app/harness/vite.config.ts   # chart-viewer dev harness (http://localhost:5199)
 ```
+
+The harness replays a sample result by default. Open `http://localhost:5199/?live=<chart_id>` to drive the viewer against your local server and a real chart: every button calls the real tools (Publish really publishes), and the token from `.env` stays in the Vite process. `?n=2` mounts two viewers (supersession), `?theme=dark` starts dark, `?fs=0` hides the fullscreen control.
 
 Contributions are welcome — please run `npm run lint && npm test` before opening a pull request. See [CHANGELOG.md](CHANGELOG.md) for releases.
 

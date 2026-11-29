@@ -1,13 +1,28 @@
 /**
  * Dev harness: hosts the chart viewer like an MCP Apps host would (AppBridge over postMessage)
  * and replays a create_chart result. `?n=2` mounts two viewers to check supersession,
- * `?theme=dark` starts in dark mode.
+ * `?theme=dark` starts in dark mode. `?live=<chart_id>` uses the real local server instead of
+ * the fixture: the initial result is a real preview_chart call and every button's tool call goes
+ * to the server (see vite.config.ts), so publishing really publishes.
  */
 import { AppBridge, PostMessageTransport } from "@modelcontextprotocol/ext-apps/app-bridge";
 import viewerHtml from "../../dist/app/chart-viewer.html?raw";
 import fixtureUrl from "./fixture.png?url";
 
 const params = new URLSearchParams(location.search);
+const live = params.get("live");
+
+/** Forward a tool call to the local server (live mode). */
+async function liveCall(name: string, args: Record<string, unknown> | undefined) {
+  const res = await fetch("/__mcp/call", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ name, arguments: args }),
+  });
+  const body = await res.json();
+  if (!res.ok) throw new Error(body.error ?? `HTTP ${res.status}`);
+  return body;
+}
 const log = (m: string) => {
   (document.getElementById("log") as HTMLElement).textContent += `${m}\n`;
 };
@@ -40,8 +55,22 @@ async function mount(iframe: HTMLIFrameElement, index: number) {
   const bridge = new AppBridge(
     null,
     { name: "harness", version: "1" },
-    { openLinks: {}, serverTools: {}, logging: {} },
+    { openLinks: {}, serverTools: {}, logging: {}, downloadFile: {}, updateModelContext: { text: {} } },
+    {
+      // Passed at construction: setHostContext() before connect() throws "Not connected".
+      hostContext: {
+        // Harness only: lets screenshots run without the fullscreen control when ?fs=0.
+        theme: dark ? "dark" : "light",
+        displayMode: "inline",
+        availableDisplayModes: params.get("fs") === "0" ? ["inline"] : ["inline", "fullscreen"],
+        safeAreaInsets: { top: 0, right: 0, bottom: 0, left: 0 },
+      },
+    },
   );
+  bridge.onupdatemodelcontext = async ({ content }) => {
+    log(`[${index}] updateModelContext ${(content?.[0] as { text?: string } | undefined)?.text ?? ""}`);
+    return {};
+  };
   bridges.push(bridge);
   bridge.onopenlink = async ({ url }) => {
     log(`[${index}] openLink ${url}`);
@@ -49,6 +78,14 @@ async function mount(iframe: HTMLIFrameElement, index: number) {
   };
   bridge.oncalltool = async ({ name, arguments: args }) => {
     log(`[${index}] callServerTool ${name} ${JSON.stringify(args)}`);
+    if (live) {
+      const result = await liveCall(name, args);
+      const sc = result.structuredContent?.chart;
+      log(
+        `[${index}] ← ${result.isError ? "isError" : "ok"}${sc ? ` status=${sc.status} v${sc.public_version}` : ""} ${(result.content ?? []).find((c: { type: string }) => c.type === "text")?.text?.split("\n")[0] ?? ""}`,
+      );
+      return result;
+    }
     const data = await png();
     if (name === "publish_chart") {
       return {
@@ -80,8 +117,20 @@ async function mount(iframe: HTMLIFrameElement, index: number) {
     void bridge.sendHostContextChange({ displayMode: mode });
     return { mode };
   };
+  bridge.ondownloadfile = async ({ contents }) => {
+    const r = contents[0] as { resource?: { uri?: string; mimeType?: string; blob?: string } } | undefined;
+    log(
+      `[${index}] downloadFile ${r?.resource?.uri} ${r?.resource?.mimeType} ${r?.resource?.blob?.length ?? 0} b64 chars`,
+    );
+    return {};
+  };
   bridge.oninitialized = async () => {
     log(`[${index}] view initialized`);
+    if (live) {
+      await bridge.sendToolInputPartial({ arguments: { chart_id: live } });
+      await bridge.sendToolResult(await liveCall("preview_chart", { chart_id: live }));
+      return;
+    }
     await bridge.sendToolInputPartial({ arguments: { title: "Renewables took over" } });
     await new Promise((r) => setTimeout(r, 400));
     await bridge.sendToolResult({
@@ -98,13 +147,6 @@ async function mount(iframe: HTMLIFrameElement, index: number) {
       },
     });
   };
-  bridge.setHostContext({
-    // Harness only: lets screenshots run without the fullscreen control when ?fs=0.
-    theme: dark ? "dark" : "light",
-    displayMode: "inline",
-    availableDisplayModes: params.get("fs") === "0" ? ["inline"] : ["inline", "fullscreen"],
-    safeAreaInsets: { top: 0, right: 0, bottom: 0, left: 0 },
-  });
   await bridge.connect(new PostMessageTransport(iframe.contentWindow!, iframe.contentWindow!));
 }
 

@@ -62,33 +62,11 @@ Defaults are Datawrapper's own; "Values" lists valid or commonly used values. Pr
 | `y-grid-subdivide` | boolean | `true` |  | Allow intermediate grid lines between ticks. |
 | `stack-color-legend` | boolean |  |  | Stack legend items vertically instead of inline. |
 | `show-color-key` | boolean |  |  | Show a color legend (key) above the chart. |
-| `color-by-column` | boolean |  |  | Color bars by a category column (set axes.colors to the column). |
-| `custom-range` | array |  |  | Value axis range [min, max] for bar charts; '' = auto. |
-| `reverse-order` | boolean |  |  | Reverse the order of bars/rows. |
-| `value-label-format` | string |  | `0,0.[00]` | Format of value labels. numeral.js format string: '0,0' thousands, '0.0' one decimal, '0.[0]' optional decimal, '0%' percent of 0–1 values, '0a' abbreviate (1.2k), '$0,0' currency. For dates use dayjs tokens like 'YYYY', 'MMM YYYY'. |
 | `area-opacity` | number \| string |  |  | Opacity of areas (0–1). |
-| `label-alignment` | string |  | `left`, `right` | Category label alignment. |
-| `rules` | boolean |  |  | Draw separator rules between bars. |
 | `stack-to-100` | boolean |  |  | Stack areas to 100% (shares). |
-| `value-label-alignment` | string |  | `left`, `right` | Value label position for bars. |
 | `area-separator-lines` | boolean |  |  | Draw separator lines between stacked areas. |
-| `background` | boolean |  |  | Draw a light background bar behind each bar (good for percentages). |
-| `bar-padding` | number |  |  | Gap between columns in percent (0–100). |
-| `block-labels` | boolean |  |  | Put category labels on their own line above the bar (good for long labels). |
-| `custom-grid-lines` | string |  |  | Comma-separated values where vertical grid lines are drawn. |
-| `group-by-column` | boolean |  |  | Group bars by a column (set axes.groups). |
-| `range-extent` | string |  | `nice`, `custom`, `data` | Axis extent. |
-| `replace-flags` | object |  |  | Replace country names/codes in labels with flag icons: {enabled: bool, style: '4x3'\|'1x1'\|'circle'}. |
-| `show-group-labels` | boolean |  |  | Show group headings when bars are grouped. |
-| `show-value-labels` | boolean |  |  | Show value labels (bars: boolean; columns: 'always'\|'hover'\|'off'). |
 | `sort-areas` | string |  | `keep`, `asc`, `desc` | Area order. |
-| `sort-bars` | boolean \| string |  |  | Sort bars by value (descending). Recommended unless categories have a natural order. |
-| `sort-by` | string |  | `first` | Sort criterion (depends on chart type, e.g. 'end', 'start', 'difference', 'change'). |
 | `stack-areas` | boolean |  |  | Stack the areas on top of each other. |
-| `swap-labels` | boolean |  |  | Swap category and value label positions. |
-| `thick` | boolean |  |  | Thicker bars. |
-| `thick-arrows` | boolean |  |  | Thicker arrows in arrow plots. |
-| `tick-position` | string |  | `top`, `bottom` | Axis tick position. |
 | `tooltip-number-format` | string \| null | `null` | `0.0`, `0`, `0.0%`, `0,0` | Number format in tooltips. numeral.js format string: '0,0' thousands, '0.0' one decimal, '0.[0]' optional decimal, '0%' percent of 0–1 values, '0a' abbreviate (1.2k), '$0,0' currency. For dates use dayjs tokens like 'YYYY', 'MMM YYYY'. |
 | `labelMargin` | object | `{"custom":false,"autoMobile":true,"size":50}` |  | Space reserved for line labels: {custom: bool, size: px, autoMobile: bool}. |
 | `tooltip-x-format` | null | `null` |  | Date/number format of the x value in tooltips, e.g. 'MMMM YYYY'. |
@@ -97,10 +75,8 @@ Defaults are Datawrapper's own; "Values" lists valid or commonly used values. Pr
 | `chart-type-set` | boolean |  |  |  |
 | `label-margin` | number \| boolean |  |  |  |
 | `variate-colors` | boolean |  |  |  |
-| `negativeColor` | object |  |  |  |
 | `reverse-color-legend` | boolean |  |  |  |
 | `colorPanelTitles` | boolean |  |  |  |
-| `date-label-format` | string |  | `YYYY` |  |
 | `gridColumnCount` | number |  |  |  |
 | `gridColumnCountMobile` | number |  |  |  |
 | `gridColumnMinWidth` | number |  |  |  |
@@ -113,27 +89,12 @@ Defaults are Datawrapper's own; "Values" lists valid or commonly used values. Pr
 | `panelSortIndexes` | object |  |  |  |
 | `sort` | object |  |  |  |
 | `syncMultipleTooltips` | boolean |  |  |  |
-| `valueLabels` | object |  |  |  |
 | `xGridLabelAllColumns` | boolean |  |  |  |
 | `yGridLabelAllColumns` | boolean |  |  |  |
-| `absolute-scale` | boolean |  |  |  |
 | `area-separator-color` | number \| string |  |  |  |
 | `areaFill` | object |  |  |  |
-| `categoryLabels` | object |  |  |  |
-| `color-key` | boolean \| object |  |  |  |
-| `custom-ticks` | string |  |  |  |
-| `force-grid` | boolean |  |  |  |
-| `grid-lines` | string \| boolean |  | `show` |  |
-| `grid-lines-x` | object |  |  |  |
 | `independentYScalesRounded` | boolean |  |  |  |
-| `rotate-labels` | string |  | `auto` |  |
-| `series-padding` | number |  |  |  |
-| `sort-values` | boolean |  |  |  |
 | `symbols` | object |  |  |  |
-| `totalsLabels` | boolean |  |  |  |
-| `value-label-visibility` | string |  | `always` |  |
-| `xGridAlignment` | string |  | `baseline` |  |
-| `yAxisLabels` | object |  |  |  |
 | `custom-colors` |  |  |  |  |
 
 _Generated from Datawrapper's defaultMetadata and 3000 public charts (2026-11-29)._

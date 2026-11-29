@@ -2,7 +2,7 @@
 
 Comparing composition across a few groups, one pie per row.
 
-**Data:** First column: group labels (one pie each). Further numeric columns: the slices.
+**Data:** First column: group labels (one pie each). Further numeric columns: the slices. The server transposes the data so each row becomes a pie.
 
 ```
 Year,Yes,No

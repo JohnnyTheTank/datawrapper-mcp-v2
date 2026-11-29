@@ -46,43 +46,16 @@ Defaults are Datawrapper's own; "Values" lists valid or commonly used values. Pr
 | `show-color-key` | boolean | `false` |  | Show a color legend (key) above the chart. |
 | `text-annotations` | array | `[]` |  | Text labels placed on the chart. Prefer the create/update `annotations` helper — it fills required defaults. Arrays are replaced as a whole on PATCH. |
 | `x-grid-format` | string | `"auto"` | `auto`, `YYYY` | X axis label format ('auto' or format string). numeral.js format string: '0,0' thousands, '0.0' one decimal, '0.[0]' optional decimal, '0%' percent of 0–1 values, '0a' abbreviate (1.2k), '$0,0' currency. For dates use dayjs tokens like 'YYYY', 'MMM YYYY'. |
-| `custom-area-fills` | array |  |  | Fill the area between two lines (or a line and the zero line): [{from: '<column>', to: '<column>' \| '--zero-baseline--', color, opacity (0–1), useMixedColors, colorNegative, interpolation}]. |
 | `reverse-order` | boolean | `false` |  | Reverse the order of bars/rows. |
 | `sort-by` | string | `"first"` | `first` | Sort criterion (depends on chart type, e.g. 'end', 'start', 'difference', 'change'). |
 | `stack-color-legend` | boolean | `false` |  | Stack legend items vertically instead of inline. |
-| `connector-lines` | boolean |  |  | Draw connector lines from line ends to their labels. |
 | `custom-range-y` | array |  |  | Y axis range as [min, max]; use '' for automatic, e.g. [0, ''] to start at zero. |
 | `custom-ticks-y` | string |  |  | Comma-separated explicit y ticks, e.g. '0,25,50,75,100'. Empty = automatic. |
-| `interpolation` | string |  | `linear`, `monotone-x`, `step`, `step-after`, `step-before`, `cardinal`, `natural` | Line curve. |
-| `label-colors` | boolean |  |  | Color line/direct labels like their series. |
-| `scale-y` | string |  | `linear`, `log` | Y axis scale. |
 | `show-tooltips` | boolean |  |  | Show tooltips on hover. |
 | `x-grid` | string |  | `on`, `off`, `ticks` | Vertical grid lines / ticks. |
 | `y-grid` | string |  | `on`, `off`, `ticks` | Horizontal grid lines. |
 | `y-grid-label-align` | string |  | `left`, `right` | Alignment of y axis labels. |
 | `y-grid-labels` | string |  | `auto`, `inside`, `outside`, `off` | Where y axis labels sit. |
-| `y-grid-subdivide` | boolean |  |  | Allow intermediate grid lines between ticks. |
-| `lines` | object |  |  | Per-line styling keyed by column name: {'<column>': {width: 'style0'(2px)\|'style1'(3px)\|'style2'(4px)\|'style3'(1px)\|'invisible', dash: 'style1'\|'style2'\|'style3', interpolation, symbols: {enabled, shape, style, on: 'every'\|'last'\|'first', size}, valueLabels: {enabled, first, last}, directLabel, colorKey}}. |
-| `value-label-colors` | boolean |  |  | Color value labels like their series. |
-| `value-label-format` | string |  | `0,0.[00]`, `0`, `0.0` | Format of value labels. numeral.js format string: '0,0' thousands, '0.0' one decimal, '0.[0]' optional decimal, '0%' percent of 0–1 values, '0a' abbreviate (1.2k), '$0,0' currency. For dates use dayjs tokens like 'YYYY', 'MMM YYYY'. |
-| `background` | boolean |  |  | Draw a light background bar behind each bar (good for percentages). |
-| `block-labels` | boolean |  |  | Put category labels on their own line above the bar (good for long labels). |
-| `rules` | boolean |  |  | Draw separator rules between bars. |
-| `thick` | boolean |  |  | Thicker bars. |
-| `value-label-alignment` | string |  | `left`, `right` | Value label position for bars. |
-| `label-alignment` | string |  | `left`, `right` | Category label alignment. |
-| `show-value-labels` | boolean |  |  | Show value labels (bars: boolean; columns: 'always'\|'hover'\|'off'). |
-| `sort-bars` | boolean \| string |  |  | Sort bars by value (descending). Recommended unless categories have a natural order. |
-| `swap-labels` | boolean |  |  | Swap category and value label positions. |
-| `custom-grid-lines` | string |  |  | Comma-separated values where vertical grid lines are drawn. |
-| `group-by-column` | boolean |  |  | Group bars by a column (set axes.groups). |
-| `show-category-labels` | boolean |  |  | Show category labels. |
-| `show-group-labels` | boolean |  |  | Show group headings when bars are grouped. |
-| `tick-position` | string |  | `top`, `bottom` | Axis tick position. |
-| `range-extent` | string |  | `nice`, `custom`, `data` | Axis extent. |
-| `replace-flags` | object |  |  | Replace country names/codes in labels with flag icons: {enabled: bool, style: '4x3'\|'1x1'\|'circle'}. |
-| `thick-arrows` | boolean |  |  | Thicker arrows in arrow plots. |
-| `header` | object |  |  | Header styling: {style: {bold, italic, fontSize, color, background}, borderTop, borderBottom}. |
 | `negativeColor` | object | `{"enabled":false,"value":null}` |  |  |
 | `custom-ticks` | string | `""` |  |  |
 | `grid-lines` | string \| boolean | `"show"` | `show`, `true`, `false` |  |
@@ -105,10 +78,6 @@ Defaults are Datawrapper's own; "Values" lists valid or commonly used values. Pr
 | `category` | string |  | `direct` |  |
 | `label-space` | number |  |  |  |
 | `totalsLabels` | boolean |  |  |  |
-| `date-label-format` | string |  | `YYYY` |  |
-| `force-grid` | boolean |  |  |  |
-| `compact-group-labels` | boolean |  |  |  |
-| `value-label-visibility` | string |  | `always` |  |
 | `colorPanelTitles` | boolean |  |  |  |
 | `gridColumnCount` | number |  |  |  |
 | `gridColumnCountMobile` | number |  |  |  |
@@ -124,7 +93,6 @@ Defaults are Datawrapper's own; "Values" lists valid or commonly used values. Pr
 | `syncMultipleTooltips` | boolean |  |  |  |
 | `xGridLabelAllColumns` | boolean |  |  |  |
 | `yGridLabelAllColumns` | boolean |  |  |  |
-| `base-color2` | number \| string |  |  |  |
 | `independentYScalesRounded` | boolean |  |  |  |
 | `custom-colors` |  |  |  |  |
 

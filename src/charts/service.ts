@@ -10,6 +10,7 @@ import { canonicalizeNumbers, checkDataForType } from "../data/analyze.js";
 import {
   DataError,
   type DataInput,
+  isBareMonthOrWeekdayColumn,
   type NormalizedData,
   normalizeData,
   parseCsv,
@@ -81,15 +82,20 @@ export function editorUrl(id: string, step = "visualize"): string {
   return `${EDITOR_BASE_URL}/chart/${id}/${step}`;
 }
 
-export function chartUrls(chart: Pick<Chart, "id" | "publicUrl" | "publicVersion" | "type">) {
+export function chartUrls(
+  chart: Pick<Chart, "id" | "publicUrl" | "publicVersion" | "type"> & Partial<Pick<Chart, "publishedAt">>,
+) {
   const isMap = chart.type?.startsWith("d3-maps") || chart.type === "locator-map";
+  // Unpublished charts keep their old publicUrl in the API, but it no longer works.
+  const published = !!(chart.publishedAt || chart.publicVersion);
   return {
     editor_url: isMap ? `${EDITOR_BASE_URL}/edit/${chart.id}` : editorUrl(chart.id),
-    public_url: chart.publicUrl
-      ? chart.publicUrl.startsWith("//")
-        ? `https:${chart.publicUrl}`
-        : chart.publicUrl
-      : null,
+    public_url:
+      published && chart.publicUrl
+        ? chart.publicUrl.startsWith("//")
+          ? `https:${chart.publicUrl}`
+          : chart.publicUrl
+        : null,
   };
 }
 
@@ -132,12 +138,36 @@ export async function loadChartData(
   }
 }
 
+const TRANSPOSED_TYPES = new Set([
+  "grouped-column-chart",
+  "stacked-column-chart",
+  "d3-multiple-pies",
+  "d3-multiple-donuts",
+]);
+/** Multi-series types whose color key Datawrapper's editor turns on but the API leaves off. */
+const LEGEND_TYPES = new Set([
+  "d3-bars-split",
+  "d3-bars-grouped",
+  "d3-bars-stacked",
+  "d3-bars-bullet",
+  "d3-dot-plot",
+]);
+const LAT_COLUMN = /^(lat|latitude|breite|breitengrad)$/i;
+const LON_COLUMN = /^(lon|lng|long|longitude|länge|laenge|längengrad)$/i;
+
+/** Whether symbol-map data carries coordinates (detected or given via map.lat_column/lon_column). */
+function hasLatLon(data: NormalizedData, m: { lat_column?: string; lon_column?: string }): boolean {
+  const has = (name: string | undefined, re: RegExp) =>
+    name ? data.headers.includes(name) : data.columns.some((c) => re.test(c.name));
+  return has(m.lat_column, LAT_COLUMN) && has(m.lon_column, LON_COLUMN);
+}
+
 function defaultAxes(type: ChartTypeInfo, data: NormalizedData): Record<string, string | string[]> {
   // Datawrapper auto-assigns most axes from column order; only maps need explicit mapping.
   const axes: Record<string, string | string[]> = {};
   if (type.id === "d3-maps-symbols") {
-    const lat = data.columns.find((c) => /^(lat|latitude|breite)$/i.test(c.name));
-    const lon = data.columns.find((c) => /^(lon|lng|long|longitude|länge|laenge)$/i.test(c.name));
+    const lat = data.columns.find((c) => LAT_COLUMN.test(c.name));
+    const lon = data.columns.find((c) => LON_COLUMN.test(c.name));
     if (lat && lon) {
       axes.lat = lat.name;
       axes.lon = lon.name;
@@ -241,10 +271,18 @@ export async function buildChart(
     }
   }
   const effectiveData = data ?? opts.existingData;
-  // Grouped/stacked column charts read series from rows; transpose so the first column is the x axis
-  // (like every other chart type). Override with metadata.data.transpose.
-  if (data?.kind === "inline" && ["grouped-column-chart", "stacked-column-chart"].includes(type.id)) {
-    meta.data!.transpose = true;
+  // Grouped/stacked column charts read series from rows and multiple pies/donuts draw one pie per
+  // column; transpose so the first column holds the x categories / one pie per row (like every
+  // other chart type). Override with metadata.data.transpose.
+  const transposed = data?.kind === "inline" && TRANSPOSED_TYPES.has(type.id);
+  if (transposed) meta.data!.transpose = true;
+  // Month/weekday names without a year are dates to Datawrapper ("Jan 2026" on the axis).
+  if (
+    data?.kind === "inline" &&
+    data.columns[0]?.type === "text" &&
+    isBareMonthOrWeekdayColumn(data.rows.map((r) => r[0] ?? ""))
+  ) {
+    meta.data!["column-format"] = { [data.headers[0]!]: { type: "text" } };
   }
 
   // ---------------------------------------------------------------- axes & data checks
@@ -302,6 +340,32 @@ export async function buildChart(
   for (const k of ["visualize", "describe", "data", "publish", "axes"] as const) {
     meta[k] = mergePatches(meta[k], sp[k]);
   }
+  // After transposing, the value columns are the row labels: copy the number format to them too.
+  const cf = meta.data!["column-format"] as Record<string, Record<string, unknown>> | undefined;
+  if (transposed && data && cf) {
+    const template = Object.values(cf).find((f) => f.type === "number");
+    if (template) for (const r of data.rows) if (r[0]) cf[r[0]] ??= { ...template };
+  }
+
+  // New charts only: settings Datawrapper's editor applies but API-created charts lack.
+  if (!opts.current && data) {
+    const numeric = data.columns.filter((c, i) => i > 0 && c.type === "number").length;
+    const v = meta.visualize!;
+    const explicit = (k: string) => input.visualize?.[k] !== undefined || v[k] !== undefined;
+    // Several value columns need a color key to tell them apart.
+    if (numeric > 1 && LEGEND_TYPES.has(type.id) && !explicit("show-color-key")) v["show-color-key"] = true;
+    if (type.id === "d3-bars-bullet") {
+      // Palette indices draw identical swatches in the color key; hex colors keep both visible.
+      if (!explicit("base-color")) v["base-color"] = "#cccccc";
+      if (!explicit("base-color2")) v["base-color2"] = "#1d81a2";
+    }
+    // Pies group everything beyond `group.num_slices` (default 5) into "Other".
+    const slices = transposed ? numeric : data.rowCount;
+    if (type.family === "pies" && type.id !== "election-donut-chart" && slices > 5 && !explicit("group"))
+      notes.push(
+        `Datawrapper groups the smallest slices beyond 5 into "Other". Show all ${slices} with visualize.group: {num_slices: ${slices}}.`,
+      );
+  }
 
   // Tables default every number column to '0,0' (integers). Keep the data's precision instead.
   if (type.id === "tables" && data?.kind === "inline") {
@@ -320,7 +384,20 @@ export async function buildChart(
 
   // ---------------------------------------------------------------- annotations
   if (input.annotations) {
-    const built = buildAnnotations(input.annotations, { family: type.family, data: effectiveData });
+    const curVis = (opts.current?.visualize ?? {}) as Record<string, unknown>;
+    // The value-axis top: style.y_range, else the range already set on the chart (updates).
+    const axisRange = curVis["custom-range-y"] ?? curVis["custom-range"];
+    const topRaw = input.style?.y_range?.[1] ?? (Array.isArray(axisRange) ? axisRange[1] : undefined);
+    const yTop = topRaw === "" || topRaw == null ? Number.NaN : Number(topRaw);
+    const built = buildAnnotations(input.annotations, {
+      family: type.family,
+      data: effectiveData,
+      yRange: Number.isFinite(yTop) ? [null, yTop] : undefined,
+      stacked:
+        type.id === "stacked-column-chart" ||
+        (type.id === "d3-area" &&
+          (input.style?.stacked ?? meta.visualize!["stack-areas"] ?? curVis["stack-areas"]) === true),
+    });
     warnings.push(...built.warnings);
     const mode = opts.annotationMode ?? "append";
     const cur = opts.current?.visualize ?? {};
@@ -388,6 +465,17 @@ async function applyMap(
     );
   }
   if (!effectiveData || !basemapId) return;
+  // Symbol maps with coordinates place symbols by lat/lon; the basemap is only the background.
+  if (type.id === "d3-maps-symbols" && !m.region_column && hasLatLon(effectiveData, m)) {
+    if (candidates.length)
+      notes.push(
+        `Basemap "${m.basemap}" resolved to ${basemapId}. Alternatives: ${candidates
+          .slice(1, 4)
+          .map((c) => c.id)
+          .join(", ")}.`,
+      );
+    return;
+  }
 
   const regionCol =
     (m.region_column && effectiveData.columns.find((c) => c.name === m.region_column)) ||

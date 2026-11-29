@@ -2,7 +2,7 @@
 
 Comparing composition across a few groups, one donut per row.
 
-**Data:** First column: group labels. Further numeric columns: the slices.
+**Data:** First column: group labels (one donut each). Further numeric columns: the slices. The server transposes the data so each row becomes a donut.
 
 ```
 Region,Online,Store

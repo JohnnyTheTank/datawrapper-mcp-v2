@@ -33,7 +33,9 @@ export function didYouMean(input: string, candidates: Iterable<string>, max = 3)
   for (const c of candidates) {
     const fc = fold(c);
     let score = levenshtein(f, fc) / Math.max(f.length, fc.length, 1);
-    if (fc.includes(f) || f.includes(fc)) score = Math.min(score, 0.25);
+    // Substring hits only count for inputs long enough to mean something ("uk" is not "ukraine").
+    const shorter = Math.min(f.length, fc.length);
+    if (shorter >= 4 && (fc.includes(f) || f.includes(fc))) score = Math.min(score, 0.25);
     scored.push([c, score]);
   }
   return scored

@@ -3,9 +3,10 @@ import type { CallToolResult, ContentBlock } from "@modelcontextprotocol/server"
 import * as z from "zod/v4";
 import { APP_TOOL_META } from "../app/meta.js";
 import { renderPreview } from "../charts/preview.js";
-import { chartUrls, createChart, updateChart } from "../charts/service.js";
+import { chartUrls, createChart, editorUrl, updateChart } from "../charts/service.js";
 import { chartContentFields, previewField } from "../charts/spec.js";
 import type { Chart, LoginStep } from "../dw/types.js";
+import { plural } from "../lib/text.js";
 import { formatDiff } from "../metadata/merge.js";
 import { chartHeader, chartStructured } from "./format.js";
 import { bullet, quotaNote, safe, section, type ToolEnv, text } from "./util.js";
@@ -36,7 +37,7 @@ export function registerChartTools({ server, client, config }: ToolEnv) {
         blocks.push({ type: "image", data: p.data, mimeType: p.mimeType });
         blocks.push({
           type: "text",
-          text: `Preview above (${opts.width ?? 600}px wide${opts.dark ? ", dark mode" : ""}${p.cached ? ", cached" : `; ${quotaNote("export")}`}). Check labels, colors and annotations before publishing.`,
+          text: `Preview above (${opts.width ?? 600}px wide${opts.dark ? ", dark mode" : ""}${p.cached ? ", cached" : ""}). Check labels, colors and annotations before publishing.${p.cached ? "" : ` ${quotaNote("export")}`}`,
         });
         structured.preview = { mimeType: p.mimeType, width: opts.width ?? 600, dark: !!opts.dark };
       }
@@ -84,13 +85,13 @@ export function registerChartTools({ server, client, config }: ToolEnv) {
       const structured = chartStructured(res.chart, { warnings: res.warnings });
       if (res.failedStep)
         return {
-          content: [{ type: "text", text: lines.join("\n") }],
+          content: [{ type: "text", text: lines.filter(Boolean).join("\n") }],
           structuredContent: structured,
           isError: true,
         };
       return withPreview(
         res.chart,
-        [{ type: "text", text: lines.join("\n") }],
+        [{ type: "text", text: lines.filter(Boolean).join("\n") }],
         structured,
         wantPreview(input.preview, "create"),
         signal,
@@ -154,13 +155,13 @@ export function registerChartTools({ server, client, config }: ToolEnv) {
       const structured = chartStructured(res.chart, { changes: res.changes.length, warnings: res.warnings });
       if (res.failedStep)
         return {
-          content: [{ type: "text", text: lines.join("\n") }],
+          content: [{ type: "text", text: lines.filter(Boolean).join("\n") }],
           structuredContent: structured,
           isError: true,
         };
       return withPreview(
         res.chart,
-        [{ type: "text", text: lines.join("\n") }],
+        [{ type: "text", text: lines.filter(Boolean).join("\n") }],
         structured,
         changed && wantPreview(input.preview, "update"),
         signal,
@@ -268,7 +269,14 @@ export function registerChartTools({ server, client, config }: ToolEnv) {
       if (!Object.keys(patch).length)
         return text("Nothing to do: pass folder_id, team_id or workspace.", { isError: true });
       await client().moveCharts(chart_ids, patch, ctx.mcpReq.signal);
-      return text(`Moved ${chart_ids.length} chart(s) to ${JSON.stringify(patch)}.`);
+      const target = [
+        folder_id !== undefined ? (folder_id === null ? "the root folder" : `folder ${folder_id}`) : "",
+        team_id !== undefined ? (team_id === null ? "your personal charts" : `team ${team_id}`) : "",
+        workspace ? `workspace ${workspace}` : "",
+      ]
+        .filter(Boolean)
+        .join(", ");
+      return text(`Moved ${plural(chart_ids.length, "chart")} to ${target}.`);
     }),
   );
 
@@ -340,7 +348,7 @@ export function registerChartTools({ server, client, config }: ToolEnv) {
     safe(async ({ chart_id, step }, ctx) => {
       const res = await client().loginToken(chart_id, (step ?? "visualize") as LoginStep, ctx.mcpReq.signal);
       return text(
-        `One-time editor link (expires in 5 minutes, works once):\n${res.redirect_url}\n\nWithout it: ${chartUrls({ id: chart_id, type: "" }).editor_url}`,
+        `One-time editor link (expires in 5 minutes, works once):\n${res.redirect_url}\n\nWithout it: ${editorUrl(chart_id, step ?? "visualize")}`,
       );
     }),
   );

@@ -1,5 +1,41 @@
 # Changelog — Datawrapper MCP V2
 
+## 1.1.0 — 2026-11-29
+
+Fixes found by building all 25 chart types against the live API, running the full chart lifecycle (publish, republish, unpublish, copy, move, export, delete, restore) and clicking through the MCP App viewer against the real server.
+
+### Charts
+
+- **Multiple pies and donuts draw one pie per row.** Datawrapper draws one pie per column; the data is now transposed (like grouped/stacked columns) and the number format follows to the new columns.
+- **Grouped, split, stacked and bullet bars and dot plots show their color key.** API-created charts lack the key Datawrapper's editor turns on, so series could not be told apart.
+- `style.highlight` no longer drops `series_colors` (split bars lost their Men/Women colors). Charts that color by series (grouped/split bars and columns, dot plots, lines, multiple pies) highlight series; highlighting rows there, on range plots or on bullet bars now explains why it cannot work instead of doing nothing.
+- Bullet bars: the second column is the wide background bar (target), the third the thin bar in front (actual) — docs and example were reversed. New bullet charts get hex colors so both swatches in the key differ; `series_colors` sets them by column name. Range plots: `series_colors` colors start and end dots.
+- Range/arrow plots: `sort_by: "difference"` sorts (Datawrapper expects `diff`; it was passed through and ignored). Dot plots sort with `style.sort` (descending by default).
+- `style.x_range` sets the value axis of bar, dot, range and arrow plots (it was rejected).
+- Multiple line charts: `line_symbols` uses the chart-wide symbol setting (per-line symbols are ignored there). Dot plots and multiple line charts report that they draw no value labels; election donuts no longer warn that value labels are unsupported (they are always on).
+- Month or weekday names without a year ("Jan", "Feb", …) stay text. Datawrapper parsed them as dates ("Jan 2026" axis labels) and dropped text annotations positioned on them.
+- Pies note when Datawrapper will group slices beyond 5 into "Other".
+- Annotations: warnings for text placed above the plot (it overlaps the header) and for arrows whose offset is too small to show; range labels anchor at the top of the band.
+
+### Maps
+
+- **Locator maps: dashed lines and every shape after them render again.** The dash pattern `6,4` is not one of Datawrapper's patterns; the renderer failed on it and skipped the line and all following areas. `dashed` now also accepts `"dotted"`.
+- **Symbol maps with lat/lon columns and a basemap** place symbols by coordinates instead of trying to match city names as regions (the call failed).
+- Region matching knows common country aliases (UK, USA, Czech Republic/Czechia, Türkiye/Turkey, …), treats `&` as `and` and matches abbreviated basemap names ("Bosnia and Herz."). "UK" is no longer suggested as "Ukraine".
+
+### Tools
+
+- `describe_chart_type` no longer lists options of other chart families for well-sampled types (split bars and donuts showed line-chart options); the skill references shrink accordingly.
+- SVG/PDF export on a free plan reports the plan limit instead of "token invalid or revoked".
+- Unpublished charts no longer show their dead public URL. `open_in_editor` links the requested editor step; `move_charts` names the target instead of printing JSON; tool texts have no stray blank lines.
+
+### MCP App viewer
+
+- After Publish/Republish the viewer keeps the preview the user chose (mobile/dark) instead of swapping in a default light desktop image.
+- `updateModelContext` and `openLink` are only used as the host supports them; failures no longer surface as unhandled errors.
+- README: new viewer screenshots of a real chart in light and dark (the dark one now shows a dark chart preview).
+- Harness: `?live=<chart_id>` drives the viewer against the local server (every button calls the real tools; the token stays in the Vite process). Host context is passed at construction (no "Not connected" errors).
+
 ## 1.0.1 — 2026-11-29
 
 Fixes found by building ten real charts (bars, lines, grouped columns, election donut, scatter, choropleth, locator map, table, arrow plot) against the live API.

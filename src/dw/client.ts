@@ -81,6 +81,9 @@ const sleep = (ms: number, signal?: AbortSignal) =>
   });
 
 function hintFor(status: number, path: string): string {
+  // Datawrapper answers SVG/PDF exports on free plans with 401/403 although the token is fine.
+  if ((status === 401 || status === 403) && /\/export\/(svg|pdf)$/.test(path))
+    return "SVG and PDF export need a paid Datawrapper plan (the token itself works for other calls). Export as PNG instead (format: 'png', zoom up to 8 for print resolution).";
   switch (status) {
     case 400:
       return "Datawrapper rejected the request payload. Check field names and value types (see describe_chart_type for valid options).";

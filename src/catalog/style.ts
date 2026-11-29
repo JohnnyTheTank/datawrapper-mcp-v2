@@ -198,7 +198,19 @@ export function applyStyle(
   const seriesCols = data ? data.headers.slice(1).filter((h) => numericCols.includes(h)) : [];
 
   if (style.base_color !== undefined) set("base_color", ["base-color", "symbol-color"], style.base_color);
-  if (style.series_colors) {
+  // Bullet bars and range plots color their two value columns with base-color / base-color2
+  // (bullet: wide background bar / thin front bar; range: start / end dot).
+  const twoColor = typeId === "d3-bars-bullet" || typeId === "d3-range-plot";
+  if (style.series_colors && twoColor) {
+    for (const [name, c] of Object.entries(style.series_colors)) {
+      const i = seriesCols.indexOf(name);
+      if (i === 0 || i === 1) v[i === 0 ? "base-color" : "base-color2"] = c;
+      else
+        warnings.push(
+          `style.series_colors: "${name}" is not one of the two value columns (${seriesCols.slice(0, 2).join(", ") || "none"}); ignored.`,
+        );
+    }
+  } else if (style.series_colors) {
     set("series_colors", ["color-category", "colorscale"], (k: string) =>
       k === "colorscale"
         ? objectWith(k, { mode: "categorical", map: style.series_colors })
@@ -226,28 +238,48 @@ export function applyStyle(
       v["add-labels"] = style.highlight;
       v["highlight-labeled"] = true;
     }
-    // Multi-series charts: keep highlighted series in color and grey out the rest (Datawrapper's
-    // highlight alone only emphasises labels). Explicit series_colors win.
-    const multi =
-      seriesCols.length > 1 && (family === "lines" || family === "columns" || typeId === "d3-area");
-    if (multi && has("color-category")) {
-      const map: Record<string, string> = {};
-      let i = 0;
-      for (const c of seriesCols) {
-        map[c] = style.highlight.includes(c)
-          ? (style.series_colors?.[c] ?? HIGHLIGHT_COLORS[i++ % HIGHLIGHT_COLORS.length]!)
-          : (style.series_colors?.[c] ?? MUTED);
+    // Charts that color by series (lines, areas, grouped/stacked/split bars and columns, dot
+    // plots, multiple pies) keep highlighted series in color and grey out the rest; they have no
+    // per-row colors. Single-series bars/columns/slices and arrow plots color the highlighted
+    // categories instead. Explicit series_colors win; their other entries are kept.
+    const bySeries =
+      seriesCols.length > 1 &&
+      (family === "lines" ||
+        family === "columns" ||
+        family === "bars" ||
+        typeId === "d3-area" ||
+        typeId === "d3-dot-plot" ||
+        typeId === "d3-multiple-pies" ||
+        typeId === "d3-multiple-donuts");
+    const seriesHl = style.highlight.filter((h) => seriesCols.includes(h));
+    const rowHl = style.highlight.filter((h) => !seriesCols.includes(h));
+    if (twoColor) {
+      warnings.push(
+        `style.highlight: ${typeId === "d3-range-plot" ? "range plots" : "bullet bars"} have no per-row colors in Datawrapper; ignored. Sort the rows, add a text annotation${typeId === "d3-range-plot" ? " or use an arrow plot" : ""}.`,
+      );
+    } else if (bySeries && has("color-category")) {
+      if (seriesHl.length) {
+        const map: Record<string, string> = { ...style.series_colors };
+        let i = 0;
+        for (const c of seriesCols) {
+          map[c] = seriesHl.includes(c)
+            ? (style.series_colors?.[c] ?? HIGHLIGHT_COLORS[i++ % HIGHLIGHT_COLORS.length]!)
+            : (style.series_colors?.[c] ?? MUTED);
+        }
+        v["color-category"] = objectWith("color-category", { map });
       }
-      v["color-category"] = objectWith("color-category", { map });
+      if (rowHl.length && family !== "lines" && typeId !== "d3-area") {
+        warnings.push(
+          `style.highlight: ${typeId} colors series (${seriesCols.join(", ")}), not rows, so ${rowHl.map((h) => `"${h}"`).join(", ")} cannot be highlighted by color. Highlight a series, add a text annotation or use a single-series chart.`,
+        );
+      }
     } else if (
       (family === "bars" || family === "pies" || family === "dots" || typeId === "column-chart") &&
       has("color-category") &&
       data
     ) {
-      // Single-series bars/columns/slices and dot/range/arrow plots (which ignore
-      // highlighted-values): color the highlighted categories, grey the rest.
       const labels = data.rows.map((r) => r[0] ?? "");
-      const map: Record<string, string> = {};
+      const map: Record<string, string> = { ...style.series_colors };
       let i = 0;
       for (const l of labels) {
         map[l] = style.highlight.includes(l)
@@ -280,11 +312,31 @@ export function applyStyle(
   if (style.sort) {
     const on = style.sort !== "none";
     const desc = style.sort === "desc";
+    // Datawrapper's sort-range.by values; "difference" is the documented style alias of "diff".
+    const RANGE_SORT: Record<string, string> = {
+      start: "start",
+      end: "end",
+      diff: "diff",
+      difference: "diff",
+      change: "change",
+    };
+    const rangeBy = () => {
+      const by = RANGE_SORT[(style.sort_by ?? "end").toLowerCase()];
+      if (!by)
+        warnings.push(
+          `style.sort_by "${style.sort_by}" is not valid for ${typeId}; use start, end, difference or change. Sorting by end.`,
+        );
+      return by ?? "end";
+    };
     if (has("sort-bars")) {
       v["sort-bars"] = on;
       if (on) v["reverse-order"] = !desc;
+    } else if (typeId === "d3-dot-plot") {
+      // Dot plots read sort-range too (not in their defaults); they sort descending by default.
+      v["sort-range"] = { enabled: on, by: rangeBy() };
+      if (on) v["reverse-order"] = !desc;
     } else if (has("sort-range")) {
-      v["sort-range"] = objectWith("sort-range", { enabled: on, by: style.sort_by ?? "end" });
+      v["sort-range"] = objectWith("sort-range", { enabled: on, by: rangeBy() });
       // Range/arrow plots sort ascending by default (the opposite of sort-bars).
       if (on) v["reverse-order"] = desc;
     } else if (has("slice_order")) v.slice_order = on ? "descending" : "original";
@@ -302,7 +354,14 @@ export function applyStyle(
   if (style.value_labels !== undefined) {
     const on = style.value_labels !== false && style.value_labels !== "off";
     const show = style.value_labels === "hover" ? "hover" : "always";
-    if (family === "lines") {
+    if (typeId === "d3-dot-plot" || typeId === "multiple-lines") {
+      if (on)
+        warnings.push(
+          `style.value_labels: ${typeId === "d3-dot-plot" ? "dot plots" : "multiple line charts"} don't draw value labels in Datawrapper (values show in tooltips); ignored.${typeId === "d3-dot-plot" ? " Range and arrow plots label their values." : " Use line_symbols or a text annotation for key values."}`,
+        );
+    } else if (typeId === "election-donut-chart") {
+      if (!on) warnings.push("style.value_labels: election donuts always label seats; ignored.");
+    } else if (family === "lines") {
       // Line charts: global switch + per-line switch.
       v.valueLabels = { enabled: on, show, placement: "outside", preventOverlap: true };
       const lines = (v.lines as Record<string, Record<string, unknown>>) ?? {};
@@ -372,7 +431,11 @@ export function applyStyle(
   if (style.x_range) {
     const range = [r(style.x_range[0]), r(style.x_range[1])];
     if (has("x-axis") && family === "scatter") v["x-axis"] = objectWith("x-axis", { range });
-    else set("x_range", ["custom-range-x"], range);
+    else if ((family === "bars" || family === "dots") && !has("custom-range-x")) {
+      // Bars and dot/range/arrow plots have a horizontal value axis: x_range is their value range.
+      set("x_range", ["custom-range"], range);
+      if (has("range-extent")) v["range-extent"] = "custom";
+    } else set("x_range", ["custom-range-x"], range);
   }
   if (style.y_ticks) {
     if (family === "scatter") v["y-axis"] = objectWith("y-axis", { ticks: style.y_ticks });
@@ -405,11 +468,19 @@ export function applyStyle(
   if (style.line_width || style.line_symbols) {
     if (family !== "lines") warnings.push("style.line_width/line_symbols only apply to line charts.");
     else {
+      // Multiple line charts have one global symbol setting; per-line symbols are ignored there.
+      const globalSymbols = typeId === "multiple-lines" && has("symbols");
+      if (globalSymbols && style.line_symbols) {
+        v.symbols = objectWith("symbols", {
+          enabled: style.line_symbols !== "none",
+          on: style.line_symbols === "none" ? "every" : style.line_symbols,
+        });
+      }
       const lines = (v.lines as Record<string, Record<string, unknown>>) ?? {};
       for (const c of seriesCols) {
         const l = (lines[c] ??= {});
         if (style.line_width) l.width = LINE_WIDTH[style.line_width];
-        if (style.line_symbols) {
+        if (style.line_symbols && !globalSymbols) {
           l.symbols = {
             enabled: style.line_symbols !== "none",
             on: style.line_symbols === "none" ? "every" : style.line_symbols,

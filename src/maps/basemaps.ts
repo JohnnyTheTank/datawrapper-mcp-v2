@@ -238,7 +238,77 @@ export interface RegionMatch {
 }
 
 function canonical(v: string): string {
-  return fold(v).replace(/\s/g, "");
+  return fold(v.replace(/&/g, " and ")).replace(/\s/g, "");
+}
+
+/**
+ * Common alternative country names. Each group lists spellings basemaps use; an input matching
+ * any of them is matched to whichever spelling the basemap has.
+ */
+const COUNTRY_ALIASES: string[][] = [
+  ["United Kingdom", "UK", "U.K.", "Great Britain", "Britain", "Vereinigtes Königreich", "Großbritannien"],
+  ["United States", "United States of America", "USA", "US", "U.S.", "U.S.A.", "Vereinigte Staaten"],
+  ["Czechia", "Czech Republic", "Czech Rep.", "Tschechien", "Tschechische Republik"],
+  ["Turkey", "Türkiye", "Turkiye", "Türkei"],
+  ["Bosnia and Herzegovina", "Bosnia and Herz.", "Bosnia-Herzegovina", "Bosnien und Herzegowina"],
+  ["North Macedonia", "Macedonia", "Nordmazedonien", "Mazedonien"],
+  ["Russia", "Russian Federation", "Russland"],
+  ["South Korea", "Korea, Republic of", "Republic of Korea", "Korea", "Südkorea"],
+  ["North Korea", "Dem. Rep. Korea", "Democratic People's Republic of Korea", "Nordkorea"],
+  ["Côte d'Ivoire", "Ivory Coast", "Elfenbeinküste"],
+  ["Democratic Republic of the Congo", "Dem. Rep. Congo", "DR Congo", "DRC", "Congo (Kinshasa)"],
+  ["Republic of the Congo", "Congo", "Congo (Brazzaville)"],
+  ["Netherlands", "The Netherlands", "Holland", "Niederlande"],
+  ["Moldova", "Republic of Moldova", "Moldau"],
+  ["Slovakia", "Slovak Republic", "Slowakei"],
+  ["Eswatini", "Swaziland"],
+  ["Myanmar", "Burma"],
+  ["Cabo Verde", "Cape Verde"],
+  ["Timor-Leste", "East Timor"],
+  ["Vatican", "Vatican City", "Holy See"],
+  ["Iran", "Islamic Republic of Iran"],
+  ["Syria", "Syrian Arab Republic"],
+  ["Laos", "Lao PDR", "Lao People's Democratic Republic"],
+  ["Vietnam", "Viet Nam"],
+  ["Central African Republic", "Central African Rep."],
+  ["Dominican Republic", "Dominican Rep."],
+  ["South Sudan", "S. Sudan"],
+  ["Equatorial Guinea", "Eq. Guinea"],
+  ["Solomon Islands", "Solomon Is."],
+  ["Western Sahara", "W. Sahara"],
+  ["Falkland Islands", "Falkland Is."],
+  ["Kosovo", "Republic of Kosovo"],
+];
+const ALIAS_INDEX = new Map<string, string[]>();
+for (const group of COUNTRY_ALIASES) for (const name of group) ALIAS_INDEX.set(canonical(name), group);
+
+/**
+ * Basemap value for an input that differs only by an alias ("UK" → "United Kingdom") or by an
+ * abbreviated word in the basemap ("Bosnia and Herzegovina" → "Bosnia and Herz.").
+ */
+function looseMatch(input: string, canon: Map<string, string>, values: string[]): string | undefined {
+  for (const alias of ALIAS_INDEX.get(canonical(input)) ?? []) {
+    const hit = canon.get(canonical(alias));
+    if (hit) return hit;
+  }
+  const tokens = (s: string) =>
+    s
+      .replace(/&/g, " and ")
+      .split(/\s+/)
+      .filter(Boolean)
+      .map((t) => ({ word: fold(t), abbreviated: t.endsWith(".") }));
+  const words = tokens(input);
+  const hits = values.filter((v) => {
+    if (!v.includes(".")) return false;
+    const parts = tokens(v);
+    return (
+      parts.length === words.length &&
+      parts.every((p, i) =>
+        p.abbreviated ? !!p.word && words[i]!.word.startsWith(p.word) : words[i]!.word === p.word,
+      )
+    );
+  });
+  return hits.length === 1 ? hits[0] : undefined;
 }
 
 /** Find the basemap key that best matches `values` and report what does not match. */
@@ -287,7 +357,7 @@ export async function matchRegions(
         matched++;
         continue;
       }
-      let fixed = canon.get(canonical(v));
+      let fixed = canon.get(canonical(v)) ?? looseMatch(v, canon, keyValues);
       if (!fixed && width && /^\d+$/.test(v))
         fixed = exact.has(v.padStart(width, "0")) ? v.padStart(width, "0") : undefined;
       if (fixed) {

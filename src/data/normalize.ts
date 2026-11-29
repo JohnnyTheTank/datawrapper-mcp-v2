@@ -99,6 +99,18 @@ const DATE_PATTERNS: [RegExp, ColumnProfile["datePrecision"]][] = [
   ],
 ];
 
+const BARE_MONTH_OR_DAY =
+  /^(jan|feb|m[aä]r|apr|ma[iy]|jun|jul|aug|sep|o[ck]t|nov|de[cz])[a-zäéû]*\.?$|^(mon|tue|wed|thu|fri|sat|sun|mo|di|mi|do|fr|sa|so)[a-z]*\.?$/i;
+
+/**
+ * Month or weekday names without a year ("Jan", "February", "Mo"). Datawrapper parses such
+ * columns as dates in the current year ("Jan 2026" axis labels), so they are pinned to text.
+ */
+export function isBareMonthOrWeekdayColumn(values: string[]): boolean {
+  const filled = values.map((v) => v.trim()).filter((v) => v && !EMPTY.test(v));
+  return filled.length >= 2 && filled.every((v) => BARE_MONTH_OR_DAY.test(v));
+}
+
 export function parseNumber(raw: string, style: "en" | "de" | "plain" = "plain"): number | undefined {
   let s = raw
     .trim()
