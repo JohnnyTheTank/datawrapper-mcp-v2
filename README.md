@@ -1,37 +1,68 @@
-# datawrapper-mcp
+<div align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/JohnnyTheTank/datawrapper-mcp-v2/main/docs/assets/logo-dark.svg">
+    <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/JohnnyTheTank/datawrapper-mcp-v2/main/docs/assets/logo-light.svg">
+    <img src="https://raw.githubusercontent.com/JohnnyTheTank/datawrapper-mcp-v2/main/docs/assets/logo-light.svg" alt="Datawrapper MCP" width="112">
+  </picture>
+  <h1>Datawrapper MCP</h1>
+  <p>
+    <b>Let your AI assistant create, style, preview and publish Datawrapper charts, maps and tables.</b><br>
+    All 25 chart types · choropleth &amp; locator maps · skills over MCP · interactive chart viewer · OAuth
+  </p>
+  <p>
+    <a href="#-quickstart">Quickstart</a> ·
+    <a href="#-install-in-your-client">Install</a> ·
+    <a href="#-tools">Tools</a> ·
+    <a href="#-skills">Skills</a> ·
+    <a href="#-chart-viewer">Chart viewer</a> ·
+    <a href="#-faq">FAQ</a>
+  </p>
+  <p>
+    <a href="https://www.npmjs.com/package/datawrapper-mcp"><img src="https://img.shields.io/npm/v/datawrapper-mcp.svg?color=cb3837&label=npm" alt="npm version"></a>
+    <a href="https://registry.modelcontextprotocol.io/v0.1/servers?search=datawrapper-mcp-v2"><img src="https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fregistry.modelcontextprotocol.io%2Fv0.1%2Fservers%2Fio.github.JohnnyTheTank%252Fdatawrapper-mcp-v2%2Fversions%2Flatest&query=%24.server.version&label=MCP%20Registry&logo=modelcontextprotocol" alt="MCP Registry"></a>
+    <a href="https://www.npmjs.com/package/datawrapper-mcp"><img src="https://img.shields.io/npm/dm/datawrapper-mcp.svg" alt="npm downloads"></a>
+    <a href="https://github.com/JohnnyTheTank/datawrapper-mcp-v2/actions/workflows/ci.yml"><img src="https://github.com/JohnnyTheTank/datawrapper-mcp-v2/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+    <a href="LICENSE"><img src="https://img.shields.io/github/license/JohnnyTheTank/datawrapper-mcp-v2" alt="MIT license"></a>
+  </p>
+  <p>
+    <a href="https://cursor.com/en/install-mcp?name=datawrapper&config=eyJjb21tYW5kIjoibnB4IiwiYXJncyI6WyIteSIsImRhdGF3cmFwcGVyLW1jcCJdLCJlbnYiOnsiREFUQVdSQVBQRVJfQVBJX0tFWSI6IllPVVJfREFUQVdSQVBQRVJfQVBJX1RPS0VOIn19"><img src="https://custom-icon-badges.demolab.com/badge/Install_in_Cursor-000000?style=for-the-badge&logo=cursor-ai-white" alt="Install in Cursor"></a>
+    <a href="https://vscode.dev/redirect/mcp/install?name=datawrapper&inputs=%5B%7B%22type%22%3A%22promptString%22%2C%22id%22%3A%22datawrapper_api_key%22%2C%22description%22%3A%22Datawrapper%20API%20token%20(app.datawrapper.de%2Faccount%2Fapi-tokens)%22%2C%22password%22%3Atrue%7D%5D&config=%7B%22command%22%3A%22npx%22%2C%22args%22%3A%5B%22-y%22%2C%22datawrapper-mcp%22%5D%2C%22env%22%3A%7B%22DATAWRAPPER_API_KEY%22%3A%22%24%7Binput%3Adatawrapper_api_key%7D%22%7D%7D"><img src="https://custom-icon-badges.demolab.com/badge/Install_in_VS_Code-007ACC?style=for-the-badge&logo=vsc&logoColor=white" alt="Install in VS Code"></a>
+    <a href="https://insiders.vscode.dev/redirect/mcp/install?name=datawrapper&inputs=%5B%7B%22type%22%3A%22promptString%22%2C%22id%22%3A%22datawrapper_api_key%22%2C%22description%22%3A%22Datawrapper%20API%20token%20(app.datawrapper.de%2Faccount%2Fapi-tokens)%22%2C%22password%22%3Atrue%7D%5D&config=%7B%22command%22%3A%22npx%22%2C%22args%22%3A%5B%22-y%22%2C%22datawrapper-mcp%22%5D%2C%22env%22%3A%7B%22DATAWRAPPER_API_KEY%22%3A%22%24%7Binput%3Adatawrapper_api_key%7D%22%7D%7D&quality=insiders"><img src="https://custom-icon-badges.demolab.com/badge/VS_Code_Insiders-24bfa5?style=for-the-badge&logo=vsc&logoColor=white" alt="Install in VS Code Insiders"></a>
+  </p>
+</div>
 
-The most capable [Model Context Protocol](https://modelcontextprotocol.io) server for [Datawrapper](https://www.datawrapper.de): let Claude, ChatGPT, VS Code, Cursor and any MCP client create, style, preview and publish **charts, maps and tables** — built on the MCP **2026-07-28** spec (TypeScript SDK v2) with **Skills over MCP**, an interactive **MCP App** chart viewer and **OAuth 2.1** for remote use.
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/JohnnyTheTank/datawrapper-mcp-v2/main/docs/assets/viewer-dark.png">
+    <img src="https://raw.githubusercontent.com/JohnnyTheTank/datawrapper-mcp-v2/main/docs/assets/viewer-light.png" width="680" alt="The interactive chart viewer showing a Datawrapper line chart with a shaded lockdown period, with buttons for mobile and dark preview, editing, PNG export and publishing">
+  </picture>
+  <br>
+  <em>A chart created from one prompt, shown in the interactive chart viewer (MCP App).</em>
+</p>
 
-> Community project, not affiliated with Datawrapper GmbH.
+> [!NOTE]
+> Community project — not affiliated with Datawrapper GmbH. You need a free [Datawrapper](https://www.datawrapper.de) account.
 
-## Why this one
+## ✨ What you can do
 
-| | this server | other Datawrapper MCPs |
-|---|---|---|
-| Chart types | **all 25** (bars, columns, lines, area, pies, donuts, election donut, dot/range/arrow plots, scatter, tables, choropleth, symbol & locator maps) | 8–13 |
-| Option knowledge | Datawrapper's own `defaultMetadata` per type + key usage from ~3,000 public charts | hand-written subsets |
-| Maps | basemap search across 4,700+ maps in any language, automatic region matching & spelling correction, locator maps with markers | Berlin only / none |
-| Styling | one semantic `style` field mapped to the right option per type (`sort`, `highlight`, `y_range`, `number_format`, `color_scale`…) | raw JSON |
-| Annotations | text, shaded ranges and reference lines with automatic placement; appended safely despite Datawrapper's array-replacing PATCH | — |
-| Safety | validates before any API call (no wasted quota), dry-run diffs, publish/delete need real user confirmation (elicitation), trash + restore | prompt-only |
-| Agent UX | PNG preview after every change, cached per version; quota-aware messages | partial |
-| Protocol | SDK v2 / spec 2026-07-28 + legacy clients, structured content, tool annotations, completions, resources, prompts | SDK v1 |
-| Skills over MCP | 8 skills (SEP-2640) + 25 generated chart references, also via `get_guide` | — |
-| MCP App | interactive chart viewer: live embed, mobile/dark preview, publish, export | static image |
-| Remote | Streamable HTTP + OAuth 2.1 (PKCE, CIMD, DCR, RFC 8707/9207) — the Datawrapper token never reaches the model | token in tool args |
+- **Every chart type** — all 25 Datawrapper visualizations: bars, columns, lines, areas, pies, donuts, dot/range/arrow plots, scatter plots, tables, choropleth, symbol and locator maps.
+- **One call, finished chart** — data, title, source, alt text, styling and annotations in a single `create_chart`, followed by a PNG preview the assistant can check.
+- **Styling that just works** — say `sort`, `highlight`, `y_range` or `number_format`; the server maps it to the option each chart type actually uses (learned from Datawrapper's own defaults and ~3,000 public charts).
+- **Maps without the pain** — search 4,700+ basemaps in any language (“Landkreise Bayern”, “US counties”), automatic region matching with spelling correction, markers for locator maps.
+- **Safe by design** — validates before calling the API (no wasted quota), dry-run diffs, publishing and deleting need a real confirmation, trash with restore.
+- **Built on the newest MCP** — spec 2026-07-28 (SDK v2), [skills over MCP](https://modelcontextprotocol.io/community/working-groups/skills-over-mcp), an [MCP App](https://github.com/modelcontextprotocol/ext-apps) chart viewer and an OAuth 2.1 remote server.
 
-## Quick start (local, stdio)
+## 🚀 Quickstart
 
-1. Create a Datawrapper API token at <https://app.datawrapper.de/account/api-tokens> with the scopes `chart:read chart:write folder:read folder:write auth:read auth:write` (+ `team:read` for team folders).
-2. Add the server to your client.
+1. **Create a Datawrapper API token** at <https://app.datawrapper.de/account/api-tokens> with the scopes `chart:read` `chart:write` `folder:read` `folder:write` `auth:read` `auth:write` (+ `team:read` for team folders).
+2. **Add the server** to your client — use a button above or one of the setups below.
+3. **Ask for a chart:**
 
-**Claude Code**
+   > *Make a line chart of German and French unemployment since 2019 from this CSV, highlight Germany and shade the first lockdown.*
 
-```bash
-claude mcp add datawrapper --env DATAWRAPPER_API_KEY=your-token -- npx -y datawrapper-mcp
-```
+## 🔌 Install in your client
 
-**Claude Desktop / Cursor / VS Code** (`mcpServers` config)
+Every client uses the same command — `npx -y datawrapper-mcp` with your token in `DATAWRAPPER_API_KEY`:
 
 ```json
 {
@@ -45,96 +76,341 @@ claude mcp add datawrapper --env DATAWRAPPER_API_KEY=your-token -- npx -y datawr
 }
 ```
 
-Then ask: *“Make a line chart of German and French unemployment since 2019 from this CSV, highlight Germany and mark the first lockdown.”*
+<details>
+<summary><b>Claude Code</b></summary>
 
-## Tools
+```bash
+claude mcp add datawrapper --env DATAWRAPPER_API_KEY=your-token -- npx -y datawrapper-mcp
+```
 
-| Tool | What it does |
+Claude Code also loads the server's skills (they appear as `/datawrapper:<skill>`).
+</details>
+
+<details>
+<summary><b>Claude Desktop</b></summary>
+
+Settings → Developer → **Edit Config**, add the JSON above to `claude_desktop_config.json` and restart Claude Desktop.
+</details>
+
+<details>
+<summary><b>Cursor</b></summary>
+
+Click **Install in Cursor** above and replace `YOUR_DATAWRAPPER_API_TOKEN`, or add the JSON above to `~/.cursor/mcp.json`.
+</details>
+
+<details>
+<summary><b>VS Code / VS Code Insiders</b></summary>
+
+Click the install button above — VS Code asks for the token and stores it securely. Manually: add to `.vscode/mcp.json`
+
+```json
+{
+  "inputs": [{ "type": "promptString", "id": "datawrapper_api_key", "description": "Datawrapper API token", "password": true }],
+  "servers": {
+    "datawrapper": {
+      "command": "npx",
+      "args": ["-y", "datawrapper-mcp"],
+      "env": { "DATAWRAPPER_API_KEY": "${input:datawrapper_api_key}" }
+    }
+  }
+}
+```
+</details>
+
+<details>
+<summary><b>Windsurf</b></summary>
+
+Add the JSON above to `~/.codeium/windsurf/mcp_config.json`.
+</details>
+
+<details>
+<summary><b>Codex</b></summary>
+
+```bash
+codex mcp add datawrapper --env DATAWRAPPER_API_KEY=your-token -- npx -y datawrapper-mcp
+```
+</details>
+
+<details>
+<summary><b>Goose</b></summary>
+
+`goose configure` → Add Extension → Command-line Extension → command `npx -y datawrapper-mcp`, environment variable `DATAWRAPPER_API_KEY`.
+</details>
+
+<details>
+<summary><b>Remote / self-hosted (OAuth)</b></summary>
+
+Run your own instance and add `https://<your-host>/mcp` as a custom connector — see [Self-host a remote server](#-self-host-a-remote-server).
+</details>
+
+## 🖼️ Gallery
+
+Real charts produced by this server — each from a single `create_chart` call.
+
+<table>
+  <tr>
+    <td align="center" width="33%"><img src="https://raw.githubusercontent.com/JohnnyTheTank/datawrapper-mcp-v2/main/docs/assets/gallery/lines.png" width="260" alt="Line chart with a highlighted series and a shaded period"><br><sub><b>Line</b> · highlight + range annotation</sub></td>
+    <td align="center" width="33%"><img src="https://raw.githubusercontent.com/JohnnyTheTank/datawrapper-mcp-v2/main/docs/assets/gallery/bars.png" width="260" alt="Sorted bar chart with one highlighted bar"><br><sub><b>Bars</b> · sorted, one accent color</sub></td>
+    <td align="center" width="33%"><img src="https://raw.githubusercontent.com/JohnnyTheTank/datawrapper-mcp-v2/main/docs/assets/gallery/stacked.png" width="260" alt="Stacked column chart of an electricity mix"><br><sub><b>Stacked columns</b> · custom series colors</sub></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="https://raw.githubusercontent.com/JohnnyTheTank/datawrapper-mcp-v2/main/docs/assets/gallery/choropleth.png" width="260" alt="Choropleth map of German states in five color steps"><br><sub><b>Choropleth</b> · German state names matched automatically</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/JohnnyTheTank/datawrapper-mcp-v2/main/docs/assets/gallery/locator.png" width="260" alt="Locator map of three Berlin landmarks"><br><sub><b>Locator map</b> · markers, icons, a route</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/JohnnyTheTank/datawrapper-mcp-v2/main/docs/assets/gallery/table.png" width="260" alt="Table with a red-to-green heatmap"><br><sub><b>Table</b> · heatmap, sorted</sub></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="https://raw.githubusercontent.com/JohnnyTheTank/datawrapper-mcp-v2/main/docs/assets/gallery/scatter.png" width="260" alt="Scatter plot of GDP per capita and life expectancy with labeled points"><br><sub><b>Scatter</b> · labeled points</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/JohnnyTheTank/datawrapper-mcp-v2/main/docs/assets/gallery/arrows.png" width="260" alt="Arrow plot showing change between two years"><br><sub><b>Arrow plot</b> · change over time</sub></td>
+    <td align="center"><img src="https://raw.githubusercontent.com/JohnnyTheTank/datawrapper-mcp-v2/main/docs/assets/gallery/donut.png" width="260" alt="Donut chart with one highlighted slice"><br><sub><b>Donut</b> · one highlighted answer</sub></td>
+  </tr>
+</table>
+
+<details>
+<summary><b>All 25 chart types</b></summary>
+
+| Family | Types |
 |---|---|
-| `whoami` | Account, workspaces, teams, token scopes, quota info |
-| `analyze_data` | Profiles data and recommends chart types with column mapping (local, free) |
-| `describe_chart_type` | All types, or one type's data shape, column roles and options (with defaults and valid values) |
-| `find_basemap` | Searches 4,700+ basemaps (“Landkreise Bayern”, “US counties 2020”) |
-| `match_regions` | Checks region names/codes against a basemap, picks the key, suggests fixes |
-| `list_marker_icons` | Icons for locator-map markers |
-| `create_chart` | Creates a chart/map/table in one call: data, texts, style, annotations, preview |
-| `update_chart` | Partial updates, data replacement, type change, `unset`, `dry_run` diff |
-| `preview_chart` | PNG preview (desktop/mobile, light/dark), cached per version |
-| `get_chart` / `search_charts` | Inspect and find charts (metadata, data, embed codes) |
-| `copy_chart`, `move_charts`, `create_folder`, `list_folders`, `list_themes` | Organisation |
-| `open_in_editor` | One-time login link into the Datawrapper editor for manual fine-tuning |
-| `publish_chart` / `unpublish_chart` | With user confirmation; returns URL and responsive embed code |
-| `export_chart` | PNG, SVG, PDF (CMYK, mm, transparent, dark, other theme) |
-| `delete_chart` / `restore_charts` | Trash by default (30 days), permanent only on request |
-| `get_guide` | The skills' content for clients without the skills extension |
+| Bars | `d3-bars` · `d3-bars-split` · `d3-bars-stacked` · `d3-bars-grouped` · `d3-bars-bullet` |
+| Columns | `column-chart` · `grouped-column-chart` · `stacked-column-chart` · `multiple-columns` |
+| Lines & areas | `d3-lines` · `multiple-lines` · `d3-area` |
+| Dots, ranges, arrows | `d3-dot-plot` · `d3-range-plot` · `d3-arrow-plot` |
+| Pies | `d3-pies` · `d3-donuts` · `d3-multiple-pies` · `d3-multiple-donuts` · `election-donut-chart` |
+| Scatter | `d3-scatter-plot` |
+| Maps | `d3-maps-choropleth` · `d3-maps-symbols` · `locator-map` |
+| Tables | `tables` |
 
-Resources: `datawrapper://chart-types`, `datawrapper://chart-types/{type}/schema`, `datawrapper://charts/{id}`, `datawrapper://charts/{id}/data`. Prompts: `chart_from_data`, `map_from_data`, `review_chart`.
+Aliases in plain language work too: `bar`, `stacked bars`, `choropleth`, `Kreisdiagramm`, `table` …
+</details>
 
-## Skills (Skills over MCP, SEP-2640)
+## 💬 Example prompts
 
-Served under `skill://datawrapper/…` with SHA-256 digests (verified with the MCP Inspector):
-`choosing-a-chart`, `building-charts` (+ references for all 25 types), `annotations-and-highlights`, `choropleth-and-symbol-maps`, `locator-maps`, `tables`, `tooltips-and-number-formats`, `accessibility-and-publishing`.
+| Use case | Prompt |
+|---|---|
+| Trend with context | *“Line chart of these monthly prices, start at zero and mark the 2022 energy crisis.”* |
+| Ranking | *“Sorted bar chart of the top 10 cities by rent, highlight Munich, values in €.”* |
+| Regional data | *“Map unemployment by German district from this CSV with 5 color steps.”* |
+| Places | *“Locator map with our three office locations in Berlin, the HQ in red.”* |
+| Lookup table | *“Searchable table of all countries with a heatmap on the growth column.”* |
+| Review | *“Review chart aBc12 for clarity and accessibility — propose fixes, don't change anything yet.”* |
 
-## Interactive chart viewer (MCP App)
+A typical conversation:
 
-In hosts that support MCP Apps (Claude, ChatGPT, VS Code, Goose…) chart tools render an inline viewer: draft preview or live embed, desktop/mobile and light/dark toggles, open in editor, PNG export and publish (with confirmation). Other clients get text + PNG.
+```text
+You:    Turn this CSV into a chart about how renewables grew.
+Claude: (analyze_data → create_chart) Created a draft stacked column chart …  [preview]
+You:    Make renewables green and the rest grey, and add the source "Ember".
+Claude: (update_chart) Updated — 3 changes.  [preview]
+You:    Publish it and give me the embed code.
+Claude: (publish_chart → you confirm) Published v1: https://datawrapper.dwcdn.net/…  <iframe …>
+```
 
-## Remote server (OAuth)
+## 🛠️ Tools
+
+<!-- START AUTOMATED TOOLS -->
+<!-- Generated by scripts/gen-readme-tools.ts — do not edit by hand. -->
+
+**22 tools** · 📖 read-only · ✏️ changes data · ⚠️ needs confirmation
+
+<details>
+<summary><b>🔎 Discover</b> (5)</summary>
+
+| | Tool | What it does |
+|:-:|---|---|
+| 📖 | `whoami` | Check the connection and show the account, workspaces, teams and API token scopes. |
+| 📖 | `analyze_data` | Profile a dataset (column types, number format, ranges) and recommend 1–4 suitable chart types with the column mapping and a reason. |
+| 📖 | `describe_chart_type` | Without `type`, list all 25 chart/map/table types with when to use each. |
+| 📖 | `list_themes` | List available themes. |
+| 📖 | `get_guide` | Read expert guidance (the same content as this server's skills) on a topic. |
+
+</details>
+
+<details>
+<summary><b>📊 Create & edit</b> (6)</summary>
+
+| | Tool | What it does |
+|:-:|---|---|
+| ✏️ | `create_chart` | Create a chart, map or table in one call (create + upload data + style). |
+| ✏️ | `update_chart` | Change an existing chart — texts, data, type, style, annotations or raw options. |
+| 📖 | `preview_chart` | Render the current state of a chart as PNG (desktop or mobile width, light or dark) to check it visually. |
+| 📖 | `get_chart` | Show one chart. |
+| 📖 | `search_charts` | Find charts by text, folder, type or publish state, newest first. |
+| ✏️ | `open_in_editor` | Create a one-time sign-in link (valid 5 minutes, single use) that opens the chart directly in the Datawrapper editor at a given step — for fine-tuning by hand. |
+
+</details>
+
+<details>
+<summary><b>🗺️ Maps</b> (2)</summary>
+
+| | Tool | What it does |
+|:-:|---|---|
+| 📖 | `find_basemap` | Search the 4,700+ basemaps for choropleth/symbol maps by place and level in any language ('Bundesländer', 'US counties', 'Bavaria districts 2024', 'world'). |
+| 📖 | `match_regions` | Check which region values (names or codes) match a basemap, pick the best key automatically, and list unmatched values with spelling suggestions. |
+
+</details>
+
+<details>
+<summary><b>🚀 Publish & export</b> (3)</summary>
+
+| | Tool | What it does |
+|:-:|---|---|
+| ⚠️ | `publish_chart` | Publish (or republish) a chart so it is publicly visible at its URL and embeddable. |
+| ⚠️ | `unpublish_chart` | Take a published chart offline (public URL and embeds stop working). |
+| 📖 | `export_chart` | Export a chart as PNG, SVG or PDF (print quality, CMYK, transparent background, dark mode, custom size). |
+
+</details>
+
+<details>
+<summary><b>🗂️ Organise</b> (6)</summary>
+
+| | Tool | What it does |
+|:-:|---|---|
+| ✏️ | `copy_chart` | Duplicate a chart (data, settings, annotations) as a new draft, to make variants or update a chart for a new period without touching the original. |
+| ✏️ | `move_charts` | Move one or more charts into a folder, team or workspace (bulk, up to 1,000). |
+| ✏️ | `create_folder` | Create a folder (optionally inside another folder or a team) to organise charts. |
+| 📖 | `list_folders` | Show the folder tree (personal, team and workspace folders) with folder ids and chart counts. |
+| ⚠️ | `delete_chart` | Move a chart to the trash (restorable for 30 days with restore_charts). |
+| ✏️ | `restore_charts` | Restore charts from the trash (deleted within the last 30 days). |
+
+</details>
+<!-- END AUTOMATED TOOLS -->
+
+Resources: `datawrapper://chart-types`, `datawrapper://chart-types/{type}/schema`, `datawrapper://charts/{id}`, `datawrapper://charts/{id}/data` · Prompts: `chart_from_data`, `map_from_data`, `review_chart`
+
+## 🧠 Skills
+
+The server ships expert guidance as [skills over MCP](https://modelcontextprotocol.io/community/working-groups/skills-over-mcp) (`skill://datawrapper/…`, SHA-256-verified). Clients without skills support read the same content through the `get_guide` tool.
+
+| Skill | Use it for | Try |
+|---|---|---|
+| [`choosing-a-chart`](skills/choosing-a-chart/SKILL.md) | Picking the right chart, map or table for a message | *“How should I show these survey results?”* |
+| [`building-charts`](skills/building-charts/SKILL.md) | Data shapes, the `style` field, update rules — plus a reference for all 25 types | *“Build a bar chart from this table.”* |
+| [`annotations-and-highlights`](skills/annotations-and-highlights/SKILL.md) | Labels, shaded ranges, reference lines, highlighting | *“Mark the 2008 crisis on this chart.”* |
+| [`choropleth-and-symbol-maps`](skills/choropleth-and-symbol-maps/SKILL.md) | Basemaps, region matching, color scales | *“Map this by US county.”* |
+| [`locator-maps`](skills/locator-maps/SKILL.md) | Points, routes, areas on a detailed map | *“Show where the bridge closed.”* |
+| [`tables`](skills/tables/SKILL.md) | Heatmaps, mini bars, sparklines, search | *“Make this a searchable table.”* |
+| [`tooltips-and-number-formats`](skills/tooltips-and-number-formats/SKILL.md) | Number/date formats and tooltip templates | *“Show values as millions with one decimal.”* |
+| [`accessibility-and-publishing`](skills/accessibility-and-publishing/SKILL.md) | Alt text, colors, dark mode, publishing, export | *“Is this ready to publish?”* |
+
+## 🪟 Chart viewer
+
+In clients that support [MCP Apps](https://github.com/modelcontextprotocol/ext-apps) (Claude, ChatGPT, VS Code, Goose …), chart tools open an interactive viewer right in the conversation:
+
+1. **Preview** — the rendered chart, with desktop/mobile and light/dark toggles.
+2. **Edit ↗** — opens the chart in the Datawrapper editor for fine-tuning by hand.
+3. **PNG ↓** — exports the current view.
+4. **Publish** — asks for confirmation, then shows the embed code and a **Live ↗** link.
+
+Other clients get the same information as text plus a PNG preview.
+
+## 🌐 Self-host a remote server
+
+Run the server over Streamable HTTP so a whole team (or claude.ai) can use it via a URL. Users connect once through OAuth: the consent page asks for their own Datawrapper token, which is kept only inside encrypted, stateless access tokens — it never reaches the model and no database is needed.
 
 ```bash
 docker build -t datawrapper-mcp .
-docker run -p 3000:3000 -e PUBLIC_URL=https://dw-mcp.example.com -e OAUTH_SECRET="$(openssl rand -base64 32)" datawrapper-mcp
+docker run -p 3000:3000 \
+  -e PUBLIC_URL=https://dw-mcp.example.com \
+  -e OAUTH_SECRET="$(openssl rand -base64 32)" \
+  datawrapper-mcp
 ```
 
-Add `https://dw-mcp.example.com/mcp` as a custom connector. Users connect once: the consent page asks for their Datawrapper API token, which is stored only inside encrypted, stateless access/refresh tokens (no database). Revoking the token in Datawrapper disconnects them.
+Then add `https://dw-mcp.example.com/mcp` as a custom connector (claude.ai: Settings → Connectors).
 
-| Variable | Default | Purpose |
-|---|---|---|
-| `PUBLIC_URL` | `http://HOST:PORT` | Public base URL (issuer, resource) |
-| `OAUTH_SECRET` | ephemeral on localhost | 32+ byte secret for token encryption — keep stable across restarts and instances |
-| `PORT`, `HOST` | `3000`, `127.0.0.1` | Bind address (`0.0.0.0` in Docker) |
-| `ALLOW_RAW_TOKENS` | `true` | Also accept a Datawrapper token directly as `Authorization: Bearer` |
-| `ALLOWED_HOSTS` | — | Extra Host header names (reverse proxies) |
-| `RATE_LIMIT_PER_MINUTE` | `240` | Per-token request limit |
-| `MCP_AUTH=none` | — | Local single-user mode without auth (loopback only; uses `DATAWRAPPER_API_KEY`) |
+<table>
+<tr><th>OAuth (recommended)</th><th>Local single user</th></tr>
+<tr>
+<td>
+
+```json
+{ "type": "http", "url": "https://dw-mcp.example.com/mcp" }
+```
+
+</td>
+<td>
+
+```bash
+MCP_AUTH=none HOST=127.0.0.1 \
+DATAWRAPPER_API_KEY=your-token \
+npx -y datawrapper-mcp --http
+```
+
+</td>
+</tr>
+</table>
 
 Endpoints: `/mcp`, `/.well-known/oauth-protected-resource/mcp`, `/.well-known/oauth-authorization-server`, `/authorize`, `/token`, `/register`, `/server-card`, `/healthz`.
 
-## Configuration (all modes)
+## ⚙️ Configuration
 
-| Variable | Purpose |
-|---|---|
-| `DATAWRAPPER_API_KEY` | Token for stdio / single-user mode |
-| `DW_MCP_INSTRUCTIONS` | House style appended to the server instructions (“Always use theme X, byline Y”) |
-| `DW_PREVIEW` | `auto` (default: preview after create/update), `always`, `never` |
-| `DW_EXPORT_DIR` | stdio only: where `export_chart(save_to)` writes files |
-| `DW_REQUIRE_ELICITATION` | `true` = publish/unpublish/delete only via the client's confirmation dialog (no `user_confirmed` fallback) — recommended for shared deployments |
+| Variable | Default | Description |
+|---|---|---|
+| `DATAWRAPPER_API_KEY` | — | Datawrapper API token (stdio and `MCP_AUTH=none`) |
+| `DW_MCP_INSTRUCTIONS` | — | House style added to the server instructions, e.g. *“Always use theme X, byline Data Team”* |
+| `DW_PREVIEW` | `auto` | PNG preview after create/update: `auto`, `always`, `never` |
+| `DW_REQUIRE_ELICITATION` | `false` | `true` = publish/unpublish/delete only through the client's confirmation dialog |
+| `DW_EXPORT_DIR` | `./exports` | Where `export_chart(save_to)` writes files (stdio only) |
+| `PUBLIC_URL` | `http://HOST:PORT` | Public base URL of the HTTP server (OAuth issuer and resource) |
+| `OAUTH_SECRET` | ephemeral on localhost | ≥ 32-byte secret for token encryption; keep it stable across restarts and instances |
+| `HOST` / `PORT` | `127.0.0.1` / `3000` | Bind address (`0.0.0.0` in Docker) |
+| `TRUST_PROXY_HOPS` | `0` | Number of reverse proxies in front of the server (for client-IP rate limits) |
+| `RATE_LIMIT_PER_MINUTE` | `240` | Requests per minute per token on `/mcp` |
+| `ALLOW_RAW_TOKENS` | `false` | Accept a Datawrapper token directly as `Bearer` — private deployments only |
+| `ALLOWED_HOSTS` | — | Extra `Host` header names (reverse proxies) |
 
-**Quota:** since October 2026 the Datawrapper API is free for 500 creates, 1,000 publishes and 3,000 exports (previews count) per workspace and month. The server validates before calling the API, caches previews and tells the agent what each call costs.
+## 🏗️ Architecture
 
-## Security notes
+```mermaid
+flowchart LR
+  client["MCP client<br/>Claude · VS Code · Cursor …"] -- "stdio or Streamable HTTP + OAuth" --> server["datawrapper-mcp"]
+  server -- "REST API v3" --> dw[("Datawrapper")]
+  server -- "ui:// resource" --> viewer["Chart viewer<br/>(MCP App)"]
+  server -- "skill://" --> skills["8 skills"]
+```
 
-- The Datawrapper token never appears in tool schemas, results or logs; remotely it lives only inside AES-256-GCM-encrypted JWEs.
-- Consequential actions (publish, unpublish, delete) use MCP elicitation when the client supports it; otherwise the model must pass `user_confirmed` after asking — set `DW_REQUIRE_ELICITATION=true` to forbid that fallback.
-- OAuth: PKCE S256 only, single-use codes (per instance), audience-bound access tokens (1 h), refresh tokens (90 days) re-validated against Datawrapper on every refresh, per-IP limits on `/authorize` `/token` `/register`, Host/Origin validation (DNS rebinding), strict CSP on the consent page.
-- Known limits of the stateless design: refresh-token reuse is not detected and single-use codes are tracked per instance; revoke access by deleting the Datawrapper token.
+The option catalog in `src/catalog/` comes from Datawrapper's own `defaultMetadata` per chart type plus key usage in public charts ([`scripts/harvest-catalog.ts`](scripts/harvest-catalog.ts)); styling, validation, `describe_chart_type` and the skill references are all generated from it.
 
-## Development
+## 🔒 Security
+
+> [!IMPORTANT]
+> Your Datawrapper token never appears in tool schemas, results or logs. On a remote server it exists only inside AES-256-GCM-encrypted tokens.
+
+- **Confirmation for consequential actions** — publish, unpublish and delete use the client's confirmation dialog (MCP elicitation), otherwise an explicit `user_confirmed` flag; deleting goes to the trash first.
+- **OAuth 2.1** — PKCE (S256), single-use codes, audience-bound 1 h access tokens, refresh tokens re-checked against Datawrapper, Client ID Metadata Documents and dynamic registration.
+- **Hardening** — Host/Origin validation (DNS rebinding), per-token and per-IP rate limits (claude.ai's shared egress gets its own tier), strict CSP on the consent page, no token passthrough by default.
+- **Limits of the stateless design** — refresh-token reuse is not detected, and single-use codes are tracked per instance. Revoke access any time by deleting the token in Datawrapper.
+
+## ❓ FAQ
+
+**How is this different from [palewire/datawrapper-mcp](https://github.com/palewire/datawrapper-mcp)?**
+It covers all 25 chart types (not 8), maps and tables, maps semantic styling to each type, adds annotations, basemap search, region matching, dry runs, a chart viewer, skills and a remote OAuth server — and it is written in TypeScript on the MCP 2026-07-28 SDK.
+
+**Does it cost anything?**
+The server is free (MIT). Datawrapper's API is free for 500 chart creations, 1,000 publishes and 3,000 exports per workspace and month; previews count as exports. The server validates before calling the API and caches previews, so failed calls cost nothing.
+
+**My map shows grey regions.**
+Those regions didn't match the basemap. Run `match_regions` — it shows unmatched values with suggestions — or use codes (ISO, AGS, FIPS) instead of names.
+
+**Can I use my team's theme and folders?**
+Yes: pass `theme` and `folder_id` (see `list_themes`, `list_folders`), and put house rules into `DW_MCP_INSTRUCTIONS`.
+
+**The assistant can't publish.**
+Publishing needs a confirmation. In clients without a confirmation dialog, tell the assistant explicitly that it may publish.
+
+## 🧑‍💻 Development
 
 ```bash
 npm install
-npm run dev            # stdio from source
-npm run dev:http       # HTTP from source
-npm test               # unit + in-process integration tests
-npm run e2e            # live tests against Datawrapper (needs .env; ~6 creates, cleans up)
-npm run build          # app (Vite single file) + server (tsup)
-npx tsx scripts/harvest-catalog.ts 3000   # refresh option catalog from public charts
-npx tsx scripts/gen-skill-references.ts   # regenerate skill references
-npx vite --config app/harness/vite.config.ts   # MCP App dev harness
+npm run dev                 # stdio server from source
+npm test                    # unit + in-process integration tests
+npm run e2e                 # live tests against Datawrapper (reads .env, cleans up after itself)
+npm run build               # MCP App (single HTML file) + server
+npx tsx scripts/gen-readme-tools.ts       # refresh the tools section above
+npx tsx scripts/gen-readme-gallery.ts     # re-render the gallery (uses API quota)
+npx vite --config app/harness/vite.config.ts   # chart-viewer dev harness
 ```
 
-Architecture: `src/dw` API client · `src/catalog` chart types, options, style mapping, annotations · `src/data` parsing & recommendations · `src/maps` basemaps, region matching, markers · `src/charts` create/update orchestration · `src/tools` MCP tools · `src/http` Streamable HTTP + OAuth · `app/` MCP App · `skills/` SEP-2640 skills.
+Contributions are welcome — please run `npm run lint && npm test` before opening a pull request. See [CHANGELOG.md](CHANGELOG.md) for releases.
 
-## License
+## 📄 License
 
-MIT
+[MIT](LICENSE) © Jonathan Hornung

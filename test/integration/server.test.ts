@@ -29,9 +29,16 @@ describe("server surface", () => {
         "get_guide",
       ]),
     );
+    expect(names).not.toContain("list_marker_icons");
+    expect(tools).toHaveLength(22);
     for (const t of tools) {
       expect(t.annotations, t.name).toBeDefined();
       expect(t.description?.startsWith("Datawrapper"), t.name).toBe(true);
+      // Claude directory review: titles in annotations, no behavioural instructions in descriptions.
+      expect(t.annotations?.title, t.name).toBeTruthy();
+      expect(t.description, t.name).not.toMatch(/\b(never|always|you must|do not)\b/i);
+      expect(t.description, t.name).not.toMatch(/\b(ONLY|MUST|NEVER)\b/);
+      expect(t.name.length).toBeLessThanOrEqual(64);
     }
   });
 

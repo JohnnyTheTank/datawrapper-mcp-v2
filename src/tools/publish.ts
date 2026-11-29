@@ -4,6 +4,7 @@ import { resolve } from "node:path";
 import type { CallToolResult } from "@modelcontextprotocol/server";
 import * as z from "zod/v4";
 import { APP_TOOL_META } from "../app/meta.js";
+import { renderPreview } from "../charts/preview.js";
 import { chartUrls } from "../charts/service.js";
 import type { Chart, ExportParams } from "../dw/types.js";
 import { chartHeader, chartStructured } from "./format.js";
@@ -14,7 +15,7 @@ const userConfirmed = z
   .boolean()
   .optional()
   .describe(
-    "Set true ONLY after the user explicitly approved this exact action in the conversation. Ignored when the client shows its own confirmation dialog.",
+    "Confirmation flag for clients without a confirmation dialog: true means the user approved this exact action in the conversation. Ignored when the client shows its own dialog.",
   );
 
 /** Pre-publish checklist: things readers notice. */
@@ -36,7 +37,7 @@ export function registerPublishTools({ server, client, config }: ToolEnv) {
     {
       title: "Publish chart",
       description:
-        "Datawrapper: publish (or republish) a chart so it is publicly visible at its URL and embeddable. Returns the public URL, version and embed codes (responsive iframe). Only call when the user asked to publish; the user must confirm. Republishing updates all embeds.",
+        "Datawrapper: publish (or republish) a chart so it is publicly visible at its URL and embeddable. Returns the public URL, version, embed codes (responsive iframe) and a preview image. Requires confirmation: a client dialog, or `user_confirmed: true` after the user agreed. Republishing updates all embeds. In clients that support MCP Apps the result opens in an interactive chart viewer.",
       inputSchema: z.object({ chart_id: chartId, user_confirmed: userConfirmed }),
       annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: true },
       _meta: APP_TOOL_META,
@@ -74,24 +75,29 @@ export function registerPublishTools({ server, client, config }: ToolEnv) {
       const codes = await c.embedCodes(chart_id, signal).catch(() => []);
       const responsive =
         codes.find((e) => /responsive/i.test(e.id)) ?? codes.find((e) => e.preferred) ?? codes[0];
-      return text(
-        [
-          `${republish ? "Republished" : "Published"} \`${chart_id}\` as version ${res.version ?? fresh.publicVersion}.`,
-          chartHeader(fresh),
-          responsive
-            ? `**Embed code** (${responsive.title ?? responsive.id}):\n\`\`\`html\n${responsive.code}\n\`\`\``
-            : "",
-          issues.length ? `Checklist items still open:\n${bullet(issues)}` : "",
-          `${quotaNote("publish")} The CDN may take a few seconds to serve the new version${urls.public_url ? `: ${urls.public_url}` : ""}.`,
-        ]
-          .filter(Boolean)
-          .join("\n\n"),
-        {
-          structuredContent: chartStructured(fresh, {
-            embed_codes: codes.map((e) => ({ id: e.id, title: e.title, code: e.code })),
-          }),
-        },
-      );
+      const body = [
+        `${republish ? "Republished" : "Published"} \`${chart_id}\` as version ${res.version ?? fresh.publicVersion}.`,
+        chartHeader(fresh),
+        responsive
+          ? `**Embed code** (${responsive.title ?? responsive.id}):\n\`\`\`html\n${responsive.code}\n\`\`\``
+          : "",
+        issues.length ? `Checklist items still open:\n${bullet(issues)}` : "",
+        `${quotaNote("publish")} The CDN may take a few seconds to serve the new version${urls.public_url ? `: ${urls.public_url}` : ""}.`,
+      ]
+        .filter(Boolean)
+        .join("\n\n");
+      const content: CallToolResult["content"] = [{ type: "text", text: body }];
+      // The chart viewer shows an image (hosts block third-party iframes); cached when unchanged.
+      if (config.preview !== "never") {
+        const p = await renderPreview(c, fresh, {}, signal);
+        if (!("error" in p)) content.push({ type: "image", data: p.data, mimeType: p.mimeType });
+      }
+      return {
+        content,
+        structuredContent: chartStructured(fresh, {
+          embed_codes: codes.map((e) => ({ id: e.id, title: e.title, code: e.code })),
+        }),
+      };
     }),
   );
 
@@ -101,7 +107,7 @@ export function registerPublishTools({ server, client, config }: ToolEnv) {
     {
       title: "Unpublish chart",
       description:
-        "Datawrapper: take a published chart offline (public URL and embeds stop working). The chart itself is kept as a draft. Requires the user's confirmation.",
+        "Datawrapper: take a published chart offline (public URL and embeds stop working). The chart itself is kept as a draft. Requires confirmation: a client dialog, or `user_confirmed: true` after the user agreed.",
       inputSchema: z.object({ chart_id: chartId, user_confirmed: userConfirmed }),
       annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: true },
     },
@@ -239,7 +245,7 @@ export function registerPublishTools({ server, client, config }: ToolEnv) {
     {
       title: "Delete chart",
       description:
-        "Datawrapper: move a chart to the trash (restorable for 30 days with restore_charts). `permanent: true` deletes it irreversibly. Published charts also disappear from websites. Always requires the user's confirmation; show them the title and id first.",
+        "Datawrapper: move a chart to the trash (restorable for 30 days with restore_charts). `permanent: true` deletes it irreversibly. Published charts also disappear from websites. Requires confirmation (client dialog, or `user_confirmed: true`); the confirmation shows the chart title and id.",
       inputSchema: z.object({
         chart_id: chartId,
         permanent: z.boolean().optional().describe("Irreversible deletion instead of trash."),

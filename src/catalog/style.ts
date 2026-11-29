@@ -239,7 +239,13 @@ export function applyStyle(
     }
   }
   // Bars, pies and columns only apply color-category.map with color-by-column enabled.
-  if (v["color-category"] && family !== "lines" && has("color-by-column")) v["color-by-column"] = true;
+  // Not every type lists color-by-column in its defaults (stacked columns don't), but all of them need it.
+  if (
+    v["color-category"] &&
+    (family === "bars" || family === "columns" || family === "pies" || family === "dots")
+  ) {
+    v["color-by-column"] = true;
+  }
 
   if (style.negative_color !== undefined) {
     set("negative_color", ["negativeColor", "negative-color"], (k: string) =>
@@ -255,7 +261,8 @@ export function applyStyle(
       if (on) v["reverse-order"] = !desc;
     } else if (has("sort-range")) {
       v["sort-range"] = objectWith("sort-range", { enabled: on, by: style.sort_by ?? "end" });
-      if (on) v["reverse-order"] = !desc;
+      // Range/arrow plots sort ascending by default (the opposite of sort-bars).
+      if (on) v["reverse-order"] = desc;
     } else if (has("slice_order")) v.slice_order = on ? "descending" : "original";
     else if (has("sort-values")) {
       v["sort-values"] = on;
@@ -409,12 +416,11 @@ export function applyStyle(
   if (style.color_scale) {
     const cs = style.color_scale;
     const scale: Record<string, unknown> = {};
-    if (cs.mode) scale.mode = cs.mode;
-    if (cs.breaks) {
-      scale.interpolation = cs.breaks;
-      scale.stops = cs.breaks;
-    }
-    if (cs.steps) scale.stopCount = cs.steps;
+    // Datawrapper calls stepped scales "discrete"; `stops` picks the break method, `stopCount` the steps.
+    const discrete = cs.mode === "steps" || (!cs.mode && (cs.steps !== undefined || cs.breaks !== undefined));
+    if (cs.mode || discrete) scale.mode = discrete ? "discrete" : "continuous";
+    if (cs.breaks) scale.stops = cs.breaks === "rounded" ? "pretty" : cs.breaks;
+    if (discrete) scale.stopCount = cs.steps ?? 5;
     if (cs.min !== undefined) scale.rangeMin = cs.min;
     if (cs.max !== undefined) scale.rangeMax = cs.max;
     if (cs.center !== undefined) scale.rangeCenter = cs.center;

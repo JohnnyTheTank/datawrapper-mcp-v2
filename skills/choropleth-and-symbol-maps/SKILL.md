@@ -37,7 +37,7 @@ World map (`world-2019`) keys: `DW_STATE_CODE` = ISO 3166 alpha-3, `ISO_2` alpha
 
 - **Sequential** (low → high): one hue, light to dark. Default choice.
 - **Diverging** (below/above a midpoint such as 0 % change or the national average): `color_scale.center` + three colors (`["#2166ac","#f7f7f7","#b2182b"]`).
-- **Steps vs continuous**: steps (`mode: "steps"`, 4–7 `steps`) are easier to read and to state in text ("over 8 %"). `breaks: "quantiles"` gives every color the same number of regions; `"equidistant"` equal value intervals; `"natural"` Jenks breaks.
+- **Steps vs continuous**: steps (`mode: "steps"`, 4–7 `steps`) are easier to read and to state in text ("over 8 %"). `breaks: "rounded"` gives round legend boundaries (best default), `"quantiles"` the same number of regions per color, `"equidistant"` equal value intervals, `"natural"` Jenks breaks.
 - **Categorical** values (party, category): text value column + `series_colors: {"SPD": "#e3000f", "CDU": "#000000"}`.
 - Use `color_scale.palette` (index) to reuse a theme gradient (see `list_themes(theme_id)`).
 

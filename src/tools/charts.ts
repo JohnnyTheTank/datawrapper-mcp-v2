@@ -54,7 +54,7 @@ export function registerChartTools({ server, client, config }: ToolEnv) {
         "Pass `type` (id or alias, see describe_chart_type), `data` (csv/rows/columns/external_url/google_sheet) or `markers` (locator maps), a takeaway `title`, `source_name` and `alt_text`.",
         "Use `style` for common settings (sort, colors, highlight, number format, y range, legend…) — it maps to the right option per chart type. `annotations` adds text, shaded ranges and reference lines. `visualize` is the raw escape hatch.",
         "Maps: choropleth needs `map.basemap` (id or search phrase) — regions are matched and normalized automatically; symbol maps use lat/lon columns.",
-        "The chart is created as an unpublished draft and a PNG preview is returned. Never publish without the user's go-ahead.",
+        "The chart is created as an unpublished draft and a PNG preview is returned; publishing is a separate, confirmed step (publish_chart). In clients that support MCP Apps the result opens in an interactive chart viewer.",
       ].join(" "),
       inputSchema: z.object({
         type: z.string().describe("Chart type id or alias, e.g. 'd3-lines', 'bar', 'choropleth', 'table'."),
@@ -107,7 +107,7 @@ export function registerChartTools({ server, client, config }: ToolEnv) {
         "Datawrapper: change an existing chart — texts, data, type, style, annotations or raw options. Only the fields you pass change.",
         "Annotations are appended by default (annotation_mode 'replace' swaps the whole set; remove single ones via unset of visualize.text-annotations / range-annotations or replace).",
         "`unset` removes options (e.g. ['visualize.custom-range-y']). `dry_run: true` shows the exact diff without saving.",
-        "Published charts change only after publish_chart is called again.",
+        "Published charts change only after publish_chart is called again. In clients that support MCP Apps the result opens in an interactive chart viewer.",
       ].join(" "),
       inputSchema: z.object({
         chart_id: chartId,
@@ -174,7 +174,7 @@ export function registerChartTools({ server, client, config }: ToolEnv) {
     {
       title: "Preview chart",
       description:
-        "Datawrapper: render the current state of a chart as PNG (desktop or mobile width, light or dark) to check it visually. Cached per chart version; each new render uses 1 export from the monthly quota.",
+        "Datawrapper: render the current state of a chart as PNG (desktop or mobile width, light or dark) to check it visually. Cached per chart version; each new render uses 1 export from the monthly quota. In clients that support MCP Apps the result opens in an interactive chart viewer.",
       inputSchema: z.object({
         chart_id: chartId,
         width: z
@@ -208,7 +208,7 @@ export function registerChartTools({ server, client, config }: ToolEnv) {
     {
       title: "Copy chart",
       description:
-        "Datawrapper: duplicate a chart (data, settings, annotations) as a new draft — e.g. to make variants or update a chart for a new period without touching the original. `fork` copies a public forkable chart from someone else.",
+        "Datawrapper: duplicate a chart (data, settings, annotations) as a new draft, to make variants or update a chart for a new period without touching the original. `fork` copies a public forkable chart from someone else.",
       inputSchema: z.object({
         chart_id: chartId,
         mode: z
@@ -312,7 +312,7 @@ export function registerChartTools({ server, client, config }: ToolEnv) {
     {
       title: "Open in Datawrapper editor",
       description:
-        "Datawrapper: create a one-time sign-in link (valid 5 minutes, single use) that opens the chart directly in the Datawrapper editor at a given step — for fine-tuning by hand. Give the link to the user; do not open it yourself.",
+        "Datawrapper: create a one-time sign-in link (valid 5 minutes, single use) that opens the chart directly in the Datawrapper editor at a given step — for fine-tuning by hand. The link is meant for the user: it signs them into their own account.",
       inputSchema: z.object({
         chart_id: chartId,
         step: z

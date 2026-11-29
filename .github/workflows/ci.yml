@@ -28,6 +28,8 @@ jobs:
         run: npx -y @modelcontextprotocol/inspector@2.17.0 --cli node dist/index.js --method skills/list --verify --require-digests
       - name: Skill references are up to date
         run: npx tsx scripts/gen-skill-references.ts && git diff --exit-code skills/
+      - name: README tools section is up to date
+        run: npx tsx scripts/gen-readme-tools.ts && git diff --exit-code README.md
 
   secrets:
     runs-on: ubuntu-latest

@@ -147,6 +147,16 @@ function defaultAxes(type: ChartTypeInfo, data: NormalizedData): Record<string, 
     const label = data.columns.find((c) => c.type === "text");
     if (label) axes.labels = label.name;
   }
+  if (type.id === "d3-scatter-plot") {
+    // labels = first text column, color = second text column, x/y/size = numeric columns in order.
+    const texts = data.columns.filter((c) => c.type === "text");
+    const nums = data.columns.filter((c) => c.type === "number");
+    if (texts[0]) axes.labels = texts[0].name;
+    if (texts[1]) axes.color = texts[1].name;
+    if (nums[0]) axes.x = nums[0].name;
+    if (nums[1]) axes.y = nums[1].name;
+    if (nums[2]) axes.size = nums[2].name;
+  }
   return axes;
 }
 
@@ -296,7 +306,8 @@ export async function buildChart(
         3,
         Math.max(0, ...data!.rows.map((r) => (r[i] ?? "").split(/[.,]/)[1]?.replace(/\D/g, "").length ?? 0)),
       );
-      if (decimals > 0) (columns[c.name] ??= {}).format = `0,0.[${"0".repeat(decimals)}]`;
+      // Fixed decimals keep values aligned ("4.0", not "4" next to "4.3").
+      if (decimals > 0) (columns[c.name] ??= {}).format = `0,0.${"0".repeat(decimals)}`;
     });
     if (Object.keys(columns).length) meta.visualize!.columns = columns;
   }

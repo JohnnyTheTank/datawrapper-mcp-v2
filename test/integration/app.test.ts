@@ -14,11 +14,14 @@ describe("MCP App (chart viewer)", () => {
     const c = res.contents[0] as {
       mimeType?: string;
       text?: string;
-      _meta?: { ui?: { csp?: { frameDomains?: string[] } } };
+      _meta?: { ui?: { csp?: { frameDomains?: string[]; resourceDomains?: string[] } } };
     };
     expect(c.mimeType).toBe("text/html;profile=mcp-app");
     expect(c.text).toContain("<html");
-    expect(c._meta?.ui?.csp?.frameDomains).toContain("https://datawrapper.dwcdn.net");
+    // Claude blocks third-party frames, so the viewer never embeds iframes.
+    expect(c._meta?.ui?.csp?.frameDomains).toBeUndefined();
+    expect(c._meta?.ui?.csp?.resourceDomains).toContain("https://datawrapper.dwcdn.net");
+    expect(c.text).not.toContain("<iframe");
   });
 
   it("links chart tools to the viewer", async () => {

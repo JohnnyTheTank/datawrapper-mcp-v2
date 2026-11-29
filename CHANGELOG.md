@@ -1,0 +1,42 @@
+# Changelog
+
+## 1.0.0 — 2026-11-29
+
+First stable release.
+
+### Breaking
+
+- **`ALLOW_RAW_TOKENS` is now off by default.** Passing a Datawrapper token straight through as `Bearer` is token passthrough (forbidden by the MCP authorization spec) and not allowed for directory listings. Set `ALLOW_RAW_TOKENS=true` only for private deployments; use OAuth otherwise.
+- **`list_marker_icons` was removed** (22 tools). The icon ids are listed in `describe_chart_type("locator-map")` and in the `markers[].icon` parameter description.
+
+### Chart viewer (MCP App)
+
+- Shows the chart image in every state; published charts open via a **Live ↗** link (hosts such as Claude block third-party iframes, so the live embed rendered blank).
+- Stays within ~450 px inline, warnings and embed code are collapsible, fullscreen when the host offers it.
+- Transparent background, host theme tokens, WCAG-AA accent color, 44 px touch targets, safe-area insets.
+- Shows “Preparing …” while the assistant is still writing the tool call; older viewers of the same chart become inactive.
+
+### Tools
+
+- `publish_chart` returns a preview image (cached when the chart is unchanged).
+- Tool descriptions are factual (no behavioural instructions) and every tool has `annotations.title`.
+- Raw `visualize`/`metadata` parameters link to Datawrapper's property documentation.
+- Fixes: stacked/grouped column colors apply (`color-by-column`), range and arrow plots sort in the requested direction, stepped color scales use Datawrapper's `discrete` mode (`breaks: "rounded"` for round legend steps), tables keep fixed decimals, scatter plots get label/color columns automatically.
+
+### Remote server
+
+- `TRUST_PROXY_HOPS` controls how the client IP is derived; spoofed `X-Forwarded-For` headers no longer bypass rate limits.
+- Requests from Anthropic's egress ranges (claude.ai) share a larger rate-limit tier instead of throttling each other.
+
+### Docs
+
+- New README with install buttons, gallery of real charts, tool and skill overview, FAQ.
+- `scripts/gen-readme-tools.ts` keeps the README tool list in sync (checked in CI); `scripts/gen-readme-gallery.ts` re-renders the gallery.
+
+## 0.1.1 — 2026-11-29
+
+- Registry namespace `io.github.JohnnyTheTank/datawrapper-mcp-v2` (case-sensitive).
+
+## 0.1.0 — 2026-11-29
+
+- Initial release.

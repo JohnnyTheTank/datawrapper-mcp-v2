@@ -85,13 +85,13 @@ export const chartContentFields = {
     .record(z.string(), z.unknown())
     .optional()
     .describe(
-      "Raw metadata.visualize options (escape hatch). Validated against the chart type; see describe_chart_type. Applied after `style`.",
+      "Raw metadata.visualize options (escape hatch). Validated against the chart type; see describe_chart_type and https://www.datawrapper.de/developer/visualization-properties. Applied after `style`.",
     ),
   metadata: z
     .record(z.string(), z.unknown())
     .optional()
     .describe(
-      "Raw metadata sections to merge (describe, publish, data, annotate, axes, custom). Expert use.",
+      "Raw metadata sections to merge (describe, publish, data, annotate, axes, custom). Expert use; see https://www.datawrapper.de/developer/visualization-properties.",
     ),
   theme: z.string().optional().describe("Theme id (see list_themes). Default: the account's default theme."),
   language: z.string().optional().describe("Locale for number/date formatting, e.g. 'en-US', 'de-DE'."),

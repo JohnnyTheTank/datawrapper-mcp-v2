@@ -1,6 +1,6 @@
 {
   "name": "datawrapper-mcp",
-  "version": "0.1.1",
+  "version": "1.0.0",
   "description": "The most capable MCP server for Datawrapper: all chart types, maps, tables, skills over MCP, interactive MCP App previews, OAuth.",
   "type": "module",
   "license": "MIT",
@@ -31,7 +31,8 @@
     "dist",
     "skills",
     "README.md",
-    "LICENSE"
+    "LICENSE",
+    "CHANGELOG.md"
   ],
   "scripts": {
     "build": "tsup && npm run build:app",

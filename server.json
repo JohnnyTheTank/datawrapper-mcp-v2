@@ -8,12 +8,12 @@
     "source": "github"
   },
   "websiteUrl": "https://github.com/JohnnyTheTank/datawrapper-mcp-v2",
-  "version": "0.1.1",
+  "version": "1.0.0",
   "packages": [
     {
       "registryType": "npm",
       "identifier": "datawrapper-mcp",
-      "version": "0.1.1",
+      "version": "1.0.0",
       "transport": {
         "type": "stdio"
       },
@@ -32,6 +32,11 @@
         {
           "name": "DW_PREVIEW",
           "description": "Automatic PNG previews: auto (default), always or never",
+          "isRequired": false
+        },
+        {
+          "name": "DW_REQUIRE_ELICITATION",
+          "description": "true = publish/unpublish/delete only via the client's confirmation dialog",
           "isRequired": false
         }
       ]

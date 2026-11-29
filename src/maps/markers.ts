@@ -21,9 +21,7 @@ export const markerSchema = z.discriminatedUnion("type", [
     icon: z
       .string()
       .optional()
-      .describe(
-        `Icon id (default 'circle'). Common: circle, circle-sm, city, flag, locator, alert, droplet, square-sm, construction, cafe, restaurant, fire, none.`,
-      ),
+      .describe(`Icon id (default 'circle'). Available: ${ICON_IDS.join(", ")}.`),
     color: z.string().optional().describe("Marker color (hex). Default '#333333'."),
     size: z.number().min(0.3).max(4).optional().describe("Icon scale (default 1)."),
     label: z

@@ -11,12 +11,16 @@
     <main id="root" class="dw" aria-live="polite">
       <header class="dw-head">
         <div class="dw-titles">
-          <div class="dw-kicker"><span id="type">Datawrapper</span> · <code id="chart-id">—</code> <span id="status" class="badge">…</span></div>
+          <div class="dw-kicker">
+            <span id="type">Datawrapper</span> · <code id="chart-id">—</code>
+            <span id="status" class="badge">…</span>
+          </div>
           <h1 id="title">Waiting for a chart…</h1>
         </div>
+        <button type="button" id="fullscreen" class="icon" title="Fullscreen" aria-label="Toggle fullscreen" hidden>⤢</button>
       </header>
 
-      <nav class="dw-toolbar" aria-label="Preview options">
+      <nav class="dw-toolbar" aria-label="Chart actions">
         <div class="seg" role="group" aria-label="Width">
           <button type="button" data-width="600" aria-pressed="true">Desktop</button>
           <button type="button" data-width="360" aria-pressed="false">Mobile</button>
@@ -27,27 +31,27 @@
         </div>
         <span class="spacer"></span>
         <button type="button" id="refresh" title="Render a fresh preview">Refresh</button>
+        <button type="button" id="live" title="Open the published chart" hidden>Live ↗</button>
         <button type="button" id="editor" title="Open in the Datawrapper editor">Edit ↗</button>
-        <button type="button" id="export" title="Export PNG">PNG ↓</button>
+        <button type="button" id="export" title="Export as PNG">PNG ↓</button>
         <button type="button" id="publish" class="primary">Publish</button>
       </nav>
 
       <section class="dw-stage" id="stage">
-        <div class="placeholder" id="placeholder">The chart preview appears here.</div>
+        <p class="placeholder" id="placeholder">The chart preview appears here.</p>
         <img id="preview" alt="" hidden />
-        <iframe id="live" title="Published chart" hidden scrolling="no" sandbox="allow-scripts allow-same-origin allow-popups"></iframe>
       </section>
 
-      <section id="warnings" class="dw-warnings" hidden>
-        <h2>Warnings</h2>
+      <details id="warnings" class="dw-warnings" hidden>
+        <summary id="warnings-summary">Warnings</summary>
         <ul id="warning-list"></ul>
-      </section>
+      </details>
 
-      <section id="embed" class="dw-embed" hidden>
-        <h2>Embed code</h2>
-        <textarea id="embed-code" readonly rows="4"></textarea>
+      <details id="embed" class="dw-embed" hidden>
+        <summary>Embed code</summary>
+        <textarea id="embed-code" readonly rows="3" aria-label="Embed code"></textarea>
         <button type="button" id="copy-embed">Copy</button>
-      </section>
+      </details>
 
       <dialog id="confirm">
         <p id="confirm-text">Publish this chart?</p>

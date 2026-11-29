@@ -2,7 +2,6 @@
 import * as z from "zod/v4";
 import { dataInputSchema, normalizeData } from "../data/normalize.js";
 import { basemapKeyValues, listBasemaps, matchRegions, searchBasemaps } from "../maps/basemaps.js";
-import { ICON_IDS } from "../maps/markers.js";
 import { bullet, safe, type ToolEnv, text } from "./util.js";
 
 export function registerMapTools({ server, client }: ToolEnv) {
@@ -110,16 +109,5 @@ export function registerMapTools({ server, client }: ToolEnv) {
         { structuredContent: { ...m } },
       );
     }),
-  );
-
-  server.registerTool(
-    "list_marker_icons",
-    {
-      title: "List marker icons",
-      description: "Datawrapper: list icon ids available for locator-map point markers (markers[].icon).",
-      inputSchema: z.object({}),
-      annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
-    },
-    safe(async () => text(`Icons: ${ICON_IDS.join(", ")}`)),
   );
 }

@@ -1,8 +1,13 @@
 /**
  * Datawrapper chart viewer — an MCP App rendered inline by the host.
- * Drafts show the PNG preview from the tool result; published charts are embedded live.
- * Buttons call the server's tools through the host (so host policies and approvals apply).
+ *
+ * - Always shows the PNG from the tool result (hosts such as Claude block third-party iframes,
+ *   so published charts are opened via a host-mediated "Live ↗" link instead of being embedded).
+ * - Buttons call the server's tools through the host, so host policies and approvals apply.
+ * - Follows Claude directory layout rules: transparent background, host theme tokens, ≤ 500 px
+ *   inline height, 44 px touch targets, safe-area insets, fullscreen when the host offers it.
  */
+import type { McpUiHostContext } from "@modelcontextprotocol/ext-apps";
 import { App, applyDocumentTheme, applyHostStyleVariables } from "@modelcontextprotocol/ext-apps";
 
 interface ChartInfo {
@@ -13,7 +18,6 @@ interface ChartInfo {
   public_version: number;
   editor_url: string;
   public_url: string | null;
-  embed_url: string | null;
 }
 
 type Content = { type: string; text?: string; data?: string; mimeType?: string };
@@ -29,19 +33,44 @@ const els = {
   stage: $("stage"),
   placeholder: $("placeholder"),
   preview: $<HTMLImageElement>("preview"),
-  live: $<HTMLIFrameElement>("live"),
-  warnings: $("warnings"),
+  warnings: $<HTMLDetailsElement>("warnings"),
+  warningsSummary: $("warnings-summary"),
   warningList: $("warning-list"),
-  embed: $("embed"),
+  embed: $<HTMLDetailsElement>("embed"),
   embedCode: $<HTMLTextAreaElement>("embed-code"),
   msg: $("msg"),
   confirm: $<HTMLDialogElement>("confirm"),
   confirmText: $("confirm-text"),
+  publish: $<HTMLButtonElement>("publish"),
+  live: $<HTMLButtonElement>("live"),
+  fullscreen: $<HTMLButtonElement>("fullscreen"),
 };
 
-const state = { chart: undefined as ChartInfo | undefined, width: 600, dark: false, busy: false };
+const state = {
+  chart: undefined as ChartInfo | undefined,
+  width: 600,
+  dark: false,
+  busy: false,
+  superseded: false,
+  displayMode: "inline" as string,
+};
 
-const app = new App({ name: "datawrapper-chart-viewer", version: "1.0.0" });
+const app = new App({ name: "datawrapper-chart-viewer", version: "1.0.0" }, {}, { autoResize: true });
+
+// ------------------------------------------------------------------ supersession
+// Earlier viewers stay mounted in the transcript; a newer viewer of the same chart makes older
+// ones inert so a stale click cannot publish an outdated state.
+const instanceSeq = Date.now() + Math.random();
+const channel =
+  typeof BroadcastChannel !== "undefined" ? new BroadcastChannel("datawrapper-chart-viewer") : undefined;
+channel?.addEventListener("message", (e) => {
+  const { id, seq } = (e.data ?? {}) as { id?: string; seq?: number };
+  if (state.chart && id === state.chart.id && seq !== undefined && seq > instanceSeq && !state.superseded) {
+    state.superseded = true;
+    els.root.classList.add("superseded");
+    setMsg("A newer view of this chart is shown further down.");
+  }
+});
 
 function setMsg(text: string, error = false) {
   els.msg.textContent = text;
@@ -53,44 +82,55 @@ function setBusy(busy: boolean) {
   els.root.classList.toggle("busy", busy);
 }
 
+function showPlaceholder(text: string, loading = false) {
+  els.placeholder.textContent = text;
+  els.placeholder.classList.toggle("loading", loading);
+  els.placeholder.hidden = false;
+  els.preview.hidden = true;
+}
+
 function render(result: ToolResult) {
   const sc = result.structuredContent ?? {};
   const chart = sc.chart as ChartInfo | undefined;
   if (result.isError && !chart) {
-    setMsg(
-      result.content?.find((c) => c.type === "text")?.text?.split("\n")[0] ?? "The tool reported an error.",
-      true,
-    );
+    const first = result.content?.find((c) => c.type === "text")?.text?.split("\n")[0];
+    showPlaceholder("No chart to show.");
+    setMsg(first ?? "The tool reported an error.", true);
     return;
   }
   if (!chart) return;
   state.chart = chart;
+  channel?.postMessage({ id: chart.id, seq: instanceSeq });
+
+  const published = chart.status === "published";
   els.type.textContent = chart.type_title;
   els.id.textContent = chart.id;
-  els.status.textContent = chart.status === "published" ? `published v${chart.public_version}` : "draft";
-  els.status.classList.toggle("published", chart.status === "published");
+  els.status.textContent = published ? `published v${chart.public_version}` : "draft";
+  els.status.classList.toggle("published", published);
   els.title.textContent = chart.title || "(untitled)";
-  ($("publish") as HTMLButtonElement).textContent = chart.status === "published" ? "Republish" : "Publish";
+  els.title.title = chart.title;
+  els.publish.textContent = published ? "Republish" : "Publish";
+  els.live.hidden = !(published && chart.public_url);
 
   const image = result.content?.find((c) => c.type === "image" && c.data);
-  if (chart.status === "published" && chart.embed_url && !image) {
-    showLive(chart.embed_url);
-  } else if (image) {
-    els.live.hidden = true;
+  if (image) {
     els.preview.src = `data:${image.mimeType ?? "image/png"};base64,${image.data}`;
-    els.preview.alt = `Preview of ${chart.title}`;
+    els.preview.alt = `Preview of the chart “${chart.title}”`;
     els.preview.hidden = false;
     els.placeholder.hidden = true;
-  } else if (chart.embed_url) {
-    showLive(chart.embed_url);
   } else if (els.preview.hidden) {
-    els.placeholder.textContent = "No preview in this result — press Refresh to render one.";
+    showPlaceholder(
+      published
+        ? "Published. Press Refresh for a preview or Live ↗ to open it."
+        : "Press Refresh to render a preview.",
+    );
   }
 
   const warnings = (sc.warnings as string[] | undefined) ?? [];
   els.warningList.replaceChildren(
     ...warnings.map((w) => Object.assign(document.createElement("li"), { textContent: w })),
   );
+  els.warningsSummary.textContent = `${warnings.length} warning${warnings.length === 1 ? "" : "s"}`;
   els.warnings.hidden = warnings.length === 0;
 
   const codes = (sc.embed_codes as { id: string; code: string }[] | undefined) ?? [];
@@ -99,30 +139,15 @@ function render(result: ToolResult) {
     els.embedCode.value = responsive.code;
     els.embed.hidden = false;
   }
-  setMsg("");
+  if (!state.superseded) setMsg("");
 }
-
-function showLive(url: string) {
-  const u = new URL(url);
-  if (state.dark) u.searchParams.set("dark", "true");
-  els.live.src = u.href;
-  els.live.hidden = false;
-  els.preview.hidden = true;
-  els.placeholder.hidden = true;
-}
-
-// Responsive iframe height (Datawrapper posts its height to the parent).
-window.addEventListener("message", (e) => {
-  const h = (e.data as { "datawrapper-height"?: Record<string, number> })?.["datawrapper-height"];
-  if (h && state.chart && h[state.chart.id]) els.live.style.height = `${h[state.chart.id]}px`;
-});
 
 async function call(
   name: string,
   args: Record<string, unknown>,
   okMsg?: string,
 ): Promise<ToolResult | undefined> {
-  if (!state.chart || state.busy) return;
+  if (!state.chart || state.busy || state.superseded) return;
   setBusy(true);
   setMsg("Working…");
   try {
@@ -142,34 +167,33 @@ async function call(
 
 async function refresh() {
   if (!state.chart) return;
-  if (state.chart.status === "published" && state.chart.embed_url && state.width === 600 && !state.dark) {
-    showLive(state.chart.embed_url);
-    return;
-  }
   const res = await call("preview_chart", { chart_id: state.chart.id, width: state.width, dark: state.dark });
   if (res && !res.isError) render(res);
 }
 
-document.querySelectorAll<HTMLButtonElement>("[data-width]").forEach((b) => {
+function pressed(selector: string, active: Element) {
+  for (const x of document.querySelectorAll(selector)) x.setAttribute("aria-pressed", String(x === active));
+}
+
+for (const b of document.querySelectorAll<HTMLButtonElement>("[data-width]")) {
   b.addEventListener("click", () => {
     state.width = Number(b.dataset.width);
-    document.querySelectorAll("[data-width]").forEach((x) => {
-      x.setAttribute("aria-pressed", String(x === b));
-    });
+    pressed("[data-width]", b);
     els.stage.classList.toggle("mobile", state.width < 500);
     void refresh();
   });
-});
-document.querySelectorAll<HTMLButtonElement>("[data-dark]").forEach((b) => {
+}
+for (const b of document.querySelectorAll<HTMLButtonElement>("[data-dark]")) {
   b.addEventListener("click", () => {
     state.dark = b.dataset.dark === "true";
-    document.querySelectorAll("[data-dark]").forEach((x) => {
-      x.setAttribute("aria-pressed", String(x === b));
-    });
+    pressed("[data-dark]", b);
     void refresh();
   });
-});
+}
 $("refresh").addEventListener("click", () => void refresh());
+els.live.addEventListener("click", () => {
+  if (state.chart?.public_url) void app.openLink({ url: state.chart.public_url });
+});
 $("editor").addEventListener("click", () => {
   if (state.chart) void app.openLink({ url: state.chart.editor_url });
 });
@@ -197,21 +221,24 @@ $("export").addEventListener("click", async () => {
     setMsg("PNG exported.");
   } catch {
     els.preview.src = `data:image/png;base64,${img.data}`;
-    setMsg("PNG exported (shown above; right-click to save).");
+    setMsg("PNG exported (shown above; save it from there).");
   }
 });
-$("publish").addEventListener("click", async () => {
-  if (!state.chart) return;
+els.publish.addEventListener("click", () => {
+  if (!state.chart || state.superseded) return;
   const again = state.chart.status === "published";
   els.confirmText.textContent = again
-    ? `Republish "${state.chart.title}"? All embeds update to the current version.`
-    : `Publish "${state.chart.title}"? It becomes publicly visible at its URL.`;
+    ? `Republish “${state.chart.title}”? All embeds update to the current version.`
+    : `Publish “${state.chart.title}”? It becomes publicly visible at its URL.`;
+  ($("confirm").querySelector('[data-answer="ok"]') as HTMLButtonElement).textContent = again
+    ? "Republish"
+    : "Publish";
   els.confirm.showModal();
   els.confirm.addEventListener(
     "close",
     async () => {
       if (els.confirm.returnValue !== "ok" || !state.chart) return;
-      // The user confirmed in this UI, so pass user_confirmed explicitly.
+      // The user confirmed in this UI, so the explicit confirmation flag is set.
       const res = await call(
         "publish_chart",
         { chart_id: state.chart.id, user_confirmed: true },
@@ -233,21 +260,59 @@ $("publish").addEventListener("click", async () => {
   );
 });
 // Sandboxed iframes may block form submission, so the dialog is closed from script.
-els.confirm.querySelectorAll<HTMLButtonElement>("[data-answer]").forEach((b) => {
+for (const b of els.confirm.querySelectorAll<HTMLButtonElement>("[data-answer]")) {
   b.addEventListener("click", () => els.confirm.close(b.dataset.answer));
-});
+}
 $("copy-embed").addEventListener("click", async () => {
-  await navigator.clipboard?.writeText(els.embedCode.value).catch(() => els.embedCode.select());
-  setMsg("Embed code copied.");
+  try {
+    await navigator.clipboard.writeText(els.embedCode.value);
+    setMsg("Embed code copied.");
+  } catch {
+    els.embedCode.select();
+    setMsg("Press ⌘C / Ctrl+C to copy the selected embed code.");
+  }
+});
+els.fullscreen.addEventListener("click", () => {
+  void app.requestDisplayMode({ mode: state.displayMode === "fullscreen" ? "inline" : "fullscreen" });
 });
 
-app.ontoolresult = (params) => render(params as ToolResult);
-app.onhostcontextchanged = (ctx) => {
+// ------------------------------------------------------------------ host context
+function applyHostContext(ctx: McpUiHostContext | undefined) {
+  if (!ctx) return;
   if (ctx.theme) applyDocumentTheme(ctx.theme);
   if (ctx.styles?.variables) applyHostStyleVariables(ctx.styles.variables);
-};
+  const insets = ctx.safeAreaInsets;
+  if (insets) {
+    for (const side of ["top", "right", "bottom", "left"] as const) {
+      document.documentElement.style.setProperty(`--safe-${side}`, `${insets[side] ?? 0}px`);
+    }
+  }
+  if (ctx.displayMode) {
+    state.displayMode = ctx.displayMode;
+    document.documentElement.classList.toggle("fullscreen", ctx.displayMode === "fullscreen");
+    els.fullscreen.textContent = ctx.displayMode === "fullscreen" ? "⤡" : "⤢";
+  }
+  if (ctx.availableDisplayModes) els.fullscreen.hidden = !ctx.availableDisplayModes.includes("fullscreen");
+}
 
-await app.connect();
-const ctx = app.getHostContext();
-if (ctx?.theme) applyDocumentTheme(ctx.theme);
-if (ctx?.styles?.variables) applyHostStyleVariables(ctx.styles.variables);
+// Handlers are set before connect(): the result can arrive immediately afterwards.
+app.ontoolinputpartial = ({ arguments: args }) => {
+  const title = (args as { title?: unknown } | undefined)?.title;
+  if (!state.chart)
+    showPlaceholder(typeof title === "string" && title ? `Preparing “${title}”…` : "Preparing chart…", true);
+};
+app.ontoolinput = ({ arguments: args }) => {
+  const title = (args as { title?: unknown } | undefined)?.title;
+  if (!state.chart)
+    showPlaceholder(typeof title === "string" && title ? `Creating “${title}”…` : "Working…", true);
+};
+app.ontoolcancelled = () => {
+  if (!state.chart) showPlaceholder("Cancelled.");
+};
+app.ontoolresult = (params) => render(params as ToolResult);
+app.onhostcontextchanged = (ctx) => applyHostContext(ctx);
+
+(async () => {
+  await app.connect();
+  applyHostContext(app.getHostContext());
+})();

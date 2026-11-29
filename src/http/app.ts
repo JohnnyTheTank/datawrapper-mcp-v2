@@ -25,6 +25,7 @@ import { bodyLimit } from "hono/body-limit";
 import type { Config } from "../config.js";
 import { createServer, SERVER_NAME } from "../server.js";
 import { deriveKeys, looksLikeJwe } from "./crypto.js";
+import { clientIp, isAnthropicEgress } from "./ip.js";
 import {
   ACCESS_TTL,
   authorizationServerMetadata,
@@ -37,11 +38,17 @@ import {
 export interface HttpOptions {
   publicUrl: URL;
   oauthSecret?: string;
-  /** Accept raw Datawrapper API tokens as Bearer (power users, CI). Default true. */
+  /**
+   * Accept raw Datawrapper API tokens as Bearer. Off by default: forwarding a client's token
+   * upstream is token passthrough (forbidden by the MCP auth spec) and blocks directory listing.
+   * Only for private deployments.
+   */
   allowRawTokens?: boolean;
   /** Extra allowed Host header values (reverse proxies). */
   allowedHosts?: string[];
   rateLimitPerMinute?: number;
+  /** Number of trusted reverse proxies appending to X-Forwarded-For (0 = use the socket address). */
+  trustProxyHops?: number;
   /** Local single-user mode: no bearer required, the server's own DATAWRAPPER_API_KEY is used. Loopback only. */
   noAuth?: boolean;
   fetch?: typeof fetch;
@@ -80,7 +87,8 @@ export function createHttpApp(config: Config, opts: HttpOptions) {
         apiBaseUrl: config.baseUrl,
       }
     : undefined;
-  const allowRaw = opts.allowRawTokens ?? true;
+  const allowRaw = opts.allowRawTokens ?? false;
+  const trustProxyHops = opts.trustProxyHops ?? 0;
   const limiter = new RateLimiter(opts.rateLimitPerMinute ?? 240);
   const allowedHosts = [base.hostname, "localhost", "127.0.0.1", ...(opts.allowedHosts ?? [])];
 
@@ -192,13 +200,16 @@ export function createHttpApp(config: Config, opts: HttpOptions) {
 
   // OAuth endpoints: small bodies and a per-client-IP limit (they validate tokens against Datawrapper).
   const authLimiter = new RateLimiter(30);
+  const anthropicLimiter = new RateLimiter(600);
   app.use("/authorize", bodyLimit({ maxSize: 16 * 1024 }));
   app.use("/token", bodyLimit({ maxSize: 16 * 1024 }));
   app.use("/register", bodyLimit({ maxSize: 16 * 1024 }));
   app.on("POST", ["/authorize", "/token", "/register"], async (c, next) => {
-    const ip =
-      c.req.header("x-forwarded-for")?.split(",")[0]?.trim() || c.req.header("x-real-ip") || "direct";
-    if (!authLimiter.take(`${c.req.path}:${ip}`)) {
+    const ip = clientIp(c, trustProxyHops);
+    const allowed = isAnthropicEgress(ip)
+      ? anthropicLimiter.take(`${c.req.path}:anthropic`)
+      : authLimiter.take(`${c.req.path}:${ip}`);
+    if (!allowed) {
       return c.json(
         { error: "slow_down", error_description: "Too many requests; try again in a minute." },
         429,
@@ -268,7 +279,8 @@ export async function startHttpServer(config: Config): Promise<void> {
     noAuth,
     publicUrl,
     oauthSecret,
-    allowRawTokens: process.env.ALLOW_RAW_TOKENS !== "false",
+    allowRawTokens: process.env.ALLOW_RAW_TOKENS === "true",
+    trustProxyHops: Number(process.env.TRUST_PROXY_HOPS ?? 0),
     allowedHosts: process.env.ALLOWED_HOSTS?.split(",")
       .map((s) => s.trim())
       .filter(Boolean),

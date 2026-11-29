@@ -153,3 +153,14 @@ describe("maps", () => {
     expect(v.zoom).toBeLessThan(15);
   });
 });
+
+describe("http ip tiering", async () => {
+  const { isAnthropicEgress } = await import("../../src/http/ip.js");
+  it("recognises Anthropic egress ranges", () => {
+    expect(isAnthropicEgress("160.79.108.42")).toBe(true);
+    expect(isAnthropicEgress("160.79.112.1")).toBe(false);
+    expect(isAnthropicEgress("2607:6bc0:0:1::5")).toBe(true);
+    expect(isAnthropicEgress("203.0.113.7")).toBe(false);
+    expect(isAnthropicEgress("unknown")).toBe(false);
+  });
+});

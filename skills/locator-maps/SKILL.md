@@ -44,7 +44,7 @@ Locator maps (`type: "locator-map"`) take **markers** instead of a data table.
 
 ## Markers
 
-- **point**: `title`, `lat`, `lon`, `icon` (see `list_marker_icons`: circle, circle-sm, city, flag, locator, alert, droplet, construction, cafe, restaurant, fire, none …), `color`, `size` (scale), `label` (right/left/top/bottom/none), `tooltip`.
+- **point**: `title`, `lat`, `lon`, `icon` (ids: circle, circle-sm, city, flag, locator, alert, droplet, construction, cafe, restaurant, fire, none …), `color`, `size` (scale), `label` (right/left/top/bottom/none), `tooltip`.
 - **line**: `coordinates` as `[[lon, lat], …]` (note: **lon first**, GeoJSON order), `color`, `width`, `dashed`.
 - **area**: polygon rings `[[[lon, lat], …]]`, `fill`, `opacity` (0–1), `stroke`.
 

@@ -110,6 +110,19 @@ export async function createServer(deps: ServerDeps, reqCtx: McpRequestContext):
     },
   };
 
+  // Every tool carries its display title in annotations.title too (Claude directory requirement).
+  const register = server.registerTool.bind(server);
+  server.registerTool = ((
+    name: string,
+    config: { title?: string; annotations?: Record<string, unknown> },
+    cb: unknown,
+  ) =>
+    register(
+      name,
+      { ...config, annotations: { title: config.title, ...config.annotations } } as never,
+      cb as never,
+    )) as typeof server.registerTool;
+
   registerDiscoveryTools(env);
   registerMapTools(env);
   registerChartTools(env);
@@ -139,7 +152,6 @@ export async function createServer(deps: ServerDeps, reqCtx: McpRequestContext):
                     "https://img.datawrapper.de",
                     "https://static.dwcdn.net",
                   ],
-                  frameDomains: ["https://datawrapper.dwcdn.net"],
                 },
                 prefersBorder: true,
               },

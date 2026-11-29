@@ -9,7 +9,7 @@ const DW_TOKEN = "dwTokenABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
 const BASE = "https://mcp.example.com";
 const REDIRECT = "https://client.example.com/callback";
 
-function setup() {
+function setup(extra: { allowRawTokens?: boolean } = {}) {
   const api = fakeApi([
     ({ path, method }) =>
       method === "GET" && path === "/me"
@@ -24,6 +24,7 @@ function setup() {
     publicUrl: new URL(BASE),
     oauthSecret: "x".repeat(40),
     fetch: api.fetch,
+    ...extra,
   });
   const req = async (path: string, init?: RequestInit): Promise<Response> =>
     app.fetch(new Request(`${BASE}${path}`, init));
@@ -200,8 +201,37 @@ describe("OAuth 2.1 authorization server", () => {
     expect(forged.status).toBe(400);
   });
 
-  it("accepts a raw Datawrapper token as bearer and rejects foreign hosts", async () => {
+  it("rejects raw Datawrapper tokens unless explicitly allowed (no token passthrough)", async () => {
+    const mcpCall = (r: (p: string, i?: RequestInit) => Promise<Response>) =>
+      r("/mcp", {
+        method: "POST",
+        headers: {
+          authorization: `Bearer ${DW_TOKEN}`,
+          "content-type": "application/json",
+          accept: "application/json, text/event-stream",
+        },
+        body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/list" }),
+      });
+    expect((await mcpCall(setup().req)).status).toBe(401);
+    expect((await mcpCall(setup({ allowRawTokens: true }).req)).status).toBe(200);
+  });
+
+  it("rate-limits OAuth endpoints and ignores spoofed X-Forwarded-For", async () => {
     const { req } = setup();
+    let last = 0;
+    for (let i = 0; i < 32; i++) {
+      const res = await req("/register", {
+        method: "POST",
+        headers: { "content-type": "application/json", "x-forwarded-for": `203.0.113.${i}` },
+        body: JSON.stringify({ redirect_uris: [REDIRECT] }),
+      });
+      last = res.status;
+    }
+    expect(last).toBe(429);
+  });
+
+  it("rejects foreign hosts", async () => {
+    const { req } = setup({ allowRawTokens: true });
     const res = await req("/mcp", {
       method: "POST",
       headers: {

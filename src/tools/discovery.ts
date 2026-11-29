@@ -8,6 +8,7 @@ import { recommendCharts } from "../data/analyze.js";
 import { dataInputSchema, describeColumns, normalizeData } from "../data/normalize.js";
 import type { Folder } from "../dw/types.js";
 import { compactJson, truncate } from "../lib/text.js";
+import { ICON_IDS } from "../maps/markers.js";
 import { chartHeader, chartLine, chartStructured } from "./format.js";
 import { bullet, safe, type ToolEnv, text } from "./util.js";
 
@@ -158,6 +159,7 @@ export function registerDiscoveryTools({ server, client }: ToolEnv) {
           `Example:\n\`\`\`\n${t.example}\n\`\`\``,
           axes ? `Column roles (metadata.axes, auto-assigned in column order unless set):\n${axes}` : "",
           t.tips?.length ? `Tips:\n${bullet(t.tips)}` : "",
+          t.id === "locator-map" ? `Marker icons (markers[].icon): ${ICON_IDS.join(", ")}` : "",
           `Options (metadata.visualize${detail === "options" ? "" : ", most important"}):\n${shown.map(fmtOpt).join("\n")}`,
           detail === "options"
             ? ""
@@ -293,7 +295,7 @@ export function registerDiscoveryTools({ server, client }: ToolEnv) {
     {
       title: "Get chart",
       description:
-        "Datawrapper: show one chart. `include` adds sections: 'metadata' (describe/visualize/axes, capped), 'data' (first rows as CSV), 'embed' (embed codes, published charts only).",
+        "Datawrapper: show one chart. `include` adds sections: 'metadata' (describe/visualize/axes, capped), 'data' (first rows as CSV), 'embed' (embed codes, published charts only). In clients that support MCP Apps the result opens in an interactive chart viewer.",
       inputSchema: z.object({
         chart_id: z.string().regex(/^[A-Za-z0-9]{5}$/, "Chart ids are 5 characters, e.g. 'aBc12'."),
         include: z.array(z.enum(["metadata", "data", "embed"])).optional(),
