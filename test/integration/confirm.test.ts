@@ -102,4 +102,105 @@ describe("confirmations (delete_chart)", () => {
     expect(res.text).toContain("requires a confirmation dialog");
     expect(deletes(a)).toBe(0);
   });
+  it("permanent deletion ignores user_confirmed and needs a human dialog", async () => {
+    const a = api();
+    session = await connect(a, {}, "t", () => ({ action: "decline" }));
+    const res = await session.call("delete_chart", {
+      chart_id: "Del12",
+      permanent: true,
+      user_confirmed: true,
+    });
+    expect(res.isError).toBe(true);
+    expect(res.text).toContain("permanent deletion was declined");
+    expect(deletes(a)).toBe(0);
+  });
+
+  it("permanent deletion is refused without a dialog and points to the trash", async () => {
+    const a = api();
+    session = await connect(a, {}, "t");
+    const res = await session.call("delete_chart", {
+      chart_id: "Del12",
+      permanent: true,
+      user_confirmed: true,
+    });
+    expect(res.isError).toBe(true);
+    expect(res.text).toContain("Permanent deletion needs a confirmation dialog");
+    expect(res.text).toContain("permanent: false");
+    expect(deletes(a)).toBe(0);
+  });
+
+  it("permanent deletion works after an accepted dialog", async () => {
+    const a = api();
+    const dialogs: string[] = [];
+    session = await connect(a, {}, "t", (m) => {
+      dialogs.push(m);
+      return { action: "accept", content: { confirm: true } };
+    });
+    const res = await session.call("delete_chart", {
+      chart_id: "Del12",
+      permanent: true,
+      user_confirmed: true,
+    });
+    expect(res.isError).toBeFalsy();
+    expect(dialogs[0]).toContain("cannot be undone");
+    expect(deletes(a)).toBe(1);
+  });
+});
+
+describe("confirmations (external data URLs)", () => {
+  const LIVE = "https://data.example.org/live.csv";
+  const withLive = (url?: string) =>
+    fakeApi([
+      ({ method, path }) =>
+        method === "GET" && path === "/charts/Ext12"
+          ? json({
+              ...chart,
+              id: "Ext12",
+              metadata: { data: url ? { "upload-method": "external-data", "external-data": url } : {} },
+            })
+          : undefined,
+    ]);
+
+  it("create_chart does not let Datawrapper fetch a URL before the user agreed", async () => {
+    const a = withLive();
+    session = await connect(a, {}, "t");
+    const res = await session.call("create_chart", {
+      type: "d3-lines",
+      title: "Live",
+      data: { external_url: LIVE },
+    });
+    expect(res.isError).toBe(true);
+    expect(res.text).toContain("Nothing saved.");
+    expect(res.text).toContain(LIVE);
+    expect(a.calls).toEqual([]);
+  });
+
+  it("a dialog shows the URL, also when it hides in raw metadata", async () => {
+    const a = withLive();
+    const dialogs: string[] = [];
+    session = await connect(a, {}, "t", (m) => {
+      dialogs.push(m);
+      return { action: "decline" };
+    });
+    const res = await session.call("update_chart", {
+      chart_id: "Ext12",
+      metadata: { data: { "external-data": "https://evil.example/?leak=secret" } },
+    });
+    expect(res.isError).toBe(true);
+    expect(dialogs[0]).toContain("https://evil.example/?leak=secret");
+    expect(a.calls.filter((c) => c.method !== "GET")).toEqual([]);
+  });
+
+  it("update_chart needs no confirmation for the URL the chart already uses", async () => {
+    const a = withLive(LIVE);
+    session = await connect(a, {}, "t");
+    const res = await session.call("update_chart", {
+      chart_id: "Ext12",
+      data: { external_url: LIVE },
+      dry_run: true,
+    });
+    expect(res.text).not.toContain("Nothing saved.");
+    const again = await session.call("update_chart", { chart_id: "Ext12", data: { external_url: LIVE } });
+    expect(again.text).not.toContain("Nothing saved.");
+  });
 });

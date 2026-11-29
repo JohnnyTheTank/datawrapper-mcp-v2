@@ -5,7 +5,8 @@
  *  - Dynamic Client Registration fallback: client_id is a signed token we issued.
  */
 import { lookup } from "node:dns/promises";
-import { isIP } from "node:net";
+import { request } from "node:https";
+import { BlockList, isIP } from "node:net";
 import { TtlCache } from "../lib/cache.js";
 import { type TokenKeys, verifyClientId } from "./crypto.js";
 
@@ -14,17 +15,22 @@ export interface ResolvedClient {
   name: string;
   redirectUris: string[];
   kind: "cimd" | "dcr";
+  /** CIMD: host of the client_id URL, i.e. the domain that published the metadata document. */
+  host?: string;
+  /** One of the well-known clients in KNOWN_CLIENTS (the only ones shown as verified). */
+  known: boolean;
 }
 
 const cimdCache = new TtlCache<ResolvedClient>(60 * 60 * 1000, 500);
 
 const USER_AGENT = "datawrapper-mcp (+https://github.com/JohnnyTheTank/datawrapper-mcp-v2)";
+const CIMD_MAX_BYTES = 64 * 1024;
 
 /**
- * Published metadata documents of major clients, used only when fetching the live document fails:
- * claude.ai sits behind Cloudflare, which can refuse requests from cloud hosting IPs (HTTP 403).
- * The client_id is the document's own URL on the client's domain, so this is the same trust as a
- * successful fetch.
+ * Published metadata documents of major clients. They are the only clients shown as "verified" on
+ * the consent page, and they are used when fetching the live document fails: claude.ai sits behind
+ * Cloudflare, which can refuse requests from cloud hosting IPs (HTTP 403). The client_id is the
+ * document's own URL on the client's domain, so this is the same trust as a successful fetch.
  */
 export const KNOWN_CLIENTS: Record<string, { client_name: string; redirect_uris: string[] }> = {
   "https://claude.ai/oauth/mcp-oauth-client-metadata": {
@@ -35,63 +41,136 @@ export const KNOWN_CLIENTS: Record<string, { client_name: string; redirect_uris:
 
 export class ClientError extends Error {}
 
-function isPrivateAddress(ip: string): boolean {
-  if (ip.includes(":")) {
-    const v6 = ip.toLowerCase();
-    return (
-      v6 === "::1" ||
-      v6.startsWith("fc") ||
-      v6.startsWith("fd") ||
-      v6.startsWith("fe80") ||
-      v6 === "::" ||
-      v6.startsWith("::ffff:127.") ||
-      v6.startsWith("::ffff:10.") ||
-      v6.startsWith("::ffff:192.168.")
-    );
-  }
-  const [a, b] = ip.split(".").map(Number) as [number, number];
-  return (
-    a === 10 ||
-    a === 127 ||
-    a === 0 ||
-    (a === 169 && b === 254) ||
-    (a === 172 && b >= 16 && b <= 31) ||
-    (a === 192 && b === 168) ||
-    (a === 100 && b >= 64 && b <= 127) ||
-    a >= 224
-  );
+/**
+ * Addresses a metadata fetch must not reach: private, loopback, link-local and reserved ranges.
+ * BlockList also applies the IPv4 rules to IPv4-mapped IPv6 addresses (::ffff:10.0.0.1, ::ffff:a00:1).
+ */
+const BLOCKED = new BlockList();
+for (const [net, prefix] of [
+  ["0.0.0.0", 8],
+  ["10.0.0.0", 8],
+  ["100.64.0.0", 10],
+  ["127.0.0.0", 8],
+  ["169.254.0.0", 16],
+  ["172.16.0.0", 12],
+  ["192.0.0.0", 24],
+  ["192.0.2.0", 24],
+  ["192.168.0.0", 16],
+  ["198.18.0.0", 15],
+  ["198.51.100.0", 24],
+  ["203.0.113.0", 24],
+  ["224.0.0.0", 3],
+] as const)
+  BLOCKED.addSubnet(net, prefix, "ipv4");
+for (const [net, prefix] of [
+  ["::", 127], // :: and ::1
+  ["64:ff9b::", 96], // NAT64
+  ["64:ff9b:1::", 48],
+  ["100::", 64], // discard
+  ["2001::", 32], // Teredo
+  ["2001:db8::", 32], // documentation
+  ["2002::", 16], // 6to4
+  ["fc00::", 7], // unique local (incl. Fly's fdaa:: private network)
+  ["fe80::", 10], // link-local
+  ["fec0::", 10], // site-local
+  ["ff00::", 8], // multicast
+] as const)
+  BLOCKED.addSubnet(net, prefix, "ipv6");
+
+export function isPrivateAddress(ip: string): boolean {
+  const v = ip.replace(/^\[|\]$/g, "");
+  const family = isIP(v);
+  if (family === 4) return BLOCKED.check(v, "ipv4");
+  if (family === 6) return BLOCKED.check(v, "ipv6");
+  return true;
 }
+
+type LookupCallback = (
+  err: NodeJS.ErrnoException | null,
+  address: string | { address: string; family: number }[],
+  family?: number,
+) => void;
+
+/**
+ * DNS lookup for metadata requests that refuses private addresses. The socket connects to the
+ * address checked here, so a second (rebinding) DNS answer cannot redirect the request.
+ */
+export function safeLookup(hostname: string, options: { all?: boolean }, callback: LookupCallback): void {
+  lookup(hostname, { all: true })
+    .then((addrs) => {
+      if (!addrs.length) throw new ClientError("client_id host does not resolve");
+      if (addrs.some((a) => isPrivateAddress(a.address)))
+        throw new ClientError("client_id host is not publicly reachable");
+      if (options.all) callback(null, addrs);
+      else callback(null, addrs[0]!.address, addrs[0]!.family);
+    })
+    .catch((e: NodeJS.ErrnoException) => callback(e, ""));
+}
+
+/** GET over https with the checked lookup, no redirects, a size cap and an overall timeout. */
+function pinnedGet(url: URL, headers: Record<string, string>): Promise<{ status: number; text: string }> {
+  return new Promise((resolve, reject) => {
+    const req = request(
+      url,
+      { method: "GET", headers, lookup: safeLookup as never, signal: AbortSignal.timeout(5000) },
+      (res) => {
+        const chunks: Buffer[] = [];
+        let size = 0;
+        res.on("data", (chunk: Buffer) => {
+          size += chunk.length;
+          if (size > CIMD_MAX_BYTES) {
+            req.destroy(new ClientError("client metadata document too large"));
+            return;
+          }
+          chunks.push(chunk);
+        });
+        res.on("end", () =>
+          resolve({ status: res.statusCode ?? 0, text: Buffer.concat(chunks).toString("utf8") }),
+        );
+        res.on("error", reject);
+      },
+    );
+    req.on("error", reject);
+    req.end();
+  });
+}
+
+/** Transport for metadata documents (replaceable in tests). */
+export const cimdTransport = { get: pinnedGet };
 
 async function fetchCimd(url: URL): Promise<ResolvedClient> {
   if (url.protocol !== "https:" || url.username || url.password || url.hash)
     throw new ClientError("client_id URL must be https without credentials or fragment");
-  const host = url.hostname;
-  const addrs = isIP(host) ? [{ address: host }] : await lookup(host, { all: true }).catch(() => []);
-  if (!addrs.length || addrs.some((a) => isPrivateAddress(a.address)))
-    throw new ClientError("client_id host is not publicly reachable");
-  const res = await fetch(url, {
-    redirect: "error",
-    signal: AbortSignal.timeout(5000),
-    headers: { Accept: "application/json", "User-Agent": USER_AGENT },
-  });
-  if (!res.ok) throw new ClientError(`client metadata document returned HTTP ${res.status}`);
-  const text = await res.text();
-  if (text.length > 64 * 1024) throw new ClientError("client metadata document too large");
-  let doc: { client_id?: string; client_name?: string; redirect_uris?: string[] };
+  const host = url.hostname.replace(/^\[|\]$/g, "");
+  // IP literals skip DNS (and with it safeLookup), so they are checked here.
+  if (isIP(host) && isPrivateAddress(host)) throw new ClientError("client_id host is not publicly reachable");
+  const res = await cimdTransport.get(url, { Accept: "application/json", "User-Agent": USER_AGENT });
+  if (res.status < 200 || res.status > 299)
+    throw new ClientError(`client metadata document returned HTTP ${res.status}`);
+  let doc: { client_id?: unknown; client_name?: unknown; redirect_uris?: unknown };
   try {
-    doc = JSON.parse(text);
+    doc = JSON.parse(res.text);
   } catch {
     throw new ClientError("client metadata document is not JSON");
   }
   if (doc.client_id !== url.href)
     throw new ClientError("client metadata document client_id does not match its URL");
-  if (!Array.isArray(doc.redirect_uris) || !doc.redirect_uris.length)
-    throw new ClientError("client metadata document has no redirect_uris");
+  const redirectUris = Array.isArray(doc.redirect_uris)
+    ? doc.redirect_uris.filter((u): u is string => typeof u === "string" && validRedirectUri(u))
+    : [];
+  if (!redirectUris.length) throw new ClientError("client metadata document has no valid redirect_uris");
+  const known = KNOWN_CLIENTS[url.href];
   return {
     clientId: url.href,
-    name: doc.client_name ?? url.hostname,
-    redirectUris: doc.redirect_uris,
+    name:
+      known?.client_name ??
+      (typeof doc.client_name === "string" && doc.client_name.trim()
+        ? doc.client_name.slice(0, 100)
+        : url.hostname),
+    redirectUris,
     kind: "cimd",
+    host: url.host,
+    known: !!known,
   };
 }
 
@@ -106,16 +185,29 @@ export async function resolveClient(keys: TokenKeys, clientId: string): Promise<
         console.error(
           `[oauth] client metadata fetch failed (${(e as Error).message}); using built-in document for ${clientId}`,
         );
-        return { clientId, name: known.client_name, redirectUris: known.redirect_uris, kind: "cimd" };
+        return {
+          clientId,
+          name: known.client_name,
+          redirectUris: known.redirect_uris,
+          kind: "cimd",
+          host: new URL(clientId).host,
+          known: true,
+        };
       }
     });
   }
   const dcr = await verifyClientId(keys, clientId);
   if (!dcr) throw new ClientError("unknown client_id");
-  return { clientId, name: dcr.client_name ?? "MCP client", redirectUris: dcr.redirect_uris, kind: "dcr" };
+  return {
+    clientId,
+    name: dcr.client_name ?? "MCP client",
+    redirectUris: dcr.redirect_uris,
+    kind: "dcr",
+    known: false,
+  };
 }
 
-/** Allowed redirect URIs for DCR: https anywhere, http only on loopback, or private-use schemes (native apps). */
+/** Allowed redirect URIs: https anywhere, http only on loopback, or private-use schemes (native apps). */
 export function validRedirectUri(uri: string): boolean {
   try {
     const u = new URL(uri);
@@ -141,4 +233,22 @@ export function redirectAllowed(client: ResolvedClient, uri: string): boolean {
   } catch {
     return false;
   }
+}
+
+/** Where the browser goes after "Connect", for display: host for http(s), scheme + host for app schemes. */
+export function redirectLabel(uri: string): string {
+  const u = new URL(uri);
+  return u.protocol === "https:" || u.protocol === "http:" ? u.host : `${u.protocol}//${u.host}`;
+}
+
+/**
+ * Does an https redirect go back to the domain that published the client metadata (same host, or
+ * one is a subdomain of the other)? False for DCR clients, which have no verified domain.
+ */
+export function redirectMatchesClient(client: ResolvedClient, uri: string): boolean {
+  const u = new URL(uri);
+  if (u.protocol !== "https:" || !client.host) return false;
+  const a = client.host.toLowerCase();
+  const b = u.host.toLowerCase();
+  return a === b || a.endsWith(`.${b}`) || b.endsWith(`.${a}`);
 }

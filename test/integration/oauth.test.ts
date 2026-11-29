@@ -1,6 +1,6 @@
 import { createHash, randomBytes } from "node:crypto";
 import { Client, StreamableHTTPClientTransport } from "@modelcontextprotocol/client";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { loadConfig } from "../../src/config.js";
 import { createHttpApp, type HttpOptions } from "../../src/http/app.js";
 import { UsageStats } from "../../src/http/stats.js";
@@ -64,6 +64,8 @@ async function authorize(
     body: new URLSearchParams({ ticket, token, action: "allow" }),
   });
 }
+
+afterEach(() => vi.useRealTimers());
 
 describe("OAuth 2.1 authorization server", () => {
   it("publishes protected resource and AS metadata", async () => {
@@ -330,6 +332,82 @@ describe("OAuth 2.1 authorization server", () => {
     // Anthropic's egress IP is never geolocated.
     expect(seen).not.toContain("160.79.104.10");
     expect(JSON.stringify(body)).not.toContain("203.0.113.7");
+  });
+
+  it("does not present a self-chosen client name as verified (consent phishing)", async () => {
+    const { req } = setup();
+    const evil = "https://attacker.example/cb";
+    const reg = await req("/register", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ redirect_uris: [evil], client_name: "Claude" }),
+    });
+    const { client_id } = await reg.json();
+    const q = new URLSearchParams({
+      response_type: "code",
+      client_id,
+      redirect_uri: evil,
+      code_challenge: pkce().challenge,
+      code_challenge_method: "S256",
+      resource: `${BASE}/mcp`,
+    });
+    const html = await (await req(`/authorize?${q}`)).text();
+    expect(html).toContain("An app calling itself <strong>“Claude”</strong>");
+    expect(html).toContain('class="badge warn">unverified');
+    expect(html).not.toMatch(/badge">verified/);
+    expect(html).toContain("<strong><code>attacker.example</code></strong>");
+    expect(html).toContain("you recognise <code>attacker.example</code>");
+    // Scopes beyond charts and folders are optional.
+    expect(html).toMatch(/Optional: <code>team:read<\/code>.*<code>auth:write<\/code>/);
+  });
+
+  it("ends a connection 180 days after sign-in, however often it is refreshed", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    const t0 = Date.now();
+    const day = 24 * 60 * 60 * 1000;
+    const { req } = setup();
+    const reg = await req("/register", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ redirect_uris: [REDIRECT], client_name: "Test Client" }),
+    });
+    const { client_id } = await reg.json();
+    const { verifier, challenge } = pkce();
+    const code = new URL(
+      (await authorize(req, client_id, challenge)).headers.get("location")!,
+    ).searchParams.get("code")!;
+    let tokens = await (
+      await req("/token", {
+        method: "POST",
+        body: new URLSearchParams({
+          grant_type: "authorization_code",
+          code,
+          redirect_uri: REDIRECT,
+          client_id,
+          code_verifier: verifier,
+        }),
+      })
+    ).json();
+    const refresh = () =>
+      req("/token", {
+        method: "POST",
+        body: new URLSearchParams({
+          grant_type: "refresh_token",
+          refresh_token: tokens.refresh_token,
+          client_id,
+        }),
+      });
+    for (const at of [80, 160, 179.9]) {
+      vi.setSystemTime(t0 + at * day);
+      const res = await refresh();
+      expect(res.status, `day ${at}`).toBe(200);
+      tokens = await res.json();
+    }
+    expect(tokens.expires_in).toBeLessThanOrEqual((0.1 * day) / 1000 + 1);
+    vi.setSystemTime(t0 + 181 * day);
+    const late = await refresh();
+    expect(late.status).toBe(400);
+    expect((await late.json()).error).toBe("invalid_grant");
   });
 
   it("hides /stats without a STATS_TOKEN", async () => {

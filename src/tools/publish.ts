@@ -1,6 +1,6 @@
 /** Publishing, export and deletion — the consequential actions, all with explicit confirmation. */
-import { mkdir, writeFile } from "node:fs/promises";
-import { resolve } from "node:path";
+import { lstat, mkdir, realpath, writeFile } from "node:fs/promises";
+import { isAbsolute, relative, resolve } from "node:path";
 import type { CallToolResult } from "@modelcontextprotocol/server";
 import * as z from "zod/v4";
 import { APP_TOOL_META } from "../app/meta.js";
@@ -30,6 +30,40 @@ function checklist(c: Chart): string[] {
   if (/^(untitled|chart|neues diagramm|new chart)/i.test(c.title ?? ""))
     issues.push(`Generic title "${c.title}".`);
   return issues;
+}
+
+/**
+ * Write an export into the export directory. The name may contain subfolders but never leaves the
+ * directory, also not through symlinks; existing files are replaced only with `overwrite`.
+ */
+export async function saveExport(
+  exportDir: string,
+  name: string,
+  format: string,
+  bytes: Uint8Array,
+  overwrite: boolean,
+): Promise<{ file: string } | { error: string }> {
+  const outside = { error: "save_to must be a file name inside the export directory." };
+  const inside = (base: string, p: string) => {
+    const rel = relative(base, p);
+    return !!rel && !rel.startsWith("..") && !isAbsolute(rel);
+  };
+  await mkdir(resolve(exportDir), { recursive: true });
+  const dir = await realpath(resolve(exportDir));
+  const target = resolve(dir, name);
+  const file = target.endsWith(`.${format}`) ? target : `${target}.${format}`;
+  if (!inside(dir, file)) return outside;
+  const parent = resolve(file, "..");
+  if (parent !== dir && !inside(dir, parent)) return outside;
+  await mkdir(parent, { recursive: true });
+  const realParent = await realpath(parent);
+  if (realParent !== dir && !inside(dir, realParent)) return outside;
+  const existing = await lstat(file).catch(() => undefined);
+  if (existing?.isSymbolicLink() || existing?.isDirectory()) return outside;
+  if (existing && !overwrite)
+    return { error: `${file} already exists. Pass overwrite: true to replace it, or another save_to name.` };
+  await writeFile(file, bytes, { flag: overwrite ? "w" : "wx" });
+  return { file };
 }
 
 export function registerPublishTools({ server, client, config }: ToolEnv) {
@@ -356,6 +390,7 @@ export function registerPublishTools({ server, client, config }: ToolEnv) {
           .string()
           .optional()
           .describe("stdio only: file name inside DW_EXPORT_DIR (default ./exports)."),
+        overwrite: z.boolean().optional().describe("stdio only: replace an existing file at save_to."),
       }),
       annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: true },
     },
@@ -414,14 +449,9 @@ export function registerPublishTools({ server, client, config }: ToolEnv) {
       if (a.save_to) {
         if (ctx.http)
           return text("save_to is only available when the server runs locally (stdio).", { isError: true });
-        const dir = resolve(config.exportDir ?? "exports");
-        const target = resolve(dir, a.save_to);
-        if (!target.startsWith(`${dir}/`) && target !== dir)
-          return text("save_to must be a file name inside the export directory.", { isError: true });
-        await mkdir(dir, { recursive: true });
-        const file = target.endsWith(`.${format}`) ? target : `${target}.${format}`;
-        await writeFile(file, bytes);
-        saved = ` Saved to ${file}.`;
+        const out = await saveExport(config.exportDir ?? "exports", a.save_to, format, bytes, !!a.overwrite);
+        if ("error" in out) return text(out.error, { isError: true });
+        saved = ` Saved to ${out.file}.`;
       }
       const note = {
         type: "text" as const,
@@ -450,10 +480,13 @@ export function registerPublishTools({ server, client, config }: ToolEnv) {
     {
       title: "Delete chart",
       description:
-        "Datawrapper: move a chart to the trash (restorable for 30 days with restore_charts). `permanent: true` deletes it irreversibly. Published charts also disappear from websites. Requires confirmation (client dialog, or `user_confirmed: true`); the confirmation shows the chart title and id.",
+        "Datawrapper: move a chart to the trash (restorable for 30 days with restore_charts). `permanent: true` deletes it irreversibly and is only confirmed through a client dialog (`user_confirmed` does not apply to it). Published charts also disappear from websites. Requires confirmation (client dialog, or `user_confirmed: true` for the trash); the confirmation shows the chart title and id.",
       inputSchema: z.object({
         chart_id: chartId,
-        permanent: z.boolean().optional().describe("Irreversible deletion instead of trash."),
+        permanent: z
+          .boolean()
+          .optional()
+          .describe("Irreversible deletion instead of trash; needs a client confirmation dialog."),
         user_confirmed: userConfirmed,
       }),
       annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: true },
@@ -462,6 +495,8 @@ export function registerPublishTools({ server, client, config }: ToolEnv) {
       const c = client();
       const chart = await c.getChart(chart_id, ctx.mcpReq.signal);
       const what = `"${chart.title || "(untitled)"}" (${chart_id}${chart.publicVersion ? ", published" : ""})`;
+      // Irreversible: only a human answering the dialog counts, never a flag the model can set.
+      const dialogOnly = !!permanent || config.requireElicitation;
       const conf = confirmAction(
         server,
         ctx,
@@ -469,19 +504,23 @@ export function registerPublishTools({ server, client, config }: ToolEnv) {
           ? `Permanently delete ${what}? This cannot be undone.`
           : `Move ${what} to the trash? It can be restored for 30 days.`,
         user_confirmed,
-        config.requireElicitation,
+        dialogOnly,
       );
       if (conf.status === "ask") return conf.result;
       if (conf.status === "unsupported") {
         return text(
-          "This server requires a confirmation dialog for this action, but the client does not support elicitation. Do it in the Datawrapper editor (open_in_editor) or use a client with confirmation support.",
+          permanent && !config.requireElicitation
+            ? `Not deleted. Permanent deletion needs a confirmation dialog, which this client cannot show. Move ${what} to the trash instead (permanent: false, after the user agrees); it can be emptied in Datawrapper.`
+            : "This server requires a confirmation dialog for this action, but the client does not support elicitation. Do it in the Datawrapper editor (open_in_editor) or use a client with confirmation support.",
           { isError: true },
         );
       }
       if (conf.status !== "confirmed") {
         return text(
           conf.status === "declined"
-            ? declinedText("Not deleted.", config.requireElicitation)
+            ? permanent && !config.requireElicitation
+              ? `Not deleted. The confirmation dialog for permanent deletion was declined. Moving ${what} to the trash instead works with user_confirmed: true after the user agrees.`
+              : declinedText("Not deleted.", config.requireElicitation)
             : `Not deleted. Show the user ${what} and ask for confirmation, then call again with user_confirmed: true.`,
           { isError: true },
         );

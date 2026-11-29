@@ -1,5 +1,30 @@
 # Changelog — Datawrapper MCP V2
 
+## 2.1.0 — 2026-11-29
+
+From a security audit focused on users' accounts. No breaking changes for normal use; new
+confirmations appear for permanent deletion and new live-data URLs.
+
+### Hosted server (OAuth)
+
+- **Consent page shows who is really asking.** A client is named by the domain that published its metadata document ("The app from vscode.dev"); names chosen by dynamically registered clients appear as "An app calling itself “…” · unverified". Only built-in well-known clients (claude.ai) carry a "verified" badge. The redirect target is shown prominently, with a warning for every client that is not well known. Before, any site could publish a metadata document named "Claude" and get a "verified client" badge.
+- **Connections end 180 days after sign-in.** Refreshing no longer extends a connection forever; afterwards the client signs in again. Existing refresh tokens count from their issue time.
+- **Metadata documents are fetched safely.** The DNS answer is checked and pinned for the connection (no DNS rebinding), private/reserved IPv4 and IPv6 ranges (incl. IPv4-mapped, NAT64, 6to4) are refused, responses are capped at 64 KB while streaming, and redirect URIs in metadata documents follow the same rules as registrations.
+- The HTTP server no longer falls back to the operator's `DATAWRAPPER_API_KEY` for authenticated callers (only `MCP_AUTH=none` uses it).
+
+### Tools
+
+- **`delete_chart` with `permanent: true` needs the client's confirmation dialog**; the model-set `user_confirmed` flag only covers moving to the trash.
+- **`create_chart` / `update_chart` ask before Datawrapper fetches a new external URL** (`data.external_url`, `external_metadata_url`, or the same keys in raw `metadata.data`), because its servers then request that address repeatedly. URLs the chart already uses need no confirmation.
+- **Optional token scopes.** Only `chart:read` `chart:write` `folder:read` `folder:write` are required; `team:read`, `auth:read` and `auth:write` are optional. `open_in_editor` falls back to the normal editor link without `auth:write`.
+- `get_comments` labels comment texts as content written by others; the server instructions treat chart data, comments and external data as content, not instructions, and keep one-time editor links for the user only.
+- `export_chart(save_to)` stays inside the export directory also through symlinks, works with Windows paths and replaces existing files only with `overwrite: true`.
+- Chart resources (`datawrapper://charts/{id}`) accept only chart ids; ids in API paths are URL-encoded.
+
+### CI
+
+- All GitHub Actions are pinned to commit SHAs (the deploy job used `setup-flyctl@master` next to the Fly API token); Dependabot keeps actions and npm dependencies current.
+
 ## 2.0.2 — 2026-11-29
 
 ### Hosted server

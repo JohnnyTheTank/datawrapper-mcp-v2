@@ -36,13 +36,10 @@ describe.skipIf(!token)("live Datawrapper API", () => {
   });
 
   afterAll(async () => {
-    for (const id of created) {
-      await session
-        .call("delete_chart", { chart_id: id, permanent: true, user_confirmed: true })
-        .catch(() => undefined);
-    }
-    if (folderId)
-      await new DatawrapperClient({ token: token! }).deleteFolder(folderId).catch(() => undefined);
+    // Permanent deletion through the tool needs a human dialog, so the cleanup uses the API directly.
+    const api = new DatawrapperClient({ token: token! });
+    for (const id of created) await api.deleteChart(id, true).catch(() => undefined);
+    if (folderId) await api.deleteFolder(folderId).catch(() => undefined);
     await session?.close();
   });
 

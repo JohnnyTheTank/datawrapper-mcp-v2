@@ -103,7 +103,7 @@ function hintFor(status: number, path: string): string {
     case 401:
       return "The Datawrapper API token is missing, invalid or revoked. Create a new token at https://app.datawrapper.de/account/api-tokens and reconnect.";
     case 403:
-      return "The API token lacks a required scope or you have no access to this resource. Needed scopes: chart:read chart:write folder:read folder:write (auth:write for editor links, team:read for teams). Your role may also be read-only or without publish rights in this team or workspace, or a team rule disables this chart type, basemap or theme — ask a workspace admin. PDF/SVG export and some chart types require a paid Datawrapper plan.";
+      return "The API token lacks a required scope or you have no access to this resource. Needed scopes: chart:read chart:write folder:read folder:write (optional: team:read for teams, auth:read to list the token's scopes, auth:write for one-time editor sign-in links). Your role may also be read-only or without publish rights in this team or workspace, or a team rule disables this chart type, basemap or theme — ask a workspace admin. PDF/SVG export and some chart types require a paid Datawrapper plan.";
     case 404:
       return path.startsWith("/charts/")
         ? "Chart not found. Check the 5-character chart id (use search_charts to find it). It may have been deleted (see restore_charts)."
@@ -300,21 +300,26 @@ export class DatawrapperClient {
     return this.request<ChartList>(`/me/recently-${kind}-charts`, { query, signal });
   }
   getChart(id: string, signal?: AbortSignal) {
-    return this.request<Chart>(`/charts/${id}`, { query: { openComments: true }, signal });
+    return this.request<Chart>(`/charts/${encodeURIComponent(id)}`, {
+      query: { openComments: true },
+      signal,
+    });
   }
   createChart(body: CreateChartBody, signal?: AbortSignal) {
     return this.request<Chart>("/charts", { method: "POST", body, signal });
   }
   /** JSON merge patch: objects merge, arrays replace, `null` deletes a key. */
   patchChart(id: string, body: Record<string, unknown>, signal?: AbortSignal) {
-    return this.request<Chart>(`/charts/${id}`, { method: "PATCH", body, signal });
+    return this.request<Chart>(`/charts/${encodeURIComponent(id)}`, { method: "PATCH", body, signal });
   }
   getData(id: string, signal?: AbortSignal) {
-    return this.request<string | Record<string, unknown>>(`/charts/${id}/data`, { signal });
+    return this.request<string | Record<string, unknown>>(`/charts/${encodeURIComponent(id)}/data`, {
+      signal,
+    });
   }
   putData(id: string, data: string | Record<string, unknown>, signal?: AbortSignal) {
     const isJson = typeof data !== "string";
-    return this.request<void>(`/charts/${id}/data`, {
+    return this.request<void>(`/charts/${encodeURIComponent(id)}/data`, {
       method: "PUT",
       rawBody: {
         data: isJson ? JSON.stringify(data) : data,
@@ -324,29 +329,36 @@ export class DatawrapperClient {
     });
   }
   refreshData(id: string, signal?: AbortSignal) {
-    return this.request<void>(`/charts/${id}/data/refresh`, { method: "POST", signal });
+    return this.request<void>(`/charts/${encodeURIComponent(id)}/data/refresh`, { method: "POST", signal });
   }
   putAsset(id: string, asset: string, data: string, contentType: string, signal?: AbortSignal) {
-    return this.request<void>(`/charts/${id}/assets/${encodeURIComponent(asset)}`, {
+    return this.request<void>(`/charts/${encodeURIComponent(id)}/assets/${encodeURIComponent(asset)}`, {
       method: "PUT",
       rawBody: { data, contentType },
       signal,
     });
   }
   publish(id: string, signal?: AbortSignal, opts: { callWebhooks?: boolean; waitForImages?: boolean } = {}) {
-    return this.request<PublishResult>(`/charts/${id}/publish`, { method: "POST", body: opts, signal });
+    return this.request<PublishResult>(`/charts/${encodeURIComponent(id)}/publish`, {
+      method: "POST",
+      body: opts,
+      signal,
+    });
   }
   unpublish(id: string, signal?: AbortSignal) {
-    return this.request<void>(`/charts/${id}/unpublish`, { method: "POST", signal });
+    return this.request<void>(`/charts/${encodeURIComponent(id)}/unpublish`, { method: "POST", signal });
   }
   embedCodes(id: string, signal?: AbortSignal) {
-    return this.request<EmbedCode[]>(`/charts/${id}/embed-codes`, { signal });
+    return this.request<EmbedCode[]>(`/charts/${encodeURIComponent(id)}/embed-codes`, { signal });
   }
   /** Shareable URLs of a chart (e.g. the "standalone" page on datawrapper.de). */
   displayUrls(id: string, signal?: AbortSignal) {
-    return this.request<{ id: string; name: string; url: string }[]>(`/charts/${id}/display-urls`, {
-      signal,
-    });
+    return this.request<{ id: string; name: string; url: string }[]>(
+      `/charts/${encodeURIComponent(id)}/display-urls`,
+      {
+        signal,
+      },
+    );
   }
   oembed(
     url: string,
@@ -365,7 +377,7 @@ export class DatawrapperClient {
     });
   }
   deleteChart(id: string, permanent: boolean, signal?: AbortSignal) {
-    return this.request<void>(`/charts/${id}`, {
+    return this.request<void>(`/charts/${encodeURIComponent(id)}`, {
       method: "DELETE",
       query: { permanent: permanent || undefined },
       signal,
@@ -375,10 +387,10 @@ export class DatawrapperClient {
     return this.request<unknown>("/charts/restore", { method: "POST", body: { ids }, signal });
   }
   copyChart(id: string, signal?: AbortSignal) {
-    return this.request<Chart>(`/charts/${id}/copy`, { method: "POST", signal });
+    return this.request<Chart>(`/charts/${encodeURIComponent(id)}/copy`, { method: "POST", signal });
   }
   forkChart(id: string, signal?: AbortSignal) {
-    return this.request<Chart>(`/charts/${id}/fork`, { method: "POST", signal });
+    return this.request<Chart>(`/charts/${encodeURIComponent(id)}/fork`, { method: "POST", signal });
   }
   moveCharts(
     ids: string[],
@@ -395,7 +407,7 @@ export class DatawrapperClient {
     params: ExportParams,
     signal?: AbortSignal,
   ): Promise<{ bytes: Uint8Array; contentType: string }> {
-    const res = await this.request<Response>(`/charts/${id}/export/${format}`, {
+    const res = await this.request<Response>(`/charts/${encodeURIComponent(id)}/export/${format}`, {
       query: params as Record<string, string | number | boolean | undefined>,
       raw: true,
       signal,
@@ -422,11 +434,14 @@ export class DatawrapperClient {
     const body: Record<string, unknown> = { ...rest };
     if (borderWidth !== undefined || borderColor !== undefined)
       body.border = { width: borderWidth ?? 0, color: borderColor ?? "auto" };
-    const job = await this.request<{ url: string }>(`/charts/${id}/export/${format}/async`, {
-      method: "POST",
-      body,
-      signal,
-    });
+    const job = await this.request<{ url: string }>(
+      `/charts/${encodeURIComponent(id)}/export/${format}/async`,
+      {
+        method: "POST",
+        body,
+        signal,
+      },
+    );
     const statusPath = job.url.replace(/^https?:\/\/[^/]+/, "").replace(/^\/v3/, "");
     const deadline = Date.now() + (opts.timeoutMs ?? 120_000);
     for (let delay = opts.pollMs ?? 1000; ; delay = Math.min(delay * 1.3, 4000)) {
@@ -462,10 +477,10 @@ export class DatawrapperClient {
     return this.request<FolderList>("/folders", { query: { ...query, compact: true }, signal });
   }
   folder(id: number, signal?: AbortSignal) {
-    return this.request<Folder>(`/folders/${id}`, { signal });
+    return this.request<Folder>(`/folders/${encodeURIComponent(id)}`, { signal });
   }
   deleteFolder(id: number, signal?: AbortSignal) {
-    return this.request<void>(`/folders/${id}`, { method: "DELETE", signal });
+    return this.request<void>(`/folders/${encodeURIComponent(id)}`, { method: "DELETE", signal });
   }
   createFolder(
     body: { name: string; parentId?: number; teamId?: string; workspace?: string },
@@ -475,7 +490,7 @@ export class DatawrapperClient {
   }
   /** Rename a folder (PATCH /folders/{id}). */
   updateFolder(id: number, body: { name?: string }, signal?: AbortSignal) {
-    return this.request<Folder>(`/folders/${id}`, { method: "PATCH", body, signal });
+    return this.request<Folder>(`/folders/${encodeURIComponent(id)}`, { method: "PATCH", body, signal });
   }
   /** Move folders (with their subfolders and charts) under another folder or team. */
   moveFolders(ids: number[], destination: FolderDestination, signal?: AbortSignal) {
@@ -508,10 +523,10 @@ export class DatawrapperClient {
     });
   }
   comments(id: string, signal?: AbortSignal) {
-    return this.request<ChartComment[]>(`/charts/${id}/comments`, { signal });
+    return this.request<ChartComment[]>(`/charts/${encodeURIComponent(id)}/comments`, { signal });
   }
   addComment(id: string, body: string, parentId: number | undefined, signal?: AbortSignal) {
-    return this.request<ChartComment>(`/charts/${id}/comments`, {
+    return this.request<ChartComment>(`/charts/${encodeURIComponent(id)}/comments`, {
       method: "POST",
       body: { body, ...(parentId ? { parentId } : {}) },
       signal,

@@ -12,12 +12,22 @@ import type { OAuthMetadata } from "@modelcontextprotocol/server";
 import type { Context, Hono } from "hono";
 import { DatawrapperClient } from "../dw/client.js";
 import { TtlCache } from "../lib/cache.js";
-import { type ClientError, redirectAllowed, resolveClient, validRedirectUri } from "./clients.js";
+import {
+  type ClientError,
+  type ResolvedClient,
+  redirectAllowed,
+  redirectLabel,
+  redirectMatchesClient,
+  resolveClient,
+  validRedirectUri,
+} from "./clients.js";
 import { seal, sha256, signClientId, type TokenKeys, unseal } from "./crypto.js";
 import { consentPage, errorPage, type LegalLinks } from "./pages.js";
 
 export const ACCESS_TTL = 60 * 60; // 1 hour
 export const REFRESH_TTL = 90 * 24 * 60 * 60; // 90 days
+/** Absolute connection lifetime: refreshing never extends a sign-in beyond this (then reconnect). */
+export const SESSION_MAX_AGE = 180 * 24 * 60 * 60; // 180 days
 const CODE_TTL = 5 * 60;
 const AUTHREQ_TTL = 15 * 60;
 export const SCOPE = "datawrapper";
@@ -65,6 +75,8 @@ type TokenGrant = {
   cnm?: string;
   /** Sign-in country, ISO code (statistics only). */
   ctry?: string;
+  /** Sign-in time (unix seconds); caps the connection at SESSION_MAX_AGE. */
+  ati: number;
 };
 
 interface AuthRequest {
@@ -89,6 +101,30 @@ export function consentHeaders(): Record<string, string> {
     "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'",
     "Referrer-Policy": "no-referrer",
   };
+}
+
+function consentFor(
+  o: OAuthOptions,
+  client: ResolvedClient | undefined,
+  redirectUri: string,
+  ticket: string,
+  error?: string,
+): string {
+  const c = client ?? {
+    name: "MCP client",
+    kind: "dcr" as const,
+    known: false,
+    redirectUris: [],
+    clientId: "",
+  };
+  return consentPage({
+    legal: o.legal,
+    client: { name: c.name, kind: c.kind, host: c.host, known: c.known },
+    redirect: redirectLabel(redirectUri),
+    redirectMatches: client ? redirectMatchesClient(client, redirectUri) : false,
+    ticket,
+    error,
+  });
 }
 
 function oauthError(c: Context, status: 400 | 401, error: string, description: string) {
@@ -217,17 +253,7 @@ export function mountOAuth(app: Hono, o: OAuthOptions) {
       resource,
     };
     const ticket = await seal(o.keys, "authreq", { req }, AUTHREQ_TTL);
-    return c.html(
-      consentPage({
-        legal: o.legal,
-        clientName: client.name,
-        redirectHost: new URL(q.redirect_uri).host,
-        ticket,
-        verified: client.kind === "cimd",
-      }),
-      200,
-      consentHeaders(),
-    );
+    return c.html(consentFor(o, client, q.redirect_uri, ticket), 200, consentHeaders());
   });
 
   app.post("/authorize", async (c) => {
@@ -248,13 +274,13 @@ export function mountOAuth(app: Hono, o: OAuthOptions) {
     const name = client?.name ?? "MCP client";
     if (!/^[A-Za-z0-9]{20,}$/.test(dwToken)) {
       return c.html(
-        consentPage({
-          legal: o.legal,
-          clientName: name,
-          redirectHost: new URL(req.redirect_uri).host,
-          ticket: String(form.ticket),
-          error: "Please paste a valid Datawrapper API token.",
-        }),
+        consentFor(
+          o,
+          client,
+          req.redirect_uri,
+          String(form.ticket),
+          "Please paste a valid Datawrapper API token.",
+        ),
         400,
         consentHeaders(),
       );
@@ -262,13 +288,7 @@ export function mountOAuth(app: Hono, o: OAuthOptions) {
     const check = await checkDatawrapperToken(o, dwToken);
     if (!check.ok) {
       return c.html(
-        consentPage({
-          legal: o.legal,
-          clientName: name,
-          redirectHost: new URL(req.redirect_uri).host,
-          ticket: String(form.ticket),
-          error: check.message,
-        }),
+        consentFor(o, client, req.redirect_uri, String(form.ticket), check.message),
         400,
         consentHeaders(),
       );
@@ -277,7 +297,15 @@ export function mountOAuth(app: Hono, o: OAuthOptions) {
     const code = await seal(
       o.keys,
       "code",
-      { req, dwt: dwToken, uid: check.id, unm: check.user, cnm: name.slice(0, 40), ctry },
+      {
+        req,
+        dwt: dwToken,
+        uid: check.id,
+        unm: check.user,
+        cnm: name.slice(0, 40),
+        ctry,
+        ati: Math.floor(Date.now() / 1000),
+      },
       CODE_TTL,
     );
     return redirectWith(c, req.redirect_uri, { code, state: req.state }, iss);
@@ -293,6 +321,8 @@ export function mountOAuth(app: Hono, o: OAuthOptions) {
 
     // cnm/ctry (client name, sign-in country) only feed the anonymous usage statistics.
     const issue = async (p: TokenGrant & { resource: string }) => {
+      const remaining = p.ati + SESSION_MAX_AGE - Math.floor(Date.now() / 1000);
+      const accessTtl = Math.max(60, Math.min(ACCESS_TTL, remaining));
       const access_token = await seal(
         o.keys,
         "access",
@@ -305,16 +335,16 @@ export function mountOAuth(app: Hono, o: OAuthOptions) {
           cnm: p.cnm,
           ctry: p.ctry,
         },
-        ACCESS_TTL,
+        accessTtl,
       );
       const refresh_token = await seal(
         o.keys,
         "refresh",
-        { dwt: p.dwt, uid: p.uid, cid: p.cid, aud: p.resource, cnm: p.cnm, ctry: p.ctry },
-        REFRESH_TTL,
+        { dwt: p.dwt, uid: p.uid, cid: p.cid, aud: p.resource, cnm: p.cnm, ctry: p.ctry, ati: p.ati },
+        Math.max(60, Math.min(REFRESH_TTL, remaining)),
       );
       return c.json(
-        { access_token, token_type: "Bearer", expires_in: ACCESS_TTL, refresh_token, scope: SCOPE },
+        { access_token, token_type: "Bearer", expires_in: accessTtl, refresh_token, scope: SCOPE },
         200,
         {
           "Cache-Control": "no-store",
@@ -324,7 +354,7 @@ export function mountOAuth(app: Hono, o: OAuthOptions) {
     };
 
     if (grant === "authorization_code") {
-      let code: { req: AuthRequest; dwt: string; uid: number; cnm?: string; ctry?: string };
+      let code: { req: AuthRequest; dwt: string; uid: number; cnm?: string; ctry?: string; ati?: number };
       try {
         code = await unseal(o.keys, "code", String(form.code ?? ""));
       } catch {
@@ -350,19 +380,28 @@ export function mountOAuth(app: Hono, o: OAuthOptions) {
         cid: code.req.client_id,
         cnm: code.cnm,
         ctry: code.ctry,
+        ati: code.ati ?? Math.floor(Date.now() / 1000),
         resource,
       });
     }
 
     if (grant === "refresh_token") {
-      let rt: TokenGrant & { aud: string };
+      let rt: Omit<TokenGrant, "ati"> & { aud: string; ati?: number; iat?: number };
       try {
-        rt = await unseal<TokenGrant & { aud: string }>(o.keys, "refresh", String(form.refresh_token ?? ""));
+        rt = await unseal<Omit<TokenGrant, "ati"> & { aud: string; ati?: number }>(
+          o.keys,
+          "refresh",
+          String(form.refresh_token ?? ""),
+        );
       } catch {
         return oauthError(c, 400, "invalid_grant", "refresh token is invalid or expired");
       }
       if (form.client_id && form.client_id !== rt.cid)
         return oauthError(c, 400, "invalid_grant", "client_id mismatch");
+      // Refresh tokens issued before the lifetime cap carry no sign-in time: their own issue time starts it.
+      const ati = rt.ati ?? rt.iat ?? Math.floor(Date.now() / 1000);
+      if (ati + SESSION_MAX_AGE <= Math.floor(Date.now() / 1000))
+        return oauthError(c, 400, "invalid_grant", "the connection has expired; reconnect to sign in again");
       // The Datawrapper token may have been revoked in the meantime.
       const check = await checkDatawrapperToken(o, rt.dwt);
       if (!check.ok)
@@ -372,7 +411,7 @@ export function mountOAuth(app: Hono, o: OAuthOptions) {
           "invalid_grant",
           "the linked Datawrapper token is no longer valid; reconnect",
         );
-      return issue({ dwt: rt.dwt, uid: rt.uid, cid: rt.cid, cnm: rt.cnm, ctry: rt.ctry, resource });
+      return issue({ dwt: rt.dwt, uid: rt.uid, cid: rt.cid, cnm: rt.cnm, ctry: rt.ctry, ati, resource });
     }
     return oauthError(c, 400, "unsupported_grant_type", "use authorization_code or refresh_token");
   });

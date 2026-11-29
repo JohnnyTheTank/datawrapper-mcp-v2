@@ -137,7 +137,10 @@ export function createHttpApp(config: Config, opts: HttpOptions) {
       createServer(
         {
           config,
-          tokenFor: (c) => (c.authInfo?.extra?.datawrapperToken as string | undefined) ?? config.token,
+          // The server's own token only serves unauthenticated local mode; every other caller uses
+          // the token from its verified bearer, never the operator's.
+          tokenFor: (c) =>
+            opts.noAuth ? config.token : (c.authInfo?.extra?.datawrapperToken as string | undefined),
           fetch: opts.fetch,
         },
         ctx,

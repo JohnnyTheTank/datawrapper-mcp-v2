@@ -16,7 +16,8 @@ ol{padding-left:20px;margin:12px 0}li{margin:6px 0}code{font-size:13px;backgroun
 label{display:block;font-weight:600;margin:16px 0 6px}input[type=password]{width:100%;padding:10px;border:1px solid var(--border);border-radius:8px;background:var(--bg);color:var(--fg);font:14px ui-monospace,Menlo,monospace}
 .row{display:flex;flex-direction:row-reverse;gap:10px;margin-top:18px}button{flex:1;padding:10px;border-radius:8px;border:1px solid var(--border);background:var(--card);color:var(--fg);font:inherit;cursor:pointer}
 button.primary{background:var(--accent);border-color:transparent;color:#fff;font-weight:600}.err{color:var(--err);font-weight:600}
-.badge{display:inline-block;font-size:12px;padding:1px 8px;border-radius:999px;border:1px solid var(--border)}a{color:var(--accent)}
+.badge{display:inline-block;font-size:12px;padding:1px 8px;border-radius:999px;border:1px solid var(--border)}.badge.warn{border-color:var(--err);color:var(--err)}
+.caution{border-left:3px solid var(--err);padding:6px 10px;background:var(--bg);border-radius:4px}a{color:var(--accent)}
 .wrap{max-width:480px;width:100%}.wide{max-width:680px}footer{text-align:center;margin-top:14px;font-size:13px;color:var(--muted)}footer a{color:var(--muted);margin:0 8px}
 h2{font-size:16px;margin:20px 0 4px}ul{padding-left:20px;margin:8px 0}`;
 
@@ -41,22 +42,47 @@ function shell(title: string, body: string, legal: LegalLinks = {}, wide = false
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title><style>${STYLE}</style></head><body><div class="wrap${wide ? " wide" : ""}"><main class="card">${body}</main>${footer(legal)}</div></body></html>`;
 }
 
+export interface ConsentClient {
+  name: string;
+  kind: "cimd" | "dcr";
+  /** CIMD: domain that published the client metadata. */
+  host?: string;
+  known: boolean;
+}
+
+/** Who is asking, as far as the server can tell. Names chosen by the client itself are never shown as fact. */
+function clientIdentity(c: ConsentClient): string {
+  if (c.known)
+    return `<strong>${esc(c.name)}</strong> <span class="badge">verified${c.host ? ` · ${esc(c.host)}` : ""}</span>`;
+  if (c.kind === "cimd" && c.host) {
+    const sameName = c.name.toLowerCase() === c.host.replace(/:\d+$/, "").toLowerCase();
+    return `The app from <strong>${esc(c.host)}</strong>${sameName ? "" : ` (calls itself “${esc(c.name)}”)`}`;
+  }
+  return `An app calling itself <strong>“${esc(c.name)}”</strong> <span class="badge warn">unverified</span>`;
+}
+
 export function consentPage(p: {
-  clientName: string;
-  redirectHost: string;
+  client: ConsentClient;
+  /** Where the browser is sent after connecting (host or app scheme). */
+  redirect: string;
+  /** The redirect goes back to the client's own verified domain. */
+  redirectMatches: boolean;
   ticket: string;
   error?: string;
-  verified?: boolean;
   legal?: LegalLinks;
 }): string {
+  const warning = p.client.known
+    ? ""
+    : `<p class="caution" role="note">Only continue if you started connecting from your own AI app just now${p.redirectMatches ? "" : ` and you recognise <code>${esc(p.redirect)}</code>`}. Whoever receives this connection can create, edit, publish and delete charts in your account.</p>`;
   return shell(
     "Connect Datawrapper",
     `<h1>Connect Datawrapper</h1>
-<p><strong>${esc(p.clientName)}</strong> ${p.verified ? '<span class="badge">verified client</span>' : ""} wants to create and edit charts in your Datawrapper account.</p>
-<p class="muted">You will be sent back to <code>${esc(p.redirectHost)}</code>.</p>
+<p>${clientIdentity(p.client)} wants to create, edit and publish charts in your Datawrapper account.</p>
+<p>After connecting you will be sent to <strong><code>${esc(p.redirect)}</code></strong>.</p>
+${warning}
 <ol>
 <li>Open <a href="https://app.datawrapper.de/account/api-tokens" target="_blank" rel="noopener noreferrer">Datawrapper → Settings → API tokens</a> and create a token.</li>
-<li>Give it the scopes <code>chart:read</code> <code>chart:write</code> <code>folder:read</code> <code>folder:write</code> <code>auth:read</code> <code>auth:write</code> (add <code>team:read</code> for team folders).</li>
+<li>Give it the scopes <code>chart:read</code> <code>chart:write</code> <code>folder:read</code> <code>folder:write</code>. Optional: <code>team:read</code> (team folders), <code>auth:read</code> (show the token's scopes), <code>auth:write</code> (one-time sign-in links to the editor).</li>
 <li>Paste it below. It is stored only inside your encrypted connection tokens — never shown to the AI.</li>
 </ol>
 <form method="post" action="/authorize">
@@ -66,7 +92,7 @@ export function consentPage(p: {
 ${p.error ? `<p class="err" role="alert">${esc(p.error)}</p>` : ""}
 <div class="row"><button type="submit" name="action" value="allow" class="primary">Connect</button><button type="submit" name="action" value="deny" formnovalidate>Cancel</button></div>
 </form>
-<p class="muted">Revoke access any time by deleting the token in Datawrapper.</p>`,
+<p class="muted">Revoke access any time by deleting the token in Datawrapper. Connections end after 180 days at the latest.</p>`,
     p.legal,
   );
 }
@@ -114,7 +140,7 @@ export function privacyPage(p: { host: string; legal?: LegalLinks }): string {
 <ul>
 <li>You enter the token once on the sign-in page. It is checked against Datawrapper and then stored only inside encrypted (AES-256-GCM) connection tokens that are handed to your MCP client.</li>
 <li>The server does not save the token, does not log it and never returns it to the AI model.</li>
-<li>Access tokens expire after 1 hour, refresh tokens after 90 days. Delete the API token in Datawrapper to revoke access at any time.</li>
+<li>Access tokens expire after 1 hour, refresh tokens after 90 days; a connection ends 180 days after sign-in at the latest. Delete the API token in Datawrapper to revoke access at any time.</li>
 </ul>
 <h2>Data processed</h2>
 <ul>

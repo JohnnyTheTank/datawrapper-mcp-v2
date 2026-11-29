@@ -1,19 +1,68 @@
 /** Chart creation and editing tools. */
-import type { CallToolResult, ContentBlock } from "@modelcontextprotocol/server";
+import type { CallToolResult, ContentBlock, InputRequiredResult } from "@modelcontextprotocol/server";
 import * as z from "zod/v4";
 import { APP_TOOL_META } from "../app/meta.js";
 import { renderPreview } from "../charts/preview.js";
 import { chartUrls, createChart, editorUrl, updateChart } from "../charts/service.js";
 import { chartContentFields, previewField } from "../charts/spec.js";
+import { DatawrapperApiError } from "../dw/client.js";
 import type { Chart, LoginStep } from "../dw/types.js";
 import { plural } from "../lib/text.js";
 import { formatDiff } from "../metadata/merge.js";
 import { chartHeader, chartStructured } from "./format.js";
-import { bullet, quotaNote, safe, section, type ToolEnv, text } from "./util.js";
+import { bullet, confirmAction, declinedText, quotaNote, safe, section, type ToolEnv, text } from "./util.js";
 
 const chartId = z.string().regex(/^[A-Za-z0-9]{5}$/, "Chart ids are 5 characters, e.g. 'aBc12'.");
 
+const externalConfirmed = z
+  .boolean()
+  .optional()
+  .describe(
+    "Only used when the call sets a new external_url or external_metadata_url: true means the user explicitly approved letting Datawrapper fetch that exact URL. Without it, clients with elicitation show a confirmation dialog.",
+  );
+
+/** URLs Datawrapper's servers would fetch for this call (live data and live metadata), incl. raw metadata. */
+function externalUrls(input: { data?: unknown; metadata?: Record<string, unknown> }): string[] {
+  const d = (input.data ?? {}) as Record<string, unknown>;
+  const raw = (input.metadata?.data ?? {}) as Record<string, unknown>;
+  const urls = [d.external_url, d.external_metadata_url, raw["external-data"], raw["external-metadata"]];
+  return [...new Set(urls.filter((u): u is string => typeof u === "string" && u.trim() !== ""))];
+}
+
 export function registerChartTools({ server, client, config }: ToolEnv) {
+  /**
+   * Setting a live-data URL makes Datawrapper's servers request it again and again, so the whole URL
+   * (and anything encoded in it) reaches that site: a confirmed step, like publishing.
+   */
+  function confirmExternal(
+    urls: string[],
+    userConfirmed: boolean | undefined,
+    ctx: Parameters<typeof confirmAction>[1],
+  ): CallToolResult | InputRequiredResult | undefined {
+    if (!urls.length) return undefined;
+    const list = urls.map((u) => `- ${u}`).join("\n");
+    const conf = confirmAction(
+      server,
+      ctx,
+      `Let Datawrapper fetch live data from this address?\n${list}\nDatawrapper's servers request it regularly; the full URL is sent to that site.`,
+      userConfirmed,
+      config.requireElicitation,
+    );
+    if (conf.status === "confirmed") return undefined;
+    if (conf.status === "ask") return conf.result;
+    if (conf.status === "unsupported")
+      return text(
+        "This server requires a confirmation dialog for external data URLs, but the client does not support elicitation. Upload the data directly (data.csv) instead.",
+        { isError: true },
+      );
+    if (conf.status === "declined")
+      return text(declinedText("Nothing saved.", config.requireElicitation), { isError: true });
+    return text(
+      `Nothing saved. Show the user the external URL(s) Datawrapper would fetch:\n${list}\nand ask for confirmation, then call again with user_confirmed: true.`,
+      { isError: true },
+    );
+  }
+
   const wantPreview = (arg: string | undefined, kind: "create" | "update") => {
     if (arg === "none") return false;
     if (arg === "png") return true;
@@ -73,6 +122,7 @@ export function registerChartTools({ server, client, config }: ToolEnv) {
           ),
         workspace: z.string().optional().describe("Workspace slug for the new chart (see whoami)."),
         preview: previewField,
+        user_confirmed: externalConfirmed,
       }),
       annotations: {
         readOnlyHint: false,
@@ -82,8 +132,10 @@ export function registerChartTools({ server, client, config }: ToolEnv) {
       },
       _meta: APP_TOOL_META,
     },
-    safe(async (input, ctx): Promise<CallToolResult> => {
+    safe(async (input, ctx): Promise<CallToolResult | InputRequiredResult> => {
       const signal = ctx.mcpReq.signal;
+      const stop = confirmExternal(externalUrls(input), input.user_confirmed, ctx);
+      if (stop) return stop;
       const res = await createChart(client(), input, signal);
       const urls = chartUrls(res.chart);
       const lines = [
@@ -138,12 +190,25 @@ export function registerChartTools({ server, client, config }: ToolEnv) {
           ),
         dry_run: z.boolean().optional().describe("Return the diff without saving."),
         preview: previewField,
+        user_confirmed: externalConfirmed,
       }),
       annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: true },
       _meta: APP_TOOL_META,
     },
-    safe(async (input, ctx): Promise<CallToolResult> => {
+    safe(async (input, ctx): Promise<CallToolResult | InputRequiredResult> => {
       const signal = ctx.mcpReq.signal;
+      const requested = input.dry_run ? [] : externalUrls(input);
+      if (requested.length) {
+        // Only URLs the chart does not use yet need a confirmation.
+        const current = (await client().getChart(input.chart_id, signal)).metadata.data ?? {};
+        const known = [current["external-data"], current["external-metadata"]];
+        const stop = confirmExternal(
+          requested.filter((u) => !known.includes(u)),
+          input.user_confirmed,
+          ctx,
+        );
+        if (stop) return stop;
+      }
       const res = await updateChart(client(), input, signal);
       const diffText = formatDiff(res.changes);
       if (res.dryRun) {
@@ -398,9 +463,20 @@ export function registerChartTools({ server, client, config }: ToolEnv) {
       },
     },
     safe(async ({ chart_id, step }, ctx) => {
-      const res = await client().loginToken(chart_id, (step ?? "visualize") as LoginStep, ctx.mcpReq.signal);
+      const plain = editorUrl(chart_id, step ?? "visualize");
+      let res: { redirect_url: string };
+      try {
+        res = await client().loginToken(chart_id, (step ?? "visualize") as LoginStep, ctx.mcpReq.signal);
+      } catch (e) {
+        // Tokens without the optional auth:write scope cannot create sign-in links.
+        if (e instanceof DatawrapperApiError && e.status === 403)
+          return text(
+            `Editor link (opens after signing in to Datawrapper): ${plain}\nA one-time sign-in link needs the optional token scope auth:write.`,
+          );
+        throw e;
+      }
       return text(
-        `One-time editor link (expires in 5 minutes, works once):\n${res.redirect_url}\n\nWithout it: ${editorUrl(chart_id, step ?? "visualize")}`,
+        `One-time sign-in link for the user (expires in 5 minutes, works once; it signs into their Datawrapper account, so it is for them only):\n${res.redirect_url}\n\nWithout sign-in link: ${plain}`,
       );
     }),
   );

@@ -67,7 +67,7 @@
 ## 🚀 Quickstart
 
 1. **Add the server** `https://datawrapper-mcp.alpacatools.org/mcp` to your client — in claude.ai: *Settings → Connectors → Add custom connector*. Other clients: [Connect your client](#-connect-your-client).
-2. **Sign in.** A Datawrapper page opens: create an [API token](https://app.datawrapper.de/account/api-tokens) with the scopes `chart:read` `chart:write` `folder:read` `folder:write` `auth:read` `auth:write` (+ `team:read` for team folders) and paste it.
+2. **Sign in.** A Datawrapper page opens: create an [API token](https://app.datawrapper.de/account/api-tokens) with the scopes `chart:read` `chart:write` `folder:read` `folder:write` and paste it. Optional: `team:read` (team folders), `auth:read` (show the token's scopes in `whoami`), `auth:write` (one-time editor sign-in links from `open_in_editor`).
 3. **Ask for a chart:**
 
    > *Look up annual inflation in Germany, France and Italy since 2015 (Eurostat) and make a line chart — highlight Germany and shade the 2022 energy crisis.*
@@ -410,7 +410,7 @@ For local and self-hosted servers (the hosted server uses the defaults).
 | `DATAWRAPPER_API_KEY`    | —                      | Datawrapper API token (stdio and `MCP_AUTH=none`)                                           |
 | `DW_MCP_INSTRUCTIONS`    | —                      | House style added to the server instructions, e.g. *“Always use theme X, byline Data Team”* |
 | `DW_PREVIEW`             | `auto`                 | PNG preview after create/update: `auto`, `always`, `never`                                  |
-| `DW_REQUIRE_ELICITATION` | `false`                | `true` = publish/unpublish/delete only through the client's confirmation dialog             |
+| `DW_REQUIRE_ELICITATION` | `false`                | `true` = publish/unpublish/delete, comments and external data URLs only through the client's confirmation dialog |
 | `DW_EXPORT_DIR`          | `./exports`            | Where `export_chart(save_to)` writes files (stdio only)                                     |
 | `PUBLIC_URL`             | `http://HOST:PORT`     | Public base URL of the HTTP server (OAuth issuer and resource)                              |
 | `OAUTH_SECRET`           | ephemeral on localhost | ≥ 32-byte secret for token encryption; keep it stable across restarts and instances         |
@@ -445,9 +445,11 @@ The option catalog in `src/catalog/` comes from Datawrapper's own `defaultMetada
 > [!IMPORTANT]
 > Your Datawrapper token never appears in tool schemas, results or logs. On a remote server it exists only inside AES-256-GCM-encrypted tokens.
 
-- **Confirmation for consequential actions** — publish, unpublish and delete need the user's OK: an explicit `user_confirmed` flag after they agreed in the chat, otherwise the client's confirmation dialog (MCP elicitation); `DW_REQUIRE_ELICITATION=true` allows the dialog only. Deleting goes to the trash first.
-- **OAuth 2.1** — PKCE (S256), single-use codes, audience-bound 1 h access tokens, refresh tokens re-checked against Datawrapper, Client ID Metadata Documents and dynamic registration.
-- **Hardening** — Host/Origin validation (DNS rebinding), per-token and per-IP rate limits (claude.ai's shared egress gets its own tier), strict CSP on the consent page, no token passthrough by default.
+- **Confirmation for consequential actions** — publish, unpublish, delete, comments and new external data URLs (which Datawrapper's servers then fetch) need the user's OK: an explicit `user_confirmed` flag after they agreed in the chat, otherwise the client's confirmation dialog (MCP elicitation). Permanent deletion accepts only the dialog; deleting goes to the trash first.
+- **Prompt injection** — chart data, comments and charts shared by others can contain text aimed at the AI. The `user_confirmed` flag is set by the model, so on a self-hosted server `DW_REQUIRE_ELICITATION=true` makes every consequential action wait for a human in the client's dialog (clients without dialogs can then not publish or delete).
+- **Least privilege** — the token only needs `chart:read` `chart:write` `folder:read` `folder:write`; `auth:write` (one-time sign-in links) and `auth:read` are optional.
+- **OAuth 2.1** — PKCE (S256), single-use codes, audience-bound 1 h access tokens, refresh tokens re-checked against Datawrapper, connections end 180 days after sign-in, Client ID Metadata Documents and dynamic registration. The consent page names a client by the domain that published its metadata; self-chosen names of registered clients are marked unverified.
+- **Hardening** — Host/Origin validation (DNS rebinding), per-token and per-IP rate limits (claude.ai's shared egress gets its own tier), strict CSP on the consent page, no token passthrough by default, metadata documents fetched only from public addresses with the checked DNS answer pinned.
 - **Limits of the stateless design** — refresh-token reuse is not detected, and single-use codes are tracked per instance. Revoke access any time by deleting the token in Datawrapper.
 
 ## ❓ FAQ
