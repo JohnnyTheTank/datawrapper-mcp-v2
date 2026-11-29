@@ -9,7 +9,7 @@ export default defineConfig({
   plugins: [viteSingleFile()],
   build: {
     outDir: resolve(root, "../dist/app"),
-    emptyOutDir: true,
+    emptyOutDir: true, // only dist/app
     target: "es2022",
     rollupOptions: { input: resolve(root, "chart-viewer.html") },
   },
