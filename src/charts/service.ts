@@ -3,7 +3,7 @@
  * create/patch/upload in as few API calls as possible, and report partial failures precisely.
  */
 import { type AnnotationInput, buildAnnotations } from "../catalog/annotations.js";
-import { checkVisualize } from "../catalog/options.js";
+import { checkVisualize, optionsFor } from "../catalog/options.js";
 import { type ChartTypeInfo, getChartType, resolveChartType } from "../catalog/registry.js";
 import { applyStyle, type Style } from "../catalog/style.js";
 import {
@@ -657,15 +657,23 @@ export async function buildChart(
   }
 
   // Line/area charts over a few years label the axis with months ("Jan 2018, Apr …") unless
-  // told otherwise (verified live): years get a year format.
-  if (
-    !opts.current &&
-    data?.columns[0]?.datePrecision === "year" &&
-    type.family === "lines" &&
-    input.style?.x_format === undefined &&
-    input.visualize?.["x-grid-format"] === undefined
-  )
-    meta.visualize!["x-grid-format"] = "YYYY";
+  // told otherwise (verified live): years get a year format. The ticks stay quarterly, so a
+  // year format alone repeats each year ("2020 2020 2020 2020 2021 …"; verified live): place
+  // ticks on whole years too.
+  const yearCol = data?.columns[0];
+  if (!opts.current && yearCol?.datePrecision === "year" && type.family === "lines") {
+    if (input.style?.x_format === undefined && input.visualize?.["x-grid-format"] === undefined)
+      meta.visualize!["x-grid-format"] = "YYYY";
+    if (
+      yearCol.min !== undefined &&
+      yearCol.max !== undefined &&
+      input.style?.x_ticks === undefined &&
+      !input.visualize?.["custom-ticks-x"] &&
+      !meta.visualize!["custom-ticks-x"] &&
+      optionsFor(type.id).has("custom-ticks-x")
+    )
+      meta.visualize!["custom-ticks-x"] = yearTicks(yearCol.min, yearCol.max).join(",");
+  }
 
   // Scatter axes of years as dates get month or repeated year ticks ("Jan 2023, Apr …", "2022,
   // 2022, …"; verified live): read them as numbers without thousands separator instead.
@@ -695,11 +703,12 @@ export async function buildChart(
           input.style?.[ticksKey as "y_ticks"] === undefined &&
           !cur?.ticks?.length
         ) {
-          const span = col.max - col.min;
-          const step = span <= 10 ? 1 : span <= 20 ? 2 : span <= 50 ? 5 : 10;
-          const ticks: number[] = [];
-          for (let t = Math.ceil(col.min / step) * step; t <= col.max; t += step) ticks.push(t);
-          meta.visualize![axisKey] = { log: false, range: ["", ""], ...(cur ?? {}), ticks };
+          meta.visualize![axisKey] = {
+            log: false,
+            range: ["", ""],
+            ...(cur ?? {}),
+            ticks: yearTicks(col.min, col.max),
+          };
         }
         const cf = { ...((meta.data!["column-format"] as Record<string, Record<string, unknown>>) ?? {}) };
         cf[col.name] = { ...(cf[col.name] ?? {}), type: "number" };
@@ -808,6 +817,15 @@ export async function buildChart(
   if (input.metadata) metadata = mergePatches(metadata, input.metadata);
 
   return { metadata, upload, externalData, customBasemap, warnings: dedupe(warnings), notes, data };
+}
+
+/** Ticks on whole years (every 1, 2, 5, 10, … years) — at most 11, from the first to the last year. */
+export function yearTicks(min: number, max: number): number[] {
+  const span = max - min;
+  const step = [1, 2, 5, 10, 20, 25, 50, 100, 200, 500].find((s) => span / s <= 10) ?? 1000;
+  const ticks: number[] = [];
+  for (let t = Math.ceil(min / step) * step; t <= max; t += step) ticks.push(t);
+  return ticks;
 }
 
 function yearsAsHeaders(type: ChartTypeInfo, data: NormalizedData, input: ChartContentInput): boolean {
