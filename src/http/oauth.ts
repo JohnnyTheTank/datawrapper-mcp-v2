@@ -61,6 +61,21 @@ interface AuthRequest {
   resource: string;
 }
 
+/**
+ * Headers for the consent page. Browsers apply `form-action` to the redirect that follows the
+ * form POST too, so the client's redirect target must be allowed or "Connect" is silently blocked.
+ */
+export function consentHeaders(redirectUri: string): Record<string, string> {
+  const u = new URL(redirectUri);
+  const target = u.protocol === "http:" || u.protocol === "https:" ? u.origin : u.protocol; // custom scheme: "vscode:"
+  return {
+    "Cache-Control": "no-store",
+    "X-Frame-Options": "DENY",
+    "Content-Security-Policy": `default-src 'none'; style-src 'unsafe-inline'; form-action 'self' ${target}; frame-ancestors 'none'`,
+    "Referrer-Policy": "no-referrer",
+  };
+}
+
 function oauthError(c: Context, status: 400 | 401, error: string, description: string) {
   return c.json({ error, error_description: description }, status, { "Cache-Control": "no-store" });
 }
@@ -196,13 +211,7 @@ export function mountOAuth(app: Hono, o: OAuthOptions) {
         verified: client.kind === "cimd",
       }),
       200,
-      {
-        "Cache-Control": "no-store",
-        "X-Frame-Options": "DENY",
-        "Content-Security-Policy":
-          "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'",
-        "Referrer-Policy": "no-referrer",
-      },
+      consentHeaders(q.redirect_uri),
     );
   });
 
@@ -232,6 +241,7 @@ export function mountOAuth(app: Hono, o: OAuthOptions) {
           error: "Please paste a valid Datawrapper API token.",
         }),
         400,
+        consentHeaders(req.redirect_uri),
       );
     }
     const check = await checkDatawrapperToken(o, dwToken);
@@ -245,6 +255,7 @@ export function mountOAuth(app: Hono, o: OAuthOptions) {
           error: check.message,
         }),
         400,
+        consentHeaders(req.redirect_uri),
       );
     }
     const code = await seal(o.keys, "code", { req, dwt: dwToken, uid: check.id, unm: check.user }, CODE_TTL);
