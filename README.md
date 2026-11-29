@@ -20,7 +20,7 @@
   <p>
     <a href="https://www.npmjs.com/package/datawrapper-mcp"><img src="https://img.shields.io/npm/v/datawrapper-mcp.svg?color=cb3837&label=npm" alt="npm version"></a>
     <a href="https://registry.modelcontextprotocol.io/v0.1/servers?search=datawrapper-mcp-v2"><img src="https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fregistry.modelcontextprotocol.io%2Fv0.1%2Fservers%2Fio.github.JohnnyTheTank%252Fdatawrapper-mcp-v2%2Fversions%2Flatest&query=%24.server.version&label=MCP%20Registry&logo=modelcontextprotocol" alt="MCP Registry"></a>
-    <a href="https://www.npmjs.com/package/datawrapper-mcp"><img src="https://img.shields.io/npm/dm/datawrapper-mcp.svg" alt="npm downloads"></a>
+    <a href="https://modelcontextprotocol.io/specification/2026-07-28"><img src="https://img.shields.io/badge/MCP_spec-2026--07--28-6e40c9?logo=modelcontextprotocol" alt="MCP spec 2026-07-28"></a>
     <a href="https://github.com/JohnnyTheTank/datawrapper-mcp-v2/actions/workflows/ci.yml"><img src="https://github.com/JohnnyTheTank/datawrapper-mcp-v2/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
     <a href="LICENSE"><img src="https://img.shields.io/github/license/JohnnyTheTank/datawrapper-mcp-v2" alt="MIT license"></a>
   </p>
@@ -149,19 +149,19 @@ Real charts produced by this server — each from a single `create_chart` call.
 
 <table>
   <tr>
-    <td align="center" width="33%"><img src="https://raw.githubusercontent.com/JohnnyTheTank/datawrapper-mcp-v2/main/docs/assets/gallery/lines.png" width="260" alt="Line chart with a highlighted series and a shaded period"><br><sub><b>Line</b> · highlight + range annotation</sub></td>
-    <td align="center" width="33%"><img src="https://raw.githubusercontent.com/JohnnyTheTank/datawrapper-mcp-v2/main/docs/assets/gallery/bars.png" width="260" alt="Sorted bar chart with one highlighted bar"><br><sub><b>Bars</b> · sorted, one accent color</sub></td>
-    <td align="center" width="33%"><img src="https://raw.githubusercontent.com/JohnnyTheTank/datawrapper-mcp-v2/main/docs/assets/gallery/stacked.png" width="260" alt="Stacked column chart of an electricity mix"><br><sub><b>Stacked columns</b> · custom series colors</sub></td>
+    <td align="center" valign="top" width="33%"><img src="https://raw.githubusercontent.com/JohnnyTheTank/datawrapper-mcp-v2/main/docs/assets/gallery/lines.png" width="260" alt="Line chart with a highlighted series and a shaded period"><br><sub><b>Line</b> · highlight + range annotation</sub></td>
+    <td align="center" valign="top" width="33%"><img src="https://raw.githubusercontent.com/JohnnyTheTank/datawrapper-mcp-v2/main/docs/assets/gallery/bars.png" width="260" alt="Sorted bar chart with one highlighted bar"><br><sub><b>Bars</b> · sorted, one accent color</sub></td>
+    <td align="center" valign="top" width="33%"><img src="https://raw.githubusercontent.com/JohnnyTheTank/datawrapper-mcp-v2/main/docs/assets/gallery/stacked.png" width="260" alt="Stacked column chart of an electricity mix"><br><sub><b>Stacked columns</b> · custom series colors</sub></td>
   </tr>
   <tr>
-    <td align="center"><img src="https://raw.githubusercontent.com/JohnnyTheTank/datawrapper-mcp-v2/main/docs/assets/gallery/choropleth.png" width="260" alt="Choropleth map of German states in five color steps"><br><sub><b>Choropleth</b> · German state names matched automatically</sub></td>
-    <td align="center"><img src="https://raw.githubusercontent.com/JohnnyTheTank/datawrapper-mcp-v2/main/docs/assets/gallery/locator.png" width="260" alt="Locator map of three Berlin landmarks"><br><sub><b>Locator map</b> · markers, icons, a route</sub></td>
-    <td align="center"><img src="https://raw.githubusercontent.com/JohnnyTheTank/datawrapper-mcp-v2/main/docs/assets/gallery/table.png" width="260" alt="Table with a red-to-green heatmap"><br><sub><b>Table</b> · heatmap, sorted</sub></td>
+    <td align="center" valign="top"><img src="https://raw.githubusercontent.com/JohnnyTheTank/datawrapper-mcp-v2/main/docs/assets/gallery/choropleth.png" width="260" alt="Choropleth map of German states in five color steps"><br><sub><b>Choropleth</b> · German state names matched automatically</sub></td>
+    <td align="center" valign="top"><img src="https://raw.githubusercontent.com/JohnnyTheTank/datawrapper-mcp-v2/main/docs/assets/gallery/locator.png" width="260" alt="Locator map of three Berlin landmarks"><br><sub><b>Locator map</b> · markers, icons, a route</sub></td>
+    <td align="center" valign="top"><img src="https://raw.githubusercontent.com/JohnnyTheTank/datawrapper-mcp-v2/main/docs/assets/gallery/table.png" width="260" alt="Table with a red-to-green heatmap"><br><sub><b>Table</b> · heatmap, sorted</sub></td>
   </tr>
   <tr>
-    <td align="center"><img src="https://raw.githubusercontent.com/JohnnyTheTank/datawrapper-mcp-v2/main/docs/assets/gallery/scatter.png" width="260" alt="Scatter plot of GDP per capita and life expectancy with labeled points"><br><sub><b>Scatter</b> · labeled points</sub></td>
-    <td align="center"><img src="https://raw.githubusercontent.com/JohnnyTheTank/datawrapper-mcp-v2/main/docs/assets/gallery/arrows.png" width="260" alt="Arrow plot showing change between two years"><br><sub><b>Arrow plot</b> · change over time</sub></td>
-    <td align="center"><img src="https://raw.githubusercontent.com/JohnnyTheTank/datawrapper-mcp-v2/main/docs/assets/gallery/donut.png" width="260" alt="Donut chart with one highlighted slice"><br><sub><b>Donut</b> · one highlighted answer</sub></td>
+    <td align="center" valign="top"><img src="https://raw.githubusercontent.com/JohnnyTheTank/datawrapper-mcp-v2/main/docs/assets/gallery/scatter.png" width="260" alt="Scatter plot of GDP per capita and life expectancy with labeled points"><br><sub><b>Scatter</b> · labeled points</sub></td>
+    <td align="center" valign="top"><img src="https://raw.githubusercontent.com/JohnnyTheTank/datawrapper-mcp-v2/main/docs/assets/gallery/arrows.png" width="260" alt="Arrow plot showing change between two years"><br><sub><b>Arrow plot</b> · change over time</sub></td>
+    <td align="center" valign="top"><img src="https://raw.githubusercontent.com/JohnnyTheTank/datawrapper-mcp-v2/main/docs/assets/gallery/donut.png" width="260" alt="Donut chart with one highlighted slice"><br><sub><b>Donut</b> · one highlighted answer</sub></td>
   </tr>
 </table>
 
