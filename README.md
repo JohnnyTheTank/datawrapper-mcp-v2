@@ -28,6 +28,7 @@
   <p>
     <a href="https://glama.ai/mcp/servers/JohnnyTheTank/datawrapper-mcp-v2"><img src="https://glama.ai/mcp/servers/JohnnyTheTank/datawrapper-mcp-v2/badges/score.svg" alt="Datawrapper MCP V2 server on Glama"></a>
     <a href="https://glama.ai/mcp/connectors/io.github.JohnnyTheTank/datawrapper-mcp-v2"><img src="https://glama.ai/mcp/connectors/io.github.JohnnyTheTank/datawrapper-mcp-v2/badges/score.svg" alt="Datawrapper MCP V2 connector on Glama"></a>
+    <a href="https://mcptry.com/servers/io.github.JohnnyTheTank/datawrapper-mcp-v2"><img src="https://mcptry.com/badge/io.github.JohnnyTheTank/datawrapper-mcp-v2" alt="Datawrapper MCP V2 on mcptry"></a>
   </p>
   <p>
     <b>Hosted MCP server — nothing to install:</b><br>
