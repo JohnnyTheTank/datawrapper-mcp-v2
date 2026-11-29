@@ -37,11 +37,13 @@
     <img src="https://raw.githubusercontent.com/JohnnyTheTank/datawrapper-mcp-v2/main/docs/assets/viewer-light.png" width="680" alt="The interactive chart viewer showing a Datawrapper line chart with a shaded lockdown period, with buttons for mobile and dark preview, editing, PNG export and publishing">
   </picture>
   <br>
-  <em>A chart created from one prompt, shown in the interactive chart viewer (MCP App).</em>
+  <em>The interactive chart viewer (MCP App) with a chart from the gallery below.</em>
 </p>
 
 > [!NOTE]
 > Community project — not affiliated with Datawrapper GmbH. You need a free [Datawrapper](https://www.datawrapper.de) account.
+>
+> There is **no public hosted instance**. The server runs locally via `npx` in desktop and IDE clients (Claude Desktop, Claude Code, Cursor, VS Code, Windsurf, Codex, Goose). Web clients such as claude.ai or ChatGPT need a public URL — [host your own instance](#-self-host-a-remote-server) for that.
 
 ## ✨ What you can do
 
@@ -50,7 +52,7 @@
 - **Styling that just works** — say `sort`, `highlight`, `y_range` or `number_format`; the server maps it to the option each chart type actually uses (learned from Datawrapper's own defaults and ~3,000 public charts).
 - **Maps without the pain** — search 4,700+ basemaps in any language (“Landkreise Bayern”, “US counties”), automatic region matching with spelling correction, markers for locator maps.
 - **Safe by design** — validates before calling the API (no wasted quota), dry-run diffs, publishing and deleting need a real confirmation, trash with restore.
-- **Built on the newest MCP** — spec 2026-07-28 (SDK v2), [skills over MCP](https://modelcontextprotocol.io/community/working-groups/skills-over-mcp), an [MCP App](https://github.com/modelcontextprotocol/ext-apps) chart viewer and an OAuth 2.1 remote server.
+- **Built on the newest MCP** — spec 2026-07-28 (SDK v2), [skills over MCP](https://modelcontextprotocol.io/community/working-groups/skills-over-mcp), an [MCP App](https://github.com/modelcontextprotocol/ext-apps) chart viewer and a self-hostable OAuth 2.1 HTTP server.
 
 ## 🚀 Quickstart
 
@@ -293,7 +295,7 @@ The server ships expert guidance as [skills over MCP](https://modelcontextprotoc
 
 ## 🪟 Chart viewer
 
-In clients that support [MCP Apps](https://github.com/modelcontextprotocol/ext-apps) (Claude, ChatGPT, VS Code, Goose …), chart tools open an interactive viewer right in the conversation:
+In clients that support [MCP Apps](https://github.com/modelcontextprotocol/ext-apps), chart tools open an interactive viewer right in the conversation. Locally that includes Claude Desktop, VS Code and Goose; claude.ai and ChatGPT show it once you connect a [self-hosted instance](#-self-host-a-remote-server).
 
 1. **Preview** — the rendered chart, with desktop/mobile and light/dark toggles.
 2. **Edit ↗** — opens the chart in the Datawrapper editor for fine-tuning by hand.
@@ -304,7 +306,7 @@ Other clients get the same information as text plus a PNG preview.
 
 ## 🌐 Self-host a remote server
 
-Run the server over Streamable HTTP so a whole team (or claude.ai) can use it via a URL. Users connect once through OAuth: the consent page asks for their own Datawrapper token, which is kept only inside encrypted, stateless access tokens — it never reaches the model and no database is needed.
+There is no public instance yet, so web clients (claude.ai, ChatGPT) and teams need their own deployment: run the server over Streamable HTTP behind a public HTTPS URL. Users connect once through OAuth: the consent page asks for their own Datawrapper token, which is kept only inside encrypted, stateless access tokens — it never reaches the model and no database is needed.
 
 ```bash
 docker build -t datawrapper-mcp .
@@ -382,7 +384,10 @@ The option catalog in `src/catalog/` comes from Datawrapper's own `defaultMetada
 ## ❓ FAQ
 
 **How is this different from [palewire/datawrapper-mcp](https://github.com/palewire/datawrapper-mcp)?**
-It covers all 25 chart types (not 8), maps and tables, maps semantic styling to each type, adds annotations, basemap search, region matching, dry runs, a chart viewer, skills and a remote OAuth server — and it is written in TypeScript on the MCP 2026-07-28 SDK.
+It covers all 25 chart types (not 8), maps and tables, maps semantic styling to each type, adds annotations, basemap search, region matching, dry runs, a chart viewer, skills and a self-hostable OAuth server — and it is written in TypeScript on the MCP 2026-07-28 SDK.
+
+**Is there a hosted version I can add by URL?**
+Not yet. Use it locally with `npx -y datawrapper-mcp`, or [deploy your own instance](#-self-host-a-remote-server) to use it in claude.ai, ChatGPT or across a team.
 
 **Does it cost anything?**
 The server is free (MIT). Datawrapper's API is free for 500 chart creations, 1,000 publishes and 3,000 exports per workspace and month; previews count as exports. The server validates before calling the API and caches previews, so failed calls cost nothing.

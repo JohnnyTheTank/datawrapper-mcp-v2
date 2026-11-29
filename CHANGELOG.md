@@ -23,7 +23,7 @@ First stable release.
 - Raw `visualize`/`metadata` parameters link to Datawrapper's property documentation.
 - Fixes: stacked/grouped column colors apply (`color-by-column`), range and arrow plots sort in the requested direction, stepped color scales use Datawrapper's `discrete` mode (`breaks: "rounded"` for round legend steps), tables keep fixed decimals, scatter plots get label/color columns automatically.
 
-### Remote server
+### Self-hosted HTTP server
 
 - `TRUST_PROXY_HOPS` controls how the client IP is derived; spoofed `X-Forwarded-For` headers no longer bypass rate limits.
 - Requests from Anthropic's egress ranges (claude.ai) share a larger rate-limit tier instead of throttling each other.
