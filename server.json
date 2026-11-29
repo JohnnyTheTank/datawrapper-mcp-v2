@@ -8,12 +8,12 @@
     "source": "github"
   },
   "websiteUrl": "https://github.com/JohnnyTheTank/datawrapper-mcp-v2",
-  "version": "1.5.0",
+  "version": "2.0.0",
   "packages": [
     {
       "registryType": "npm",
       "identifier": "datawrapper-mcp",
-      "version": "1.5.0",
+      "version": "2.0.0",
       "transport": {
         "type": "stdio"
       },

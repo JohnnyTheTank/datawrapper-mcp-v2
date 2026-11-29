@@ -1,6 +1,8 @@
 # Changelog — Datawrapper MCP V2
 
-## Unreleased
+## 2.0.0 — 2026-11-29
+
+No breaking changes: the hosted URL, `npx -y datawrapper-mcp` and all tools work as in 1.5.0.
 
 ### Hosted server
 
