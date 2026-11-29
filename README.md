@@ -452,6 +452,8 @@ The option catalog in `src/catalog/` comes from Datawrapper's own `defaultMetada
 - **Hardening** — Host/Origin validation (DNS rebinding), per-token and per-IP rate limits (claude.ai's shared egress gets its own tier), strict CSP on the consent page, no token passthrough by default, metadata documents fetched only from public addresses with the checked DNS answer pinned.
 - **Limits of the stateless design** — refresh-token reuse is not detected, and single-use codes are tracked per instance. Revoke access any time by deleting the token in Datawrapper.
 
+Found a vulnerability? Please report it privately — see [SECURITY.md](SECURITY.md).
+
 ## ❓ FAQ
 
 **How is this different from [palewire/datawrapper-mcp](https://github.com/palewire/datawrapper-mcp)?**
