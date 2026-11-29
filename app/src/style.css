@@ -149,7 +149,8 @@ button.icon {
   border-radius: 0 var(--radius) var(--radius) 0;
   border-left: 0;
 }
-.seg button[aria-pressed="true"] {
+.seg button[aria-pressed="true"],
+button.toggle[aria-pressed="true"] {
   background: var(--surface);
   font-weight: 600;
 }

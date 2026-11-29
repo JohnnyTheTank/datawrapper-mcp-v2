@@ -11,6 +11,8 @@ export interface PreviewOptions {
   width?: number;
   dark?: boolean;
   zoom?: number;
+  /** Only the chart, without header (title, description) and footer (notes, source, byline). */
+  plain?: boolean;
 }
 
 function key(chart: Chart, opts: PreviewOptions): string {
@@ -33,7 +35,7 @@ export async function renderPreview(
     mode: "rgb",
     width: opts.width ?? 600,
     height: "auto",
-    plain: false,
+    plain: !!opts.plain,
     zoom: opts.zoom ?? 1,
     ...(opts.dark ? { dark: true } : {}),
   };

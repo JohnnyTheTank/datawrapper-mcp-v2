@@ -44,12 +44,15 @@ const els = {
   publish: $<HTMLButtonElement>("publish"),
   live: $<HTMLButtonElement>("live"),
   fullscreen: $<HTMLButtonElement>("fullscreen"),
+  plain: $<HTMLButtonElement>("plain"),
 };
 
 const state = {
   chart: undefined as ChartInfo | undefined,
   width: 600,
   dark: false,
+  /** Only the chart, without header (title, description) and footer (notes, source). */
+  plain: false,
   busy: false,
   superseded: false,
   displayMode: "inline" as string,
@@ -124,6 +127,9 @@ function render(result: ToolResult, { keepImage = false } = {}) {
   const image =
     keepImage && !els.preview.hidden ? undefined : result.content?.find((c) => c.type === "image" && c.data);
   if (image) {
+    // Follow the result's render flags (the model may have asked for a chart-only preview).
+    const plain = (sc.preview as { plain?: unknown } | undefined)?.plain;
+    if (typeof plain === "boolean") setPlain(plain);
     els.preview.src = `data:${image.mimeType ?? "image/png"};base64,${image.data}`;
     els.preview.alt = `Preview of the chart “${chart.title}”`;
     els.preview.hidden = false;
@@ -177,12 +183,22 @@ async function call(
 
 async function refresh() {
   if (!state.chart) return;
-  const res = await call("preview_chart", { chart_id: state.chart.id, width: state.width, dark: state.dark });
+  const res = await call("preview_chart", {
+    chart_id: state.chart.id,
+    width: state.width,
+    dark: state.dark,
+    plain: state.plain,
+  });
   if (res && !res.isError) render(res);
 }
 
 function pressed(selector: string, active: Element) {
   for (const x of document.querySelectorAll(selector)) x.setAttribute("aria-pressed", String(x === active));
+}
+
+function setPlain(plain: boolean) {
+  state.plain = plain;
+  els.plain.setAttribute("aria-pressed", String(plain));
 }
 
 for (const b of document.querySelectorAll<HTMLButtonElement>("[data-width]")) {
@@ -200,6 +216,10 @@ for (const b of document.querySelectorAll<HTMLButtonElement>("[data-dark]")) {
     void refresh();
   });
 }
+els.plain.addEventListener("click", () => {
+  setPlain(!state.plain);
+  void refresh();
+});
 $("refresh").addEventListener("click", () => void refresh());
 els.live.addEventListener("click", () => {
   if (state.chart?.public_url) openExternal(state.chart.public_url);
@@ -215,6 +235,7 @@ $("export").addEventListener("click", async () => {
     width: state.width,
     zoom: 2,
     dark: state.dark,
+    plain: state.plain,
   });
   const img = res?.content?.find((c) => c.type === "image" && c.data);
   if (!img?.data) return;

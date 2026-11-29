@@ -233,7 +233,7 @@ Claude: (publish_chart → you confirm) Published v1: https://datawrapper.dwcdn.
 |:-:|---|---|
 | ✏️ | `create_chart` | Create a chart, map or table in one call (create + upload data + style). |
 | ✏️ | `update_chart` | Change an existing chart — texts, data, type, style, annotations or raw options. |
-| 📖 | `preview_chart` | Render the current state of a chart as PNG (desktop or mobile width, light or dark) to check it visually. |
+| 📖 | `preview_chart` | Render the current state of a chart as PNG (desktop or mobile width, light or dark, optionally only the chart without title, description and footer) to check it visually. |
 | 📖 | `get_chart` | Show one chart. |
 | 📖 | `search_charts` | Find charts by text, folder, type or publish state, newest first, or list the user's recently edited, published or viewed charts (`recent`). |
 | ✏️ | `open_in_editor` | Create a one-time sign-in link (valid 5 minutes, single use) that opens the chart directly in the Datawrapper editor at a given step — for fine-tuning by hand. |
