@@ -44,27 +44,34 @@ Locator maps (`type: "locator-map"`) take **markers** instead of a data table.
 
 ## Markers
 
-- **point**: `title`, `lat`, `lon`, `icon` (ids: circle, circle-sm, city, flag, locator, alert, droplet, construction, cafe, restaurant, fire, none …), `color`, `size` (scale), `label` (right/left/top/bottom/none), `tooltip`.
-- **line**: `coordinates` as `[[lon, lat], …]` (note: **lon first**, GeoJSON order), `color`, `width`, `dashed`.
-- **area**: polygon rings `[[[lon, lat], …]]`, `fill`, `opacity` (0–1), `stroke`.
+- **point**: `title`, `lat`, `lon`, `icon` (ids: circle, circle-sm, city, flag, locator, alert, droplet, construction, cafe, restaurant, fire, none …; unknown ids fall back to a circle with a warning), `color`, `size` (scale up to 12), `label` (right/left/top/bottom/top-left/top-right/bottom-left/bottom-right/none), `offset: [dx, dy]` (moves the label away, a thin line connects it), `icon_text` (a number or letter inside circle/square icons — numbered maps with a key), `bold`, `italic`, `uppercase`, `font_size`, `tooltip` (HTML such as `<img src="https://…" width="100%">` works).
+- **line**: `coordinates` as `[[lon, lat], …]` (note: **lon first**, GeoJSON order) or several parts `[[[lon, lat], …], …]`, `color`, `width` (up to 20), `opacity`, `dashed` (`true`/`"dotted"`). Lines are drawn as great circles: long routes curve, and Tokyo–San Francisco crosses the Pacific (the fitted view handles the antimeridian). Add intermediate points to force a path.
+- **area**: polygon rings `[[[lon, lat], …]]` or several polygons `[[[[lon, lat], …]], …]`, `fill`, `opacity` (0–1), `stroke`, `stroke_width`, `dashed`, `outline_only: true` (borders/zones without fill), `exact_shape: true` (Datawrapper simplifies shapes otherwise; small islands vanish).
+- **circle**: `lat`, `lon`, `radius_km` → a geodesic circle area ("within 30 km", evacuation zones).
+- **geojson**: `geometry` (GeoJSON Point, LineString, MultiLineString, Polygon, MultiPolygon or a Feature in WGS84) → the matching marker; `color`, `opacity`. GPX/KML routes: convert to GeoJSON first (geojson.io, mapshaper, QGIS) and simplify long tracks.
 - **arrow**: `from` and `to` as `[lon, lat]`, `style` (`line` thin arrow, or `flow` thick tapered band for movements such as commuters or migration), `color`, `opacity`, `width` (line 2–5 px, flow weight 1–50), `curve` (0 straight, 0.3 slight, 0.5 gentle, 1 strong; positive bends to the right of the travel direction, negative to the left), `head` (`lines`/`triangle`, flow is always triangle), `bidirectional` (line only), `gradient` (flow only, fades from tail to tip). Curved arrows are included in the fitted view.
 
 Coordinates: get them from the user, a geocoder or known landmarks — never guess. Lat/lon order is a classic bug: Berlin is lat 52.5, lon 13.4.
 
+Limits: at most 500 point markers and 2 MB of marker data; many area markers slow the map and can break image export — merge them into multi-polygons. Layering: points and arrows are always on top; among areas and lines the list order decides, and an area below another loses its tooltip.
+
 ## View
 
-The server computes `view` (center, zoom) so all markers fit. Adjust it with `map.view`: `center` `[lon, lat]`, `zoom` (2 continent, 5 country, 8 region, 11 city, 14 neighbourhood), `bearing` (rotation, −180…180, 0 = north up) and `pitch` (tilt 0–60 for a 3D look; pair it with `layers: {building3d: true}` at city zoom). Unset fields keep the fitted values.
+The server computes `view` (center, zoom) so all markers fit. Adjust it with `map.view`: `center` `[lon, lat]`, `zoom` (2 continent, 5 country, 8 region, 11 city, 14 neighbourhood), `height` (in % of the width; 100 = square, taller maps work better on phones), `bearing` (rotation, −180…180, 0 = north up; a compass appears above ~40°) and `pitch` (tilt 0–60 for a 3D look; pair it with `layers: {building3d: true}` at zoom ≥ 14). Unset fields keep the fitted values.
+
+`map.projection: "globe"` shows true relative sizes — better for flight routes, polar regions and world overviews than the default Mercator.
 
 ## Style and extras (visualize)
 
 All under `map`:
 
-- `style`: `dw-light` (default), `dw-earth` (terrain), `dw-white`, `dw-white-invert`, `dw-black`.
-- `layers`: show/hide `roads`, `water`, `green`, `urban`, `building`, `building3d`, `glaciers`, `mountains`, `boundary_country`, `boundary_state`, e.g. `{roads: false, boundary_state: true}`.
-- `mini_map: true`: inset globe.
+- `style`: `dw-light` (default, "Light"), `dw-earth` (terrain, "Earth"), `dw-white` (minimal grey), `dw-white-invert` (blue water).
+- `layers`: show/hide `roads`, `water`, `green`, `urban`, `building` (zoom ≥ 13), `building3d` (zoom ≥ 14), `glaciers`, `mountains` (relief, zoom 3–12, hidden when tilted), `boundary_country`, `boundary_state`, e.g. `{roads: false, boundary_state: true}`. Disputed or custom borders: `boundary_country: false` plus your own line/area markers.
+- `mini_map: true` or `{position, size}`: inset globe.
+- `scale_unit`: `metric`/`imperial`; `place_labels`: basemap place names on/off.
 - `legend`: `{title, items: [{label, icon, color}], position: "bottom"|"top", layout: "list"|"grid"}` explains marker colors/icons; `false` removes it. Use the same icon and color as the markers it explains.
 - `compass`, `scale_bar`: booleans.
-- `visualize.mapLabel` (raw): basemap place names on/off.
+
 
 ## Updating markers
 
@@ -75,3 +82,5 @@ All under `map`:
 - One focus point in an accent color; context markers small and grey (`circle-sm`, `#666666`).
 - Label only what the story needs; the basemap already has place names.
 - Use an inset map when readers may not know the region.
+- **Mobile**: most readers see 320–400 px. Use a taller map (`view.height` 100–130), a key (`legend`) instead of many labels, and keep labels further from the edge than their markers. Check with `preview_chart(width: 360)`.
+- **Readers cannot zoom a locator map.** For many points use a symbol map; for detail, make a zoomed-in copy and link it (`<a target="_self" href="https://datawrapper.dwcdn.net/<id>/">zoom in</a>`).

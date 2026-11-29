@@ -181,8 +181,47 @@ describe("custom basemaps", () => {
     expect(ok).toMatchObject({ objectName: "regions", keys: ["N"] });
   });
 
-  it("rejects GeoJSON and unknown key properties with a fix hint", () => {
-    expect(() => prepareTopology({ type: "FeatureCollection", features: [] }, "id")).toThrow(/TopoJSON/);
+  it("converts GeoJSON, rejects projected files and unknown key properties with a fix hint", () => {
+    expect(() => prepareTopology({ type: "FeatureCollection", features: [] }, "id")).toThrow(/no Polygon/);
+    const square = [
+      [
+        [10, 50],
+        [11, 50],
+        [11, 51],
+        [10, 51],
+        [10, 50],
+      ],
+    ];
+    const geo = prepareTopology(
+      {
+        type: "FeatureCollection",
+        features: [
+          { type: "Feature", properties: { id: "A" }, geometry: { type: "Polygon", coordinates: square } },
+        ],
+      },
+      "id",
+    );
+    expect(geo.keys).toEqual(["A"]);
+    expect(geo.warnings.join()).toMatch(/Converted the GeoJSON/);
+    const metres = [
+      [
+        [500000, 5000000],
+        [510000, 5000000],
+        [510000, 5010000],
+        [500000, 5000000],
+      ],
+    ];
+    expect(() =>
+      prepareTopology(
+        {
+          type: "FeatureCollection",
+          features: [
+            { type: "Feature", properties: { id: "A" }, geometry: { type: "Polygon", coordinates: metres } },
+          ],
+        },
+        "id",
+      ),
+    ).toThrow(/proj wgs84/);
     expect(() => prepareTopology(topo(ccw), "AGS")).toThrow(/Available properties: id/);
   });
 });

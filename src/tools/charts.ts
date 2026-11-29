@@ -60,6 +60,13 @@ export function registerChartTools({ server, client, config }: ToolEnv) {
       inputSchema: z.object({
         type: z.string().describe("Chart type id or alias, e.g. 'd3-lines', 'bar', 'choropleth', 'table'."),
         ...chartContentFields,
+        team_id: z
+          .string()
+          .optional()
+          .describe(
+            "Team that owns the new chart (see whoami). Default: your primary team, whose members see the draft.",
+          ),
+        workspace: z.string().optional().describe("Workspace slug for the new chart (see whoami)."),
         preview: previewField,
       }),
       annotations: {
@@ -220,6 +227,7 @@ export function registerChartTools({ server, client, config }: ToolEnv) {
         title: z.string().optional().describe("Title for the copy (single chart only; default: '… (Copy)')."),
         folder_id: z.number().int().nullable().optional().describe("Destination folder; null = root."),
         team_id: z.string().nullable().optional().describe("Destination team; null = your personal charts."),
+        workspace: z.string().optional().describe("Destination workspace slug (see whoami)."),
         mark_as_copy: z
           .boolean()
           .optional()
@@ -232,18 +240,22 @@ export function registerChartTools({ server, client, config }: ToolEnv) {
         openWorldHint: true,
       },
     },
-    safe(async ({ chart_id, chart_ids, mode, title, folder_id, team_id, mark_as_copy }, ctx) => {
+    safe(async ({ chart_id, chart_ids, mode, title, folder_id, team_id, workspace, mark_as_copy }, ctx) => {
       const c = client();
       const signal = ctx.mcpReq.signal;
       if (!chart_id && !chart_ids) return text("Pass chart_id or chart_ids.", { isError: true });
-      if (chart_ids || team_id !== undefined) {
+      if (chart_ids || team_id !== undefined || workspace) {
         if (mode === "fork") return text("Forking works one chart at a time (chart_id).", { isError: true });
         if (title && (chart_ids?.length ?? 0) > 1)
           return text("`title` only works when copying a single chart.", { isError: true });
         const ids = chart_ids ?? [chart_id!];
         const destination =
-          folder_id !== undefined || team_id !== undefined
-            ? { folderId: folder_id ?? null, ...(team_id !== undefined ? { teamId: team_id } : {}) }
+          folder_id !== undefined || team_id !== undefined || workspace
+            ? {
+                folderId: folder_id ?? null,
+                ...(team_id !== undefined ? { teamId: team_id } : {}),
+                ...(workspace ? { workspace } : {}),
+              }
             : undefined;
         let copies = await c.copyCharts(ids, destination, mark_as_copy ?? true, signal);
         if (title && copies[0]) copies = [await c.patchChart(copies[0].id, { title }, signal)];

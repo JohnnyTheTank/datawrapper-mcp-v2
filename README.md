@@ -258,7 +258,7 @@ Claude: (publish_chart → you confirm) Published v1: https://datawrapper.dwcdn.
 | ⚠️ | `publish_chart` | Publish (or republish) a chart so it is publicly visible at its URL and embeddable. |
 | 📖 | `get_embed_code` | Embed codes for a published chart — responsive iframe, fixed iframe, script embed (web component, no iframe), Google AMP or oEmbed — optionally with render flags (dark mode, plain without header/footer, static without interactivity, logo on/off, transparent background, fitchart, table search). |
 | ⚠️ | `unpublish_chart` | Take a published chart offline (public URL and embeds stop working). |
-| 📖 | `export_chart` | Export a chart as PNG, SVG or PDF (print quality, CMYK, transparent background, dark mode, custom size). |
+| 📖 | `export_chart` | Export a chart as PNG, SVG or PDF (print quality, CMYK, transparent background, dark mode, custom size), or as a ZIP with index.html and the scripts to host the published chart yourself. |
 
 </details>
 

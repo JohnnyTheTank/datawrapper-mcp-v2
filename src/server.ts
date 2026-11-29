@@ -35,6 +35,10 @@ Workflow
 3. Choropleth maps: find_basemap → create_chart with map.basemap (regions are matched and normalized automatically; match_regions shows problems).
 4. Publish only when the user asks (publish_chart needs their confirmation). Other embed variants (script, AMP, oEmbed) and dark/plain versions: get_embed_code. Deleting goes to the trash (restore_charts).
 
+Data: one column per series (wide). Long data (Year, Country, Value) → data.pivot; units, currency, footnote markers and thousands separators in cells are cleaned automatically. Symbol maps need lat/lon columns.
+Leave theme and language unset unless the user asks: the team's or workspace's defaults (usually its custom theme) apply. New charts go to the user's primary team (see whoami).
+Dual-axis and waterfall charts exist only on Datawrapper Business/Enterprise plans and are not created here; describe_chart_type lists alternatives.
+
 Good charts: a title that states the finding, a source, alt text, sorted bars, few colors with one highlight, readable labels. Detailed guidance: skills at skill://datawrapper/… or get_guide(topic).
 
 Quota: the Datawrapper API is free for 500 creates, 1,000 publishes and 3,000 exports (incl. previews) per workspace and month.`;

@@ -29,14 +29,26 @@ Start from the **message**, not the data. Write the sentence the reader should r
 | Values at locations                          | Symbol map                                    | `d3-maps-symbols`                 |
 | Where a few places / a route are             | Locator map                                   | `locator-map`                     |
 | Exact values, many columns, lookup           | Table (heatmap, mini bars, sparklines)        | `tables`                          |
+| Rankings over time                           | Bump chart (lines, reversed y, symbols)       | `d3-lines`                        |
+| Change between exactly two dates, many lines | Slope chart (lines, x ticks only at the ends) | `d3-lines`                        |
+| Age structure                                | Population pyramid (`mirror`)                 | `d3-bars-split`                   |
+| A trend with uncertainty                     | Line with a confidence band                   | `d3-lines` + `style.band`         |
+| Two units over time (Business plan only)     | Indexed lines instead of a dual axis          | `d3-lines`                        |
 
 ## Rules of thumb
 
 - **Bars beat everything** for comparisons. When in doubt between pie and bars, choose bars.
-- **Pies/donuts**: only with ≤ 5 slices that sum to 100 % and differ clearly. Never compare pies with each other.
+- **Pies/donuts**: only with ≤ 5 slices that sum to one whole and differ clearly — never for multiple-answer surveys. Multiple pies/donuts only for 2–4 groups with few slices; otherwise stacked bars.
+- **Range vs. arrow vs. dot plot**: the gap matters → range plot; change between two dates → arrow plot (earlier column first); three values or more per row → dot plot (≤ 3 dots).
+- **Bars and columns can't be truncated** (they start at zero). To show small differences: dot or range plot, a line chart, or chart the differences.
+- **Dual-axis charts** (Business plan only) mislead unless the scales are proportional; prefer an indexed line chart (both series as % change from a start value) or two charts. Waterfalls (Business plan): bars of the changes instead.
+- **No box plot**: a dot plot with percentiles. Outliers (salaries): show the median, not the mean.
 - **Lines need order** on the x axis (time, numbers). Categories without order → bars.
 - **Columns vs. bars**: columns for time; bars for categories (labels stay readable, also on mobile).
 - **Maps show geography, not importance.** A choropleth of raw totals mostly shows population — map rates (per capita, %) instead. If geography does not matter to the message, a sorted bar chart is clearer.
+- **Locator vs. symbol map**: a few places, routes or areas → locator map; many points or values per place → symbol map (readers cannot zoom a locator map).
+- **Explanatory, not exploratory**: put the key fact in the title or an annotation — assume no one hovers a tooltip. Instead of tabs or dropdowns: grouped/split bars, small multiples or several charts.
+- **Scatter plots** can stand in for timelines (constant x, reversed y, `axis_position.x: "off"`) and connected-dot plots; add a "how to read" hint, and remember correlation is not causation.
 - **Tables** when readers look up their own row (their country, their city) or need exact numbers.
 - **Readability limits**: ~25 bars, ~8 lines (highlight 1–3), ~6 stacked segments, ~5 pie slices.
 - **One message per chart.** Two messages → two charts (copy_chart makes variants cheap).

@@ -2,7 +2,7 @@
 
 Values at point locations (cities, events) as sized/colored symbols on a basemap.
 
-**Data:** One row per point: lat and lon columns (or region keys / addresses), a value for size and optional color/label columns.
+**Data:** One row per point: lat and lon columns (Datawrapper places symbols by coordinates only), a value for size and optional color/label columns.
 
 ```
 City,lat,lon,Population
@@ -27,45 +27,44 @@ Defaults are Datawrapper's own; "Values" lists valid or commonly used values. Pr
 
 | Key | Type | Default | Values | Description |
 |---|---|---|---|---|
-| `basemap` | string |  | `world-2019`, `europe-sovereign-states`, `us-states-continental`, `us-states` | Basemap id (use find_basemap), e.g. 'world-2019', 'germany-states', 'us-states'. |
+| `basemap` | string |  | `world-2019`, `europe-sovereign-states`, `us-states-continental` | Basemap id (use find_basemap), e.g. 'world-2019', 'germany-states', 'us-states'. |
 | `dark-mode-invert` | boolean |  |  | Automatically adapt custom colors for dark mode. |
 | `highlighted-series` | array |  |  | Series (column names) to highlight; all others are drawn in grey. Great for focusing on 1–3 lines. |
 | `highlighted-values` | array |  |  | Category values (row labels) to highlight in bar/column charts. |
-| `colorscale` | object | `{"map":{},"mode":"continuous","stops":"equidistant","interpolation"…` |  | Choropleth color scale: {mode: 'continuous'\|'steps'\|'categorical', interpolation: 'equidistant'\|'quantiles'\|'natural', stops, stopCount, colors: [{color, position}], palette: <theme gradient index>, rangeMin, rangeMax, rangeCenter (diverging), map (categorical), categoryOrder, categoryLabels}. Prefer the `style.color_scale` helper. |
+| `blend-multiply` | boolean | `false` |  | Multiply the colors of overlapping symbols. |
+| `clustering` | object | `{"enabled":false,"aggregation":"none","color":0,"gridSize":15,"iter…` |  | Group nearby symbols: {enabled, type: 'noverlap'\|'hexbin', size, gridSize, iterations, tolerance, color, aggregation, aggregationColor, showCount}. |
+| `colorscale` | object | `{"map":{},"mode":"continuous","stops":"equidistant","interpolation"…` |  | Map color scale: {mode: 'continuous'\|'discrete'\|'categorical', stops (step breaks): 'equidistant'\|'quantiles'\|'natural'\|'pretty'\|'custom', customStops: [numbers], stopCount, interpolation (continuous): 'equidistant'\|'natural-9'\|'quantiles-5'\|'quantiles-11', colors: [{color, position}], palette: <theme gradient index>, rangeMin, rangeMax, rangeCenter (diverging), map (categorical), categoryOrder, categoryLabels}. Prefer the `style.color_scale` helper. |
 | `fixed-size` | number | `10` |  | Symbol size when no size column is set. |
-| `labels` | object | `{"enabled":false,"places":[],"type":"places","max":1}` |  | Place labels on the map: {enabled, type: 'places', places: [], max}. |
-| `legends` | object | `{"color":{"enabled":true,"reverse":false,"interactive":false,"title…` |  | Map legends: {color: {enabled, title, titleEnabled, position, orientation, labels, size, reverse}, size: {...}}. |
+| `labels` | object | `{"enabled":false,"places":[],"type":"places","max":1}` |  | Map labels: {enabled, type: 'places' (up to 30 places) \| 'column' (choropleth: one label per region from axes.labels), places: [{text, x: lon, y: lat, type, align}], max}. |
+| `legends` | object | `{"color":{"enabled":true,"reverse":false,"interactive":false,"title…` |  | Map legends: {color: {enabled, title, titleEnabled, position: 'above'\|'below'\|'inside-left-top'\|…, orientation, labels: 'ranges'\|'ruler'\|'custom', customLabels, labelFormat, size, reverse, interactive}, size: {enabled, title, position, type: 'stacked'\|'nested'}, pattern: {…}}. Prefer style.legend. |
+| `mapView` | string | `"full"` | `full`, `crop` | Map extent: 'full' basemap or 'crop' to the regions with data. |
 | `max-map-height` | number | `650` |  | Maximum map height in px. |
 | `max-size` | number | `40` |  | Maximum bubble size when sized by a column. |
-| `miniMap` | object | `{"enabled":false,"type":"region","offsetX":1,"offsetY":1,"position"…` |  | Inset locator mini map (choropleth: {enabled, type, position, size}; locator map: {enabled, opt: 'globe'\|'boundary'\|'custom', bounds, position, size}). |
+| `miniMap` | object | `{"enabled":false,"type":"region","offsetX":1,"offsetY":1,"position"…` |  | Inset map (choropleth/symbol: {enabled, type: 'globe'\|'region', position, size, innerBorders}; locator map: {enabled, opt: 'globe'\|'boundary'\|'custom', bounds, position, size}). Prefer map.mini_map. |
+| `responsive-symbol-size` | boolean | `false` |  | Smaller symbols on small screens. |
 | `symbol-color` | number \| string | `0` |  | Symbol color when not colored by a column. Color as hex string ('#c71e1d') or integer index into the theme palette (0 = first palette color). |
-| `symbol-shape` | string | `"circle"` | `circle`, `marker`, `hexagon`, `arrow`, `spike`, `triangle_up` | Symbol map shape (e.g. 'symbolCircle', 'symbolSquare', 'spike'). |
+| `symbol-opacity` | number | `0.85` |  | Symbol opacity (0–1). |
+| `symbol-shape` | string | `"circle"` | `circle`, `square`, `diamond`, `hexagon`, `triangle_up`, `triangle_down`, `marker`, `arrow` | Symbol map shape. |
+| `symbol-stroke` | object | `{"enabled":true,"mode":"fixed","color":"#000000","opacity":0.5}` |  | Symbol outline {enabled, mode: 'fixed'\|'same', color, opacity}. |
 | `text-annotations` | array | `[]` |  | Text labels placed on the chart. Prefer the create/update `annotations` helper — it fills required defaults. Arrays are replaced as a whole on PATCH. |
-| `tooltip` | object | `{"enabled":false,"sticky":true,"title":"","body":""}` |  | Custom tooltip: {enabled, sticky, title: template, body: template, fields: {}}. Templates use {{ column_name }} with column names lower-cased and non-alphanumerics replaced by '_'. Supports FORMAT(), ROUND(), IF() and HTML. |
+| `tooltip` | object | `{"enabled":false,"sticky":true,"title":"","body":""}` |  | Custom tooltip: {enabled, sticky, title: template, body: template, fields: {}}. Templates use {{ column_name }} with column names lower-cased and non-alphanumerics replaced by '_'. Supports FORMAT(), ROUND(), CONCAT(), IF(cond, a, b) or cond ? a : b, and HTML. Links and <details> need sticky: true. |
 | `zoomable` | boolean | `false` |  | Let readers zoom the map. |
 | `range-annotations` | array |  |  | Highlighted x/y ranges or reference lines. Prefer the `annotations` helper. Range annotations carry no text — pair them with a text annotation. |
+| `overlays` |  |  |  | Bar/column overlays: [{id, type: 'value' (one column, e.g. a target) \| 'range' (from/to columns, e.g. a confidence interval), from: '<column>', to: '<column>' (range only; value overlays use `to`), title, color, opacity (0–1), pattern: 'solid'\|'diagonal-up'\|'diagonal-down', labelDirectly, showInColorKey}]. Prefer style.overlays. |
 | `map-type-set` | boolean |  |  |  |
 | `arrow-angle-type` | string | `"symmetric"` | `symmetric` |  |
 | `arrow-opposed-angle` | number | `20` |  |  |
 | `arrow-symmetric-angle` | number | `65` |  |  |
-| `blend-multiply` | boolean | `false` |  |  |
 | `chart-type-set` | boolean |  |  |  |
-| `clustering` | object | `{"enabled":false,"aggregation":"none","color":0,"gridSize":15,"iter…` |  |  |
 | `clusterTooltip` | object | `{"enabled":false,"sticky":true,"title":"","body":""}` |  |  |
 | `layers` | object |  |  |  |
 | `map-align` | string | `"center"` | `center`, `left` |  |
 | `map-padding` | number | `0` |  |  |
-| `mapView` | string | `"full"` | `full`, `crop` |  |
 | `mapViewCropPadding` | number | `10` |  |  |
 | `min-label-zoom` | number | `1` |  |  |
-| `responsive-symbol-size` | boolean | `false` |  |  |
 | `symbol-color-negative` | string |  | `#F76454`, `#E31A1C` |  |
-| `symbol-opacity` | number | `0.85` |  |  |
-| `symbol-stroke` | object | `{"enabled":true,"mode":"fixed","color":"#000000","opacity":0.5}` |  |  |
-| `zoom-button-pos` | string | `"br"` | `br`, `tr`, `tl` |  |
+| `zoom-button-pos` | string | `"br"` | `br`, `tr` |  |
 | `hide-region-borders` | boolean |  |  |  |
-| `basemapShowExtraOptions` | boolean |  |  |  |
 | `custom-colors` |  |  |  |  |
-| `overlays` |  |  |  |  |
 
-_Generated from Datawrapper's defaultMetadata and 3000 public charts (2026-11-29)._
+_Generated from Datawrapper's defaultMetadata and 2500 public charts (2026-11-29)._

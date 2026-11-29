@@ -23,12 +23,43 @@ export const annotationSchema = z.discriminatedUnion("type", [
         .enum(["tl", "tc", "tr", "ml", "mc", "mr", "bl", "bc", "br"])
         .optional()
         .describe("Anchor of the text box (default 'mc')."),
-      dx: z.number().optional().describe("Pixel offset of the text from the anchor point (x)."),
+      dx: z
+        .number()
+        .optional()
+        .describe("Pixel offset of the text from the anchor point (x; positive = right)."),
       dy: z
         .number()
         .optional()
-        .describe("Pixel offset (y). With an offset, enable `arrow` to point at the data."),
-      arrow: z.boolean().optional().describe("Draw a connector line/arrow from the text to the data point."),
+        .describe(
+          "Pixel offset (y; negative = up). Anchor x/y at the true data value and move the text with dx/dy; with an offset, enable `arrow` to point at the data.",
+        ),
+      arrow: z
+        .union([
+          z.boolean(),
+          z.object({
+            curve: z.enum(["straight", "curveRight", "curveLeft"]).optional().describe("Default straight."),
+            head: z
+              .union([z.enum(["lines", "triangle"]), z.literal(false)])
+              .optional()
+              .describe("Default 'lines'."),
+            stroke: z
+              .union([z.literal(1), z.literal(2), z.literal(3)])
+              .optional()
+              .describe("Line width (default 1)."),
+            circle: z.boolean().optional().describe("Circle around the target point."),
+            circle_radius: z.number().min(2).max(50).optional().describe("Circle radius in px (default 15)."),
+            padding: z
+              .number()
+              .min(0)
+              .max(20)
+              .optional()
+              .describe("Gap between arrow end and target (default 4)."),
+            inherit_color: z.boolean().optional().describe("Arrow in the text color."),
+          }),
+        ])
+        .optional()
+        .describe("Connector line/arrow from the text to the data point (true or styling options)."),
+      underline: z.boolean().optional(),
       color: z.string().optional(),
       size: z.number().min(8).max(40).optional().describe("Font size in px (default 14)."),
       bold: z.boolean().optional(),
@@ -41,9 +72,11 @@ export const annotationSchema = z.discriminatedUnion("type", [
         .describe("Text box width in % of the chart width (default 20)."),
       background: z.boolean().optional().describe("Halo/background behind the text for readability."),
       mobile: z
-        .enum(["show", "hide", "fallback"])
+        .enum(["show", "hide", "fallback", "only"])
         .optional()
-        .describe("'fallback' (default) moves the text into a footnote on small screens."),
+        .describe(
+          "'fallback' (default) moves the text into a footnote on small screens; 'hide' shows it on desktop only; 'only' on mobile only (pair a long desktop text with a short mobile one).",
+        ),
       plot: z.string().optional().describe("Small multiples: name of the panel the annotation belongs to."),
     })
     .describe("A text label on the chart."),
@@ -57,6 +90,10 @@ export const annotationSchema = z.discriminatedUnion("type", [
       to: pos,
       color: z.string().optional().describe("Default '#989898'."),
       opacity: z.number().min(0).max(100).optional().describe("0–100 (default 25)."),
+      pattern: z
+        .enum(["solid", "diagonal-up", "diagonal-down"])
+        .optional()
+        .describe("Stripes mark forecasts or provisional data (default solid)."),
       label: z
         .string()
         .optional()
@@ -117,13 +154,24 @@ interface Context {
   yRange?: [number | null, number | null];
   /** Values are stacked (stacked columns/areas): the plot top is the largest row sum. */
   stacked?: boolean;
+  /** Scatter plots: the columns on the x and y axis (axes.x / axes.y). */
+  axes?: { x?: string; y?: string };
 }
 
 export function buildAnnotations(inputs: AnnotationInput[], ctx: Context): BuiltAnnotations {
   const text: Record<string, unknown>[] = [];
   const range: Record<string, unknown>[] = [];
   const warnings: string[] = [];
-  const xCol = ctx.data?.columns[0];
+  // Scatter plots: x and y are columns picked by axes (default: the first two numeric columns).
+  const scatter = ctx.family === "scatter";
+  const numericCols = ctx.data?.columns.filter((c) => c.type === "number" || c.type === "date") ?? [];
+  const scatterX = scatter
+    ? (ctx.data?.columns.find((c) => c.name === ctx.axes?.x) ?? numericCols[0])
+    : undefined;
+  const scatterY = scatter
+    ? (ctx.data?.columns.find((c) => c.name === ctx.axes?.y) ?? numericCols.find((c) => c !== scatterX))
+    : undefined;
+  const xCol = scatter ? scatterX : ctx.data?.columns[0];
   const xIsDate = xCol?.type === "date";
   const isBars = ctx.family === "bars" || ctx.family === "dots";
   const labels = ctx.data?.rows.map((r) => r[0] ?? "") ?? [];
@@ -144,6 +192,7 @@ export function buildAnnotations(inputs: AnnotationInput[], ctx: Context): Built
   const textObj = (t: Extract<AnnotationInput, { type: "text" }>): Record<string, unknown> => {
     const position: Record<string, unknown> = { yAxis: "y" };
     const name = `Annotation "${t.text.slice(0, 30)}"`;
+    const arrow = typeof t.arrow === "object" ? t.arrow : {};
     if (t.arrow && Math.hypot(t.dx ?? 0, t.dy ?? 0) < 30)
       warnings.push(
         `${name}: the arrow is hidden under the text with an offset under ~30 px; set dx/dy (e.g. dy: -60) to move the text away from the point.`,
@@ -184,22 +233,22 @@ export function buildAnnotations(inputs: AnnotationInput[], ctx: Context): Built
       align: t.align ?? "mc",
       bold: t.bold ?? false,
       italic: t.italic ?? false,
-      underline: false,
+      underline: t.underline ?? false,
       size: t.size ?? 14,
       ...(t.color ? { color: t.color } : {}),
       showMobile: t.mobile !== "hide",
-      showDesktop: true,
+      showDesktop: t.mobile !== "only",
       mobileFallback: (t.mobile ?? "fallback") === "fallback",
       connectorLine: {
-        enabled: t.arrow ?? false,
-        type: "straight",
-        circle: false,
-        stroke: 1,
-        arrowHead: "lines",
+        enabled: !!t.arrow,
+        type: arrow.curve ?? "straight",
+        circle: arrow.circle ?? false,
+        stroke: arrow.stroke ?? 1,
+        arrowHead: arrow.head ?? "lines",
         circleStyle: "solid",
-        circleRadius: 15,
-        inheritColor: false,
-        targetPadding: 4,
+        circleRadius: arrow.circle_radius ?? 15,
+        inheritColor: arrow.inherit_color ?? false,
+        targetPadding: arrow.padding ?? 4,
       },
     };
   };
@@ -212,6 +261,7 @@ export function buildAnnotations(inputs: AnnotationInput[], ctx: Context): Built
     opts: {
       color?: string;
       opacity?: number;
+      pattern?: "solid" | "diagonal-up" | "diagonal-down";
       width?: 1 | 2 | 3;
       style?: "solid" | "dashed" | "dotted";
       plot?: string;
@@ -241,7 +291,7 @@ export function buildAnnotations(inputs: AnnotationInput[], ctx: Context): Built
       opacity: opts.opacity ?? (display === "line" ? 100 : 25),
       strokeWidth: opts.width ?? 1,
       strokeType: opts.style ?? (display === "line" ? "dashed" : "solid"),
-      pattern: { gap: 3, type: "solid", width: 3 },
+      pattern: { gap: 3, type: opts.pattern ?? "solid", width: 3 },
       showMobile: true,
       showDesktop: true,
       position,
@@ -250,9 +300,21 @@ export function buildAnnotations(inputs: AnnotationInput[], ctx: Context): Built
 
   // Anchor points for labels of ranges/lines: the first x value and the highest y value in the data.
   // Category columns: the left edge of the plot (half a band before the first category).
-  const xFirst: string | undefined = xCategorical ? "0.5" : ctx.data?.rows[0]?.[0];
-  const seriesIdx =
-    ctx.data?.columns.map((c, i) => (c.type === "number" && i > 0 ? i : -1)).filter((i) => i >= 0) ?? [];
+  // Scatter plots: the smallest x value and the y column only.
+  const colIdx = (c: { name: string } | undefined) => (c ? (ctx.data?.headers.indexOf(c.name) ?? -1) : -1);
+  const scatterXs = scatter
+    ? (ctx.data?.rows.map((r) => Number.parseFloat(r[colIdx(scatterX)] ?? "")).filter(Number.isFinite) ?? [])
+    : [];
+  const xFirst: string | undefined = xCategorical
+    ? "0.5"
+    : scatter
+      ? scatterXs.length
+        ? String(Math.min(...scatterXs))
+        : undefined
+      : ctx.data?.rows[0]?.[0];
+  const seriesIdx = scatter
+    ? [colIdx(scatterY)].filter((i) => i >= 0)
+    : (ctx.data?.columns.map((c, i) => (c.type === "number" && i > 0 ? i : -1)).filter((i) => i >= 0) ?? []);
   const yValues =
     ctx.data?.rows
       .flatMap((r) => seriesIdx.map((i) => Number.parseFloat((r[i] ?? "").replace(",", "."))))
@@ -299,7 +361,12 @@ export function buildAnnotations(inputs: AnnotationInput[], ctx: Context): Built
     if (a.type === "text") text.push(textObj(a));
     else if (a.type === "range") {
       range.push(
-        rangeObj(a.axis, a.from, a.to, "range", { color: a.color, opacity: a.opacity, plot: a.plot }),
+        rangeObj(a.axis, a.from, a.to, "range", {
+          color: a.color,
+          opacity: a.opacity,
+          pattern: a.pattern,
+          plot: a.plot,
+        }),
       );
       if (a.label) {
         if (a.axis === "x")

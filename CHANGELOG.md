@@ -1,5 +1,84 @@
 # Changelog — Datawrapper MCP V2
 
+## 1.3.0 — 2026-11-29
+
+Aligned with all 254 pages of the Datawrapper user docs (datawrapper.de/docs). Every page was compared with the code, the option snapshots and the skills; behaviour the docs describe was checked against the live API with rendered previews before it was built. Where the API differs from the docs, the server follows the API.
+
+### Fixes (verified live)
+
+- **`0%` does not multiply by 100.** Datawrapper's `0%` only appends a sign (7 → 7%). Skills, option docs and the `number_format` description said otherwise; 0–1 shares need `number_divisor: -2`.
+- **Sorting grouped and stacked bars** works (`sort-bars` + `sort-by`); it was rejected as unsupported. `sort_by` picks the value column.
+- **Pies sort ascending** with `sort: "asc"` (it always sorted descending).
+- **Dot plots highlight columns** with `highlighted-series` (the others turn grey, highlighted dots get value labels); `highlighted-values` did nothing.
+- **Scatter plots color by the color column.** API charts need a category map; colors are now assigned from the theme palette (`series_colors` still wins), and sizes use `size: "dynamic"`.
+- **Column charts hide the grid** with `grid: "off"` (`"hide"` was ignored).
+- **Symbol maps without lat/lon** are rejected before any API call: Datawrapper draws no symbols for region names or codes (it geocodes only in the editor).
+- `dw-black` is not a locator map style (it rendered as light) and was removed.
+- Grouped, stacked, split and bullet bars and range plots: highlighting rows bolds their label — the warnings said it was ignored.
+- Split bars no longer get a forced color key (each column is labelled); their registry text said each column has its own scale (it is shared by default).
+- Election donuts show every party in data (seating) order: no "Other" group after 5 parties, no sorting by size.
+- `data.transpose` follows type changes (also back to false) and applies to live data; replacing data clears editor cell edits (`data.changes`) and formats of removed columns.
+- `style.legend` keeps the legend's title and position on updates and also switches the size legend of symbol maps; column and line charts use their own legend keys (`categoryLabels`, per-line `colorKey`).
+- `number_format` also formats map and table legends.
+- Line charts over a few years label the axis `YYYY` (Datawrapper showed "Jan 2018, Apr …").
+- Scatter annotations anchor on the x/y columns (labels of reference lines landed far off the plot).
+- Text annotations: `dy` < 0 moves up (documented).
+- `delete_folder` moves subfolders and charts to the parent folder before deleting, like the Datawrapper app (the API alone deletes subfolders).
+- `search_charts`, `export_chart` (`full_vector`), `get_embed_code` (all embeds are transparent; `color-scheme: dark`) and `google_sheet` (refreshes in the editor only; live data via `external_url`) describe what Datawrapper does.
+- Locator maps: the fitted view handles routes across the antimeridian and great-circle arcs (Tokyo–San Francisco is shown over the Pacific).
+- Custom basemaps: 2 MB limit (was 5 MB) with a warning above 500 KB; the option docs had wrong keys for tables, symbol shapes, color scales, small multiples, pies and scatter axes.
+
+### Data preparation
+
+- Numbers in every style are cleaned: thousands separators (`1,234`, `1.234`, `38 394 105`, `1'234`), currency and units in cells (moved into `number_prepend`/`number_append`), footnote markers (`28.4†`, `1,303[1]`) and `n/a`/`k.A.`/`..`. Like Datawrapper, a column counts as numeric when ≥ 90 % of its cells parse; the rest is reported and emptied.
+- Years in value columns (prices, counts) stay numbers; only the first column or a date-like header becomes the time axis.
+- More date formats (ISO weeks, `2013 3`, `1999 11 29`, dashed US/EU dates); unambiguous day dates are converted to ISO, ambiguous ones (`3/4/2012`) are flagged.
+- **`data.pivot`** turns long data (Year, Country, Value) into one column per series; long data without it is detected with the exact pivot to use. Tables with years as headers are transposed for line charts.
+- Title rows above the header and second header rows are reported; empty header cells stay empty in tables (merged headers).
+- More than 10,000 rows is a warning, not an error (Datawrapper has no hard limit).
+- New fields: `transpose`, `column_types`, `hide_columns`/`show_columns`, `computed_columns` (Datawrapper formulas, checked against the column keys), `custom_fields`.
+
+### New style options (verified with rendered previews)
+
+- Bars/columns: `overlays` (targets and error ranges), `totals` (stacked), `group_by`, `color_by`, `value_label_position`, `label_position`, `bar_thickness`, `bar_gap`, `mirror` (population pyramids), `independent_scales`, `flags`.
+- Lines: `area_fills`, `band` (confidence band), `series_styles` (width incl. invisible, dash, symbols, direct label/legend/none), `step-after`/`step-before`, `line_symbols: "both"`, `x_ticks`.
+- Small multiples: `panels` (per row, mobile, minimum width, sort, labels in every panel); `sort` orders the panels.
+- Scatter: `trend_line`, `custom_lines` (lines, areas, functions with color/dash flags), `symbols`, `size_legend`, `axis_position`, `labels`; `log_scale` and `grid` per axis.
+- Pies/donuts: `group_slices`, `center_label`, `slice_labels`, `as_percent`, `donut_hole_size`, `pie_size`.
+- Tables: `table` (mini bars, sparklines, flags, mobile columns, minimum widths, heatmap without values, Markdown, search, pagination, sticky first column, merged headers).
+- Maps: `legend` as an object (title, position, custom labels), `color_scale.breaks` as your own values, `color_scale.interpolation`.
+- All: `plot_height: {ratio}`, `tooltip: false`, `hide_title`, `share_buttons`, `dark_mode: "auto_keep_colors"`.
+
+### Maps
+
+- Choropleth/symbol maps: `map.crop_to_data`, `hide_empty`, `zoomable`, `padding`, `labels` (places or a label column), `mini_map` (globe or region inset), `symbols` (shape incl. spikes and arrows, size, opacity, outline, multiply), `group_symbols`. Negative symbol sizes are reported.
+- Custom basemaps accept GeoJSON (converted locally); projected files are rejected with the mapshaper fix.
+- Locator maps: `circle` (radius in km) and `geojson` markers, multi-part lines and areas, outline-only and dashed areas, `exact_shape`, line opacity and widths up to 20, labels with 9 positions, offsets and a number/letter in the icon, `map.view.height`, `map.projection: "globe"`, `scale_unit`, `place_labels`, inset options. At most 500 points and 2 MB of markers are checked locally.
+
+### Annotations
+
+- Arrows with curves, triangle heads, circles and padding; `underline`; `mobile: "only"`; striped ranges (`pattern`) for forecasts.
+
+### Publishing and organizing
+
+- `get_embed_code`: `logo_id`, fixed `height` for `fitchart`, and the static PNGs Datawrapper creates on every publish (`full.png`, `plain.png`, `plain_s.png`), listed when they exist (verified live).
+- `export_chart(format: "zip")`: self-hosting package. It needs the token scopes visualization:read and theme:read; without them Datawrapper answers 403, which the server now explains (verified live; the package itself is untested for lack of such a token).
+- `create_chart` takes `team_id`/`workspace`; `copy_chart` copies into another workspace; `whoami` marks the primary team and shows team defaults; theme and language default to the team/workspace settings.
+- `dual-axis` and `waterfall` are Business/Enterprise chart types: asking for them explains this and suggests alternatives (they are listed in `describe_chart_type`).
+- 403 hints mention read-only roles and team rules.
+
+### Checks (warnings, no quota)
+
+Column charts beyond 300 time periods / 100 categories (not drawn), line charts above 1,000 points, truncated bars, log scales with values ≤ 0, dot plots with more than 3 dots, backwards arrows, pies that are not one whole, tooltip templates (unknown or upper-case column keys, `+` instead of `CONCAT`, links without `sticky`), colors that look alike for colorblind readers, non-monotonic sequential scales, diverging data without a center, tables with a heatmap but no legend, `<sup>`/`<sub>` (break exports), `http://` images, links in bylines, unknown locales (`en-UK`), `$` in non-USD locales, Markdown or flag codes in tables, coordinates in degrees/minutes or swapped, JSON as live data, stale alt text after data updates. Kosovo matches its codes (`XKX`, `KOS`, `UVK`).
+
+### Skills
+
+All eight skills gained the docs' guidance: data checklist and date formats, live-data schedule, recipes (confidence bands, forecasts, error bars, population pyramids, dots-only series), color keys in titles, native highlighting per chart type, annotation placement, embedding (script embed first, dark mode, CMS notes, static images), alt-text formula, map crops/labels/insets/clustering/negative values, locator mobile and layering rules, table sort keys, double headers and sparklines, organizing in teams.
+
+### Tooling
+
+- `scripts/harvest-catalog.ts` also records nested option shapes (`columns.*.sparkline.type`, `text-annotations[].connectorLine.type`, …) so sub-fields are documented from real charts.
+
 ## 1.2.0 — 2026-11-29
 
 Aligned with every page of datawrapper.de/developer. Each feature was checked against the live API (round-trips, rendered previews, embeds in a browser) before it was built; where the API behaves differently from the docs, the server follows the API.

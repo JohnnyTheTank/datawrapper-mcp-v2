@@ -12,6 +12,7 @@ import type { NormalizedData } from "../data/normalize.js";
 import { setPath } from "../metadata/merge.js";
 import { defaultVisualize, optionsFor } from "./options.js";
 import { getChartType } from "./registry.js";
+import { applyExtraStyle, extraStyleFields } from "./style-extras.js";
 
 const color = z
   .union([z.string(), z.number().int().min(0)])
@@ -48,7 +49,7 @@ export const styleSchema = z
       .string()
       .optional()
       .describe(
-        "numeral.js format for values, e.g. '0,0', '0.0', '0.[00]', '0%' (for 0–1 shares), '0a' (1.2k).",
+        "numeral.js format for values, e.g. '0,0', '0.0', '0.[00]', '0%' (adds a % sign; values are not multiplied — 0–1 shares also need number_divisor: -2), '0a' (1.2k).",
       ),
     number_prepend: z.string().optional().describe("Text before numbers, e.g. '$' or '€ '."),
     number_append: z.string().optional().describe("Text after numbers, e.g. ' %' or ' Mio.'."),
@@ -79,21 +80,73 @@ export const styleSchema = z
       .string()
       .optional()
       .describe("X axis label format, e.g. 'YYYY', \"MMM 'YY\" for dates, '0,0' for numbers."),
-    log_scale: z.boolean().optional().describe("Logarithmic value axis (lines, scatter)."),
-    grid: z.enum(["on", "off"]).optional().describe("Value-axis grid lines."),
-    legend: z.boolean().optional().describe("Show the color key / legend."),
+    log_scale: z
+      .union([z.boolean(), z.enum(["x", "y", "both"])])
+      .optional()
+      .describe("Logarithmic value axis (true = y). Scatter plots: 'x', 'y' or 'both'."),
+    grid: z
+      .enum(["on", "off", "lines", "labels"])
+      .optional()
+      .describe(
+        "Value-axis grid. Scatter plots (both axes): 'lines' = lines without labels, 'labels' = labels only.",
+      ),
+    legend: z
+      .union([
+        z.boolean(),
+        z.object({
+          enabled: z.boolean().optional().describe("Default true."),
+          title: z
+            .string()
+            .optional()
+            .describe("Legend title (maps, tables), e.g. 'Unemployment rate in %'."),
+          position: z
+            .string()
+            .optional()
+            .describe(
+              "Maps: above | below | inside-left-top | inside-right-top | inside-left-bottom | inside-right-bottom. Tables: above | below. Pies: top | bottom | left | right.",
+            ),
+          labels: z.enum(["ranges", "ruler", "custom"]).optional().describe("Maps/tables: label style."),
+          custom_labels: z.array(z.string()).optional().describe("Maps/tables: one label per step."),
+          orientation: z.enum(["horizontal", "vertical"]).optional().describe("Maps: legend direction."),
+          reverse: z.boolean().optional(),
+          interactive: z
+            .boolean()
+            .optional()
+            .describe("Maps/tables: highlight regions on hover over the legend."),
+        }),
+      ])
+      .optional()
+      .describe(
+        "Show the color key / legend (true/false), or an object with title, position and labels. Column and line charts: false labels series directly.",
+      ),
     line_width: z
       .enum(["thinnest", "thin", "medium", "thick"])
       .optional()
       .describe("Width of all lines (line charts)."),
-    line_symbols: z.enum(["none", "last", "every", "first"]).optional().describe("Dots on line data points."),
-    interpolation: z.enum(["linear", "curved", "step"]).optional().describe("Line interpolation."),
+    line_symbols: z
+      .enum(["none", "last", "every", "first", "both"])
+      .optional()
+      .describe("Dots on line data points ('both' = first and last)."),
+    interpolation: z
+      .enum(["linear", "curved", "step", "step-after", "step-before"])
+      .optional()
+      .describe(
+        "Line interpolation. With gaps or to show where data points are, prefer 'step-after'/'step-before'.",
+      ),
     stacked: z.boolean().optional().describe("Area charts: stack the areas."),
     stack_to_100: z
       .boolean()
       .optional()
       .describe("Area charts: stack to 100%. Stacked bars: show percentages."),
-    plot_height: z.number().int().min(80).max(2000).optional().describe("Plot height in px."),
+    plot_height: z
+      .union([
+        z.number().int().min(80).max(2000),
+        z.object({ ratio: z.number().min(0.1).max(3).describe("Height as a share of the width, e.g. 0.5.") }),
+      ])
+      .optional()
+      .describe(
+        "Plot height in px (lines, areas, columns, scatter, small-multiple panels; maps: maximum height), or {ratio} to keep the aspect ratio. Bars, dot plots and tables grow with their rows.",
+      ),
     color_scale: z
       .object({
         palette: z.number().int().min(0).optional().describe("Index of a theme gradient (see list_themes)."),
@@ -104,9 +157,20 @@ export const styleSchema = z
           .describe("Custom gradient from low to high, e.g. ['#fee8c8','#e34a33']."),
         mode: z.enum(["continuous", "steps"]).optional(),
         breaks: z
-          .enum(["equidistant", "quantiles", "natural", "pretty", "rounded"])
+          .union([
+            z.enum(["equidistant", "quantiles", "natural", "pretty", "rounded"]),
+            z.array(z.number()).min(1),
+          ])
           .optional()
-          .describe("How step breaks are computed."),
+          .describe(
+            "How step breaks are computed, or your own break values, e.g. [0, 5, 10, 20] (inner boundaries; implies mode 'steps').",
+          ),
+        interpolation: z
+          .enum(["linear", "natural", "quantiles"])
+          .optional()
+          .describe(
+            "Continuous scales: spread colors evenly (linear) or to stress high values (natural/quantiles).",
+          ),
         steps: z.number().int().min(2).max(12).optional(),
         min: z.number().optional(),
         max: z.number().optional(),
@@ -115,25 +179,40 @@ export const styleSchema = z
       .optional()
       .describe("Choropleth/symbol maps and table heatmaps: color gradient."),
     tooltip: z
-      .object({ title: z.string().optional(), body: z.string().optional(), sticky: z.boolean().optional() })
+      .union([
+        z.literal(false),
+        z.object({
+          title: z.string().optional(),
+          body: z.string().optional(),
+          sticky: z.boolean().optional(),
+        }),
+      ])
       .optional()
       .describe(
         "Custom tooltip templates (maps, scatter). {{ column }} placeholders use column names lower-cased with non-alphanumerics replaced by '_'. Supports FORMAT(x, '0.0'), ROUND(), IF() and HTML.",
       ),
     dark_mode: z
-      .enum(["auto", "light"])
+      .enum(["auto", "auto_keep_colors", "light"])
       .optional()
-      .describe("'auto' follows the reader's OS dark mode; 'light' always light."),
+      .describe(
+        "'auto' follows the reader's OS dark mode (colors adapted); 'auto_keep_colors' too but keeps your colors; 'light' always light.",
+      ),
     footer_buttons: z
       .array(z.enum(["get-the-data", "download-image", "download-pdf", "download-svg", "embed"]))
       .optional()
       .describe("Footer links shown under the chart (others are hidden)."),
+    ...extraStyleFields,
   })
   .describe(
     "Intent-level styling. The server maps each field to the right Datawrapper option for the chart type.",
   );
 
 export type Style = z.infer<typeof styleSchema>;
+
+function colValues(data: NormalizedData, name: string): number[] {
+  const i = data.headers.indexOf(name);
+  return i < 0 ? [] : data.rows.map((r) => Number.parseFloat(r[i] ?? "")).filter(Number.isFinite);
+}
 
 export interface MetadataPatch {
   visualize: Record<string, unknown>;
@@ -231,6 +310,16 @@ export function applyStyle(
       row.style = { ...((row.style as object) ?? {}), bold: true, background: "#f1f1f1" };
     }
     v.rows = rows;
+  } else if (style.highlight && typeId === "d3-dot-plot") {
+    // Dot plots highlight columns natively (others turn grey, highlighted dots get value labels);
+    // highlighted-values does nothing there (verified live).
+    const seriesHl = style.highlight.filter((h) => seriesCols.includes(h));
+    const rowHl = style.highlight.filter((h) => !seriesCols.includes(h));
+    if (seriesHl.length) v["highlighted-series"] = seriesHl;
+    if (rowHl.length)
+      warnings.push(
+        `style.highlight: dot plots highlight columns (${seriesCols.join(", ")}), not rows, so ${rowHl.map((h) => `"${h}"`).join(", ")} cannot be highlighted. Add a text annotation, bold the label in the data (<b>…</b>) or use a range/arrow plot.`,
+      );
   } else if (style.highlight) {
     if (family === "lines" || family === "scatter") v["highlighted-series"] = style.highlight;
     else v["highlighted-values"] = style.highlight;
@@ -248,14 +337,15 @@ export function applyStyle(
         family === "columns" ||
         family === "bars" ||
         typeId === "d3-area" ||
-        typeId === "d3-dot-plot" ||
         typeId === "d3-multiple-pies" ||
         typeId === "d3-multiple-donuts");
     const seriesHl = style.highlight.filter((h) => seriesCols.includes(h));
     const rowHl = style.highlight.filter((h) => !seriesCols.includes(h));
     if (twoColor) {
       warnings.push(
-        `style.highlight: ${typeId === "d3-range-plot" ? "range plots" : "bullet bars"} have no per-row colors in Datawrapper; ignored. Sort the rows, add a text annotation${typeId === "d3-range-plot" ? " or use an arrow plot" : ""}.`,
+        typeId === "d3-range-plot"
+          ? "style.highlight: range plots show highlighted rows with a bold label; they have no per-row colors. For color, use an arrow plot or a text annotation."
+          : "style.highlight: bullet bars show highlighted rows with a bold label; they have no per-row colors. Sort the rows or add a text annotation.",
       );
     } else if (bySeries && has("color-category")) {
       if (seriesHl.length) {
@@ -268,7 +358,12 @@ export function applyStyle(
         }
         v["color-category"] = objectWith("color-category", { map });
       }
-      if (rowHl.length && family !== "lines" && typeId !== "d3-area") {
+      if (rowHl.length && family === "bars") {
+        // Datawrapper bolds highlighted row labels (grouped bars also fade the other rows).
+        warnings.push(
+          `style.highlight: ${rowHl.map((h) => `"${h}"`).join(", ")} get a bold label${typeId === "d3-bars-grouped" ? " and the other rows fade" : ""}; bar colors stay per series (${seriesCols.join(", ")}).`,
+        );
+      } else if (rowHl.length && family !== "lines" && typeId !== "d3-area") {
         warnings.push(
           `style.highlight: ${typeId} colors series (${seriesCols.join(", ")}), not rows, so ${rowHl.map((h) => `"${h}"`).join(", ")} cannot be highlighted by color. Highlight a series, add a text annotation or use a single-series chart.`,
         );
@@ -304,9 +399,15 @@ export function applyStyle(
   }
 
   if (style.negative_color !== undefined) {
-    set("negative_color", ["negativeColor", "negative-color"], (k: string) =>
-      k === "negativeColor" ? { enabled: true, value: style.negative_color } : style.negative_color,
-    );
+    // Bar charts have no negative color in Datawrapper (verified live; only columns do).
+    if (family === "bars" && !has("negativeColor") && !has("negative-color"))
+      warnings.push(
+        `style.negative_color is not supported by ${typeId}. Add a column such as "Direction" (gain/loss) and use style.color_by: "Direction" with series_colors {"gain": "#…", "loss": "#…"}, or use a column chart.`,
+      );
+    else
+      set("negative_color", ["negativeColor", "negative-color"], (k: string) =>
+        k === "negativeColor" ? { enabled: true, value: style.negative_color } : style.negative_color,
+      );
   }
 
   if (style.sort) {
@@ -328,9 +429,19 @@ export function applyStyle(
         );
       return by ?? "end";
     };
-    if (has("sort-bars")) {
+    // Grouped/stacked/split bars read sort-bars + sort-by (a value column) like plain bars, but
+    // their defaults omit the keys (verified live: they sort).
+    if (has("sort-bars") || (family === "bars" && typeId !== "d3-bars-bullet")) {
       v["sort-bars"] = on;
       if (on) v["reverse-order"] = !desc;
+      if (on && typeId !== "d3-bars") {
+        const by = style.sort_by ?? seriesCols[0];
+        if (style.sort_by && !seriesCols.includes(style.sort_by))
+          warnings.push(
+            `style.sort_by "${style.sort_by}" is not a value column (${seriesCols.join(", ")}); sorting by it may not work.`,
+          );
+        if (by) v["sort-by"] = by;
+      }
     } else if (typeId === "d3-dot-plot") {
       // Dot plots read sort-range too (not in their defaults); they sort descending by default.
       v["sort-range"] = { enabled: on, by: rangeBy() };
@@ -339,7 +450,7 @@ export function applyStyle(
       v["sort-range"] = objectWith("sort-range", { enabled: on, by: rangeBy() });
       // Range/arrow plots sort ascending by default (the opposite of sort-bars).
       if (on) v["reverse-order"] = desc;
-    } else if (has("slice_order")) v.slice_order = on ? "descending" : "original";
+    } else if (has("slice_order")) v.slice_order = !on ? "original" : desc ? "descending" : "ascending";
     else if (has("sort-values")) {
       v["sort-values"] = on;
       if (on) v["reverse-order"] = !desc;
@@ -348,7 +459,20 @@ export function applyStyle(
       v.sortDirection = desc ? "desc" : "asc";
       v.sortBy = style.sort_by ?? numericCols[0] ?? "";
     } else if (has("sort-areas")) v["sort-areas"] = on ? style.sort : "keep";
-    else warnings.push(`style.sort is not supported by ${typeId}; sort the data rows instead.`);
+    else if (typeId === "multiple-lines" || typeId === "multiple-columns") {
+      // Small multiples sort their panels (by the last value unless sort_by says otherwise).
+      const PANEL_BY: Record<string, string> = {
+        difference: "diff",
+        diff: "diff",
+        start: "start",
+        end: "end",
+        change: "change",
+        range: "range",
+        title: "title",
+      };
+      const by = PANEL_BY[(style.sort_by ?? "end").toLowerCase()] ?? "end";
+      v.sort = { ...((current.sort as object) ?? {}), enabled: on, by, reverse: !desc };
+    } else warnings.push(`style.sort is not supported by ${typeId}; sort the data rows instead.`);
   }
 
   if (style.value_labels !== undefined) {
@@ -357,7 +481,9 @@ export function applyStyle(
     if (typeId === "d3-dot-plot" || typeId === "multiple-lines") {
       if (on)
         warnings.push(
-          `style.value_labels: ${typeId === "d3-dot-plot" ? "dot plots" : "multiple line charts"} don't draw value labels in Datawrapper (values show in tooltips); ignored.${typeId === "d3-dot-plot" ? " Range and arrow plots label their values." : " Use line_symbols or a text annotation for key values."}`,
+          typeId === "d3-dot-plot"
+            ? "style.value_labels: dot plots have no value-label switch; values show on hover, and style.highlight on a column labels its dots. Range and arrow plots label their values."
+            : "style.value_labels: multiple line charts don't draw value labels in Datawrapper (values show in tooltips); ignored. Use line_symbols or a text annotation for key values.",
         );
     } else if (typeId === "election-donut-chart") {
       if (!on) warnings.push("style.value_labels: election donuts always label seats; ignored.");
@@ -416,7 +542,30 @@ export function applyStyle(
       ]) {
         if (has(k)) v[k] = f;
       }
+      // Map and table color legends format their labels separately.
+      if (has("legends")) {
+        const lgs = (v.legends as Record<string, unknown>) ?? objectWith("legends", {});
+        lgs.color = {
+          ...legendColorBase(),
+          ...((lgs.color as object) ?? {}),
+          labelFormat: f,
+        };
+        v.legends = lgs;
+      } else if (typeId === "tables" && style.color_scale) {
+        v.legend = {
+          ...((defaults.legend as object) ?? {}),
+          ...((v.legend as object) ?? {}),
+          labelFormat: f,
+        };
+      }
     }
+  }
+  function legendColorBase(): Record<string, unknown> {
+    const sub = (o: unknown) =>
+      isPlainObject(o) && isPlainObject((o as Record<string, unknown>).color)
+        ? ((o as Record<string, unknown>).color as Record<string, unknown>)
+        : {};
+    return { ...sub(defaults.legends), ...sub(current.legends), ...sub(v.legends) };
   }
 
   if (style.y_range) {
@@ -446,24 +595,111 @@ export function applyStyle(
   if (style.x_format !== undefined)
     set("x_format", ["x-grid-format", "x-format", "date-label-format"], style.x_format);
   if (style.log_scale !== undefined) {
-    if (family === "scatter") v["y-axis"] = objectWith("y-axis", { log: style.log_scale });
-    else set("log_scale", ["scale-y"], style.log_scale ? "log" : "linear");
+    const ls = style.log_scale;
+    const yLog = ls === true || ls === "y" || ls === "both";
+    const xLog = ls === "x" || ls === "both";
+    if (family === "scatter") {
+      v["y-axis"] = objectWith("y-axis", { ...((v["y-axis"] as object) ?? {}), log: yLog });
+      v["x-axis"] = objectWith("x-axis", { ...((v["x-axis"] as object) ?? {}), log: xLog });
+    } else {
+      if (xLog) warnings.push(`style.log_scale "${ls}": only scatter plots have a logarithmic x axis.`);
+      set("log_scale", ["scale-y"], yLog ? "log" : "linear");
+    }
   }
   if (style.grid) {
-    const k = pick("y-grid", "grid-lines", "y-grid-lines", "force-grid");
-    if (!k) warnings.push(`style.grid is not supported by ${typeId}.`);
-    else if (k === "grid-lines") v[k] = style.grid === "on" ? "show" : "hide";
-    else if (k === "force-grid") v[k] = style.grid === "on";
-    else v[k] = style.grid;
+    const g = style.grid;
+    const on = g !== "off";
+    if (family === "scatter") {
+      // Scatter plots have a grid per axis: on | off | just-labels (no lines) | no-labels (no labels).
+      const val = g === "lines" ? "no-labels" : g === "labels" ? "just-labels" : g;
+      v["y-grid-lines"] = val;
+      v["x-grid-lines"] = val;
+    } else {
+      if (g === "lines" || g === "labels")
+        warnings.push(`style.grid "${g}" only applies to scatter plots; using "on" for ${typeId}.`);
+      const k = pick("y-grid", "grid-lines", "y-grid-lines", "force-grid");
+      if (!k) warnings.push(`style.grid is not supported by ${typeId}.`);
+      // Column charts hide the grid with `false` ("hide" is ignored; verified live).
+      else if (k === "grid-lines") v[k] = on ? "show" : false;
+      else if (k === "force-grid") v[k] = on;
+      else v[k] = on ? "on" : "off";
+    }
   }
-  if (style.legend !== undefined) {
-    if (has("legends"))
-      v.legends = objectWith("legends", {
-        color: { ...((defaults.legends as { color?: object })?.color ?? {}), enabled: style.legend },
+  if (style.legend !== undefined) applyLegend();
+  function applyLegend() {
+    const lg = typeof style!.legend === "object" ? style!.legend : { enabled: style!.legend as boolean };
+    const enabled = lg.enabled ?? true;
+    /** Map/table legend fields (legends.color.* and tables' legend.* share the names). */
+    const mapLegend = (base: Record<string, unknown>) => {
+      const out: Record<string, unknown> = { ...base, enabled };
+      if (lg.title !== undefined) {
+        out.title = lg.title;
+        out.titleEnabled = lg.title !== "";
+      }
+      if (lg.position) out.position = lg.position;
+      if (lg.labels) out.labels = lg.labels;
+      if (lg.custom_labels) {
+        out.labels = "custom";
+        out.customLabels = lg.custom_labels;
+      }
+      if (lg.reverse !== undefined) out.reverse = lg.reverse;
+      if (lg.interactive !== undefined) out.interactive = lg.interactive;
+      if (lg.orientation) out.orientation = lg.orientation;
+      return out;
+    };
+    const sub = (obj: unknown, k: string) =>
+      isPlainObject(obj) && isPlainObject((obj as Record<string, unknown>)[k])
+        ? ((obj as Record<string, unknown>)[k] as Record<string, unknown>)
+        : {};
+    if (has("legends")) {
+      // Merge into the chart's current legend so title/position survive updates.
+      const color = mapLegend(legendColorBase());
+      const patch: Record<string, unknown> = { color };
+      // Symbol maps also draw a size legend; a plain on/off switches both.
+      if (
+        typeof style!.legend === "boolean" &&
+        isPlainObject((defaults.legends as Record<string, unknown>)?.size)
+      )
+        patch.size = { ...sub(defaults.legends, "size"), ...sub(current.legends, "size"), enabled };
+      v.legends = objectWith("legends", patch);
+    } else if (typeId === "tables") {
+      v.legend = mapLegend({
+        ...((defaults.legend as object) ?? {}),
+        ...(isPlainObject(current.legend) ? (current.legend as object) : {}),
+        ...((v.legend as object) ?? {}),
       });
-    else if (has("color_key")) v.color_key = objectWith("color_key", { enabled: style.legend });
-    else if (has("legend")) v.legend = objectWith("legend", { enabled: style.legend });
-    else set("legend", ["show-color-key"], style.legend);
+    } else if (has("color_key")) {
+      const ck: Record<string, unknown> = { enabled };
+      if (lg.position) ck.position = lg.position;
+      v.color_key = objectWith("color_key", ck);
+      warnUnused(["title", "labels", "custom_labels", "reverse", "interactive", "orientation"]);
+    } else if (typeId === "d3-lines") {
+      // Line charts label each line directly or in a color key above (per line).
+      const lines = (v.lines as Record<string, Record<string, unknown>>) ?? {};
+      const cur = (current.lines as Record<string, Record<string, unknown>>) ?? {};
+      for (const c of seriesCols)
+        Object.assign((lines[c] ??= { ...(cur[c] ?? {}) }), { colorKey: enabled, directLabel: !enabled });
+      v.lines = lines;
+      warnUnused(["title", "position", "labels", "custom_labels", "reverse", "interactive", "orientation"]);
+    } else if (has("categoryLabels") || family === "columns" || family === "lines") {
+      // Column and line charts label series either directly or in a color key.
+      const direct = !enabled && (typeId === "stacked-column-chart" || family === "lines");
+      v.categoryLabels = objectWith("categoryLabels", {
+        enabled: enabled || direct,
+        position: direct ? "direct" : "color-key",
+      });
+      if (has("show-color-key")) v["show-color-key"] = enabled;
+      if (has("color-key")) v["color-key"] = enabled;
+      warnUnused(["title", "position", "labels", "custom_labels", "reverse", "interactive", "orientation"]);
+    } else {
+      set("legend", ["show-color-key"], enabled);
+      warnUnused(["title", "position", "labels", "custom_labels", "reverse", "interactive", "orientation"]);
+    }
+    function warnUnused(fields: string[]) {
+      const used = fields.filter((f) => (lg as Record<string, unknown>)[f] !== undefined);
+      if (used.length)
+        warnings.push(`style.legend.${used.join("/")} is not supported by ${typeId}'s color key; ignored.`);
+    }
   }
   if (style.line_width || style.line_symbols) {
     if (family !== "lines") warnings.push("style.line_width/line_symbols only apply to line charts.");
@@ -504,14 +740,32 @@ export function applyStyle(
       if (style.stack_to_100) v["stack-areas"] = true;
     } else set("stack_to_100", ["stack-percentages"], style.stack_to_100);
   }
-  if (style.plot_height) {
+  if (style.plot_height !== undefined) {
+    const ph = style.plot_height;
+    const ratio = typeof ph === "object" ? ph.ratio : undefined;
+    const px = typeof ph === "number" ? ph : undefined;
     if (has("plotHeightMode")) {
-      v.plotHeightMode = "fixed";
-      v.plotHeightFixed = style.plot_height;
+      v.plotHeightMode = ratio !== undefined ? "ratio" : "fixed";
+      if (ratio !== undefined) v.plotHeightRatio = ratio;
+      else v.plotHeightFixed = px;
     } else if (has("gridRowHeightFixed")) {
-      v.gridRowHeightMode = "fixed";
-      v.gridRowHeightFixed = style.plot_height;
-    } else p.publish["embed-height"] = style.plot_height;
+      v.gridRowHeightMode = ratio !== undefined ? "ratio" : "fixed";
+      if (ratio !== undefined) v.gridRowHeightRatio = ratio;
+      else v.gridRowHeightFixed = px;
+    } else if (has("max-map-height") && px !== undefined) {
+      v["max-map-height"] = px;
+    } else {
+      // Datawrapper sizes these types itself; embed-height would only crop fixed iframes.
+      const hint =
+        family === "pies"
+          ? "pies scale with the width; use style.pie_size"
+          : family === "maps"
+            ? typeId === "locator-map"
+              ? "set the aspect ratio with map.view.height"
+              : "maps take a pixel maximum (number), not a ratio"
+            : "the height follows the number of rows (fewer rows or thinner bars make it shorter)";
+      warnings.push(`style.plot_height is not supported by ${typeId}: ${hint}.`);
+    }
   }
 
   if (style.color_scale) {
@@ -520,8 +774,24 @@ export function applyStyle(
     // Datawrapper calls stepped scales "discrete"; `stops` picks the break method, `stopCount` the steps.
     const discrete = cs.mode === "steps" || (!cs.mode && (cs.steps !== undefined || cs.breaks !== undefined));
     if (cs.mode || discrete) scale.mode = discrete ? "discrete" : "continuous";
-    if (cs.breaks) scale.stops = cs.breaks === "rounded" ? "pretty" : cs.breaks;
-    if (discrete) scale.stopCount = cs.steps ?? 5;
+    if (Array.isArray(cs.breaks)) {
+      // Own breaks: Datawrapper's "custom" stops list the lower and upper end too.
+      const inner = [...cs.breaks].sort((a, b) => a - b);
+      const vals = numericCols[0] && data ? colValues(data, numericCols[0]) : [];
+      const lo = cs.min ?? (vals.length ? Math.min(...vals, inner[0]!) : inner[0]!);
+      const hi =
+        cs.max ?? (vals.length ? Math.max(...vals, inner[inner.length - 1]!) : inner[inner.length - 1]!);
+      scale.stops = "custom";
+      scale.customStops = [lo, ...inner, hi];
+    } else if (cs.breaks) scale.stops = cs.breaks === "rounded" ? "pretty" : cs.breaks;
+    if (discrete) scale.stopCount = Array.isArray(cs.breaks) ? cs.breaks.length + 1 : (cs.steps ?? 5);
+    if (cs.interpolation)
+      scale.interpolation =
+        cs.interpolation === "linear"
+          ? "equidistant"
+          : cs.interpolation === "natural"
+            ? "natural-9"
+            : "quantiles-5";
     if (cs.min !== undefined) scale.rangeMin = cs.min;
     if (cs.max !== undefined) scale.rangeMax = cs.max;
     if (cs.center !== undefined) scale.rangeCenter = cs.center;
@@ -540,9 +810,20 @@ export function applyStyle(
       v.columns = columns;
     }
   }
-  if (style.tooltip)
-    set("tooltip", ["tooltip"], (k: string) => objectWith(k, { enabled: true, ...style.tooltip }));
-  if (style.dark_mode) p.publish.autoDarkMode = style.dark_mode === "auto";
+  if (style.tooltip === false)
+    set("tooltip", ["tooltip", "show-tooltips"], (k: string) =>
+      k === "tooltip" ? objectWith(k, { enabled: false }) : false,
+    );
+  else if (style.tooltip)
+    set("tooltip", ["tooltip"], (k: string) =>
+      objectWith(k, { enabled: true, ...(style.tooltip as object) }),
+    );
+  if (style.dark_mode) {
+    p.publish.autoDarkMode = style.dark_mode !== "light";
+    // Keep the chart's own colors in dark mode (text and backgrounds still adapt).
+    if (style.dark_mode === "auto_keep_colors") v["dark-mode-invert"] = false;
+    else if (style.dark_mode === "auto") v["dark-mode-invert"] = true;
+  }
   if (style.footer_buttons) {
     const blocks: Record<string, boolean> = {
       "get-the-data": false,
@@ -554,6 +835,7 @@ export function applyStyle(
     for (const b of style.footer_buttons) blocks[b] = true;
     p.publish.blocks = blocks;
   }
+  applyExtraStyle(typeId, style, data, warnings, current, p, { has, objectWith, family });
   return p;
 }
 

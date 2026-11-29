@@ -35,20 +35,27 @@ World map (`world-2019`) keys: `DW_STATE_CODE` = ISO 3166 alpha-3, `ISO_2` alpha
 
 ### Your own regions (custom basemap)
 
-When no Datawrapper basemap has the regions (constituencies, sales territories, school districts), pass the geometry yourself: `map.topojson` (a TopoJSON Topology object, under 5 MB) plus `map.key_attr` (the region property matching your region column) instead of `map.basemap`; optional `map.label_attr` and `map.projection` (`geoAzimuthalEqualArea` default for regions, `geoNaturalEarth1` for the world, `geoAlbersUsa` for the US). GeoJSON is not accepted — convert it with mapshaper (Export → TopoJSON) and simplify large files. The server checks the keys against your data, reports unmatched rows and fixes ring orientation (wrongly wound files otherwise render as a filled globe).
+When no Datawrapper basemap has the regions (constituencies, sales territories, school districts), pass the geometry yourself: `map.topojson` (a TopoJSON Topology or GeoJSON FeatureCollection in longitude/latitude, under 2 MB, ideally below 500 KB) plus `map.key_attr` (the region property matching your region column) instead of `map.basemap`; optional `map.label_attr` and `map.projection` (`geoAzimuthalEqualArea` default for regions, `geoNaturalEarth1` for the world, `geoConicEquidistant` e.g. for Australia, `geoAlbersUsa` for the US; Datawrapper's own basemaps cannot be reprojected). GeoJSON is converted to TopoJSON for you; projected files (metres) are rejected. The server checks the keys against your data, reports unmatched rows and fixes ring orientation (wrongly wound files otherwise render as a filled globe).
+
+Preparing files in mapshaper: `-simplify 5% keep-shapes` (size), `-dissolve <id> copy-fields=name` (duplicate ids), `-proj wgs84` (projected files), `-each 'cx=$.innerX, cy=$.innerY'` (label positions).
 
 ## Color scales
 
 - **Sequential** (low → high): one hue, light to dark. Default choice.
 - **Diverging** (below/above a midpoint such as 0 % change or the national average): `color_scale.center` + three colors (`["#2166ac","#f7f7f7","#b2182b"]`).
-- **Steps vs continuous**: steps (`mode: "steps"`, 4–7 `steps`) are easier to read and to state in text ("over 8 %"). `breaks: "rounded"` gives round legend boundaries (best default), `"quantiles"` the same number of regions per color, `"equidistant"` equal value intervals, `"natural"` Jenks breaks.
+- **Steps vs continuous**: steps (`mode: "steps"`, 4–7 `steps`) are easier to read and to state in text ("over 8 %"). `breaks: "rounded"` gives round legend boundaries (best default), `"quantiles"` the same number of regions per color, `"equidistant"` equal value intervals, `"natural"` Jenks breaks, or your own values `breaks: [0, 5, 10, 20]`.
+- Continuous scales: `interpolation: "natural"`/`"quantiles"` stresses differences among high values.
+- **Legend**: `style.legend: {title: "Unemployment in %", position: "inside-left-bottom", custom_labels: ["low", "high"]}`; its labels follow `number_format`. A heatmap or map without a legend title leaves readers guessing the unit.
 - **Categorical** values (party, category): text value column + `series_colors: {"SPD": "#e3000f", "CDU": "#000000"}`.
 - Use `color_scale.palette` (index) to reuse a theme gradient (see `list_themes(theme_id)`).
 
 ## What to map
 
 - Map **rates** (per 100,000, %, per capita), not totals — totals just show where people live.
-- Small regions vanish: consider `hide-empty-regions`, a table alongside, or a symbol map.
+- Small regions vanish: add a table alongside, a symbol map, or zoom in with `map.crop_to_data` (+ `map.hide_empty` to drop regions without data) and an inset (`map.mini_map: true`) for orientation.
+- Labels: `map.labels: {places: [{text: "Munich", lat: 48.14, lon: 11.58}]}` (≤ 30 places) or, on choropleths, `map.labels: {column: "Label"}` with a column such as `Bayern<br>3.4 %` for name + value. Unicode symbols (▲ ● ★) in a label column mark regions on a choropleth (one or two shapes).
+- `map.zoomable: true` lets readers zoom; `map.mini_map: {type: "region"}` then shows the visible part.
+- Translated region names: match on the basemap's key column (codes or English names) and show your translated column in tooltips and labels; `language` only translates footer and separators.
 - Mention the year of boundaries if regions changed (district reforms).
 
 ## Symbol maps (`d3-maps-symbols`)
@@ -63,7 +70,12 @@ Points with `lat`/`lon` columns (auto-detected), sized by a value (`axes.area`),
   "style": { "base_color": "#c71e1d" }
 }
 ```
-Without `map.basemap` the world map is used. Symbol size encodes area (perceptually correct); keep max size moderate (`visualize: {"max-size": 30}`).
+Without `map.basemap` the world map is used. Symbols are placed by **coordinates only** — region names or codes draw nothing (the server rejects that). Need a symbol per region? Add each region's center as lat/lon (or use a choropleth). Coordinates as decimal degrees; give geocoded addresses in full ("Kings County, New York").
+
+- Look: `map.symbols: {shape: "square" | "spike" | "arrow" | …, max_size: 30, opacity: 0.8, outline: false, multiply: true, responsive: true}`.
+- Many points: `map.group_symbols: true` merges overlapping symbols (with counts); tooltip functions for groups are in tooltips-and-number-formats.
+- Negative values cannot be sizes: size by the absolute value and show the sign by color/tooltip, or `shape: "arrow"` (arrow maps point up/down by sign; they cannot be colored by value).
+- Symbol size encodes area (perceptually correct); keep the max size moderate.
 
 ## Tooltips
 

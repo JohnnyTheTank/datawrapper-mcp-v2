@@ -111,7 +111,7 @@ export interface OEmbed {
   height: number | string;
 }
 
-export type ExportFormat = "png" | "pdf" | "svg";
+export type ExportFormat = "png" | "pdf" | "svg" | "zip";
 
 export interface ExportParams {
   unit?: "px" | "mm" | "in";

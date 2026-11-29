@@ -51,7 +51,7 @@ const TYPES: Base[] = [
     family: "bars",
     aliases: ["split bars", "split bar", "side by side bars", "small multiple bars"],
     useFor:
-      "Comparing several values per category in separate columns of bars (each column has its own scale).",
+      "Comparing several values per category in side-by-side columns of bars (one shared scale by default; population pyramids with mirror-bars).",
     dataShape: "First column: labels. Further columns: one numeric column per split.",
     example: "Party,Men,Women\nA,34,29\nB,21,27\nC,12,15",
     dataFormat: "csv",
@@ -131,7 +131,7 @@ const TYPES: Base[] = [
     useFor: "One value over a limited number of time periods (≤ ~30) or a distribution (histogram).",
     avoidWhen: "Many time points (use a line chart) or long category names (use bars).",
     dataShape:
-      "First column: labels or dates. Second column: one numeric value. Extra numeric columns become switchable tabs.",
+      "First column: labels or dates. Second column: one numeric value. Extra numeric columns can serve as overlays (targets, error ranges) or tooltips; use grouped columns to compare series.",
     example: "Year,Unemployment rate\n2019,5.0\n2020,5.9\n2021,5.7",
     dataFormat: "csv",
   }),
@@ -298,7 +298,7 @@ const TYPES: Base[] = [
     aliases: ["symbol map", "bubble map", "point map", "dot map", "symbolkarte", "proportional symbol"],
     useFor: "Values at point locations (cities, events) as sized/colored symbols on a basemap.",
     dataShape:
-      "One row per point: lat and lon columns (or region keys / addresses), a value for size and optional color/label columns.",
+      "One row per point: lat and lon columns (Datawrapper places symbols by coordinates only), a value for size and optional color/label columns.",
     example: "City,lat,lon,Population\nBerlin,52.52,13.40,3.7\nHamburg,53.55,9.99,1.9",
     dataFormat: "csv",
   }),
@@ -309,7 +309,7 @@ const TYPES: Base[] = [
     aliases: ["locator", "locator map", "location map", "pin map", "standortkarte", "lagekarte"],
     useFor: "Showing where a few places, routes or areas are (pins, lines, polygons) on a detailed basemap.",
     dataShape: "No table: a list of markers (points with coordinates, lines, areas).",
-    example: '{"markers":[{"type":"point","title":"Brandenburger Tor","coordinates":[13.3777,52.5163]}]}',
+    example: '{"markers":[{"type":"point","title":"Brandenburger Tor","lat":52.5163,"lon":13.3777}]}',
     dataFormat: "markers",
   }),
   T({

@@ -19,7 +19,7 @@ const MAX = Number(process.argv[2] ?? 2500);
 const CONCURRENCY = 6;
 const TARGET_PER_TYPE = 60;
 
-type KeyStat = { count: number; types: Record<string, number>; values: Record<string, Set<string>> };
+type KeyStat = { charts: Set<string>; types: Record<string, number>; values: Record<string, Set<string>> };
 const defaults: Record<string, { visualize: unknown; axes: unknown; title: unknown; samples: number }> = {};
 const observed: Record<string, Record<string, KeyStat>> = {};
 const perType: Record<string, number> = {};
@@ -30,22 +30,36 @@ function jsonType(v: unknown): string {
   return typeof v;
 }
 
+/**
+ * Maps keyed by user content (column names, row indices, series) are recorded with `*` as the
+ * key (`columns.*.heatmap.enabled`), array items as `[]` (`text-annotations[].connectorLine.type`),
+ * so nested option shapes are known without storing chart content. Paths with a dot are ignored
+ * by optionsFor(); they document sub-fields only.
+ */
+const USER_KEYED =
+  /^(lines|columns|rows|series|custom-colors|category-labels|labels\.places)$|(\.map|\.columns|\.rows|\.lines)$/;
+const MAX_DEPTH = 5;
+
 function record(type: string, path: string, value: unknown, chartId: string, depth = 0) {
   const stats = (observed[type] ??= {});
-  const s = (stats[path] ??= { count: 0, types: {}, values: {} });
-  s.count++;
+  const s = (stats[path] ??= { charts: new Set(), types: {}, values: {} });
+  s.charts.add(chartId);
   const t = jsonType(value);
   s.types[t] = (s.types[t] ?? 0) + 1;
   if ((t === "string" && (value as string).length <= 32) || t === "number" || t === "boolean") {
     const key = String(value);
     (s.values[key] ??= new Set()).add(chartId);
   }
-  // Recurse into fixed-shape objects (not into maps keyed by user content such as `lines`, `columns`).
-  const userKeyed =
-    /^(lines|columns|color-category\.map|custom-colors|labels|category-labels|rows|series|markers)$/;
-  if (t === "object" && depth < 2 && !userKeyed.test(path) && !path.endsWith(".map")) {
-    for (const [k, v] of Object.entries(value as Record<string, unknown>))
-      record(type, `${path}.${k}`, v, chartId, depth + 1);
+  if (depth >= MAX_DEPTH) return;
+  if (t === "object") {
+    const entries = Object.entries(value as Record<string, unknown>);
+    const keyed = USER_KEYED.test(path) || entries.length > 40;
+    for (const [k, v] of entries) record(type, `${path}.${keyed ? "*" : k}`, v, chartId, depth + 1);
+  } else if (t === "array") {
+    for (const item of (value as unknown[]).slice(0, 100)) {
+      if (item && typeof item === "object" && !Array.isArray(item))
+        record(type, `${path}[]`, item, chartId, depth + 1);
+    }
   }
 }
 
@@ -123,9 +137,10 @@ async function main() {
   for (const [type, stats] of Object.entries(observed)) {
     const sampled = type.startsWith("_") ? processed : Math.min(perType[type]!, TARGET_PER_TYPE * 3);
     observedOut[type] = {};
-    for (const [path, s] of Object.entries(stats).sort((a, b) => b[1].count - a[1].count)) {
-      const share = Math.round((Math.min(s.count, sampled) / Math.max(sampled, 1)) * 100) / 100;
-      if (s.count < 2 || share < (type.startsWith("_") ? 0.02 : 0.05)) continue;
+    for (const [path, s] of Object.entries(stats).sort((a, b) => b[1].charts.size - a[1].charts.size)) {
+      const count = s.charts.size;
+      const share = Math.round((Math.min(count, sampled) / Math.max(sampled, 1)) * 100) / 100;
+      if (count < 2 || share < (type.startsWith("_") ? 0.02 : 0.05)) continue;
       const common = Object.entries(s.values)
         .filter(([v, ids]) => ids.size >= 3 && ENUM_LIKE.test(v) && !CAPITALIZED_WORD.test(v))
         .sort((a, b) => b[1].size - a[1].size)

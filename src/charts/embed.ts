@@ -13,6 +13,8 @@ export interface RenderFlags {
   transparent?: boolean;
   fitchart?: boolean;
   search?: string;
+  /** Logo variant of the theme (render flag logoId). */
+  logoId?: string;
 }
 
 export type EmbedVariant = "responsive" | "iframe" | "script" | "amp";
@@ -104,9 +106,23 @@ export function buildEmbed(
   codes: EmbedCode[],
   flags: RenderFlags,
   chart: { id: string; version: number; title: string; width: number; height: number },
+  opts: { height?: number } = {},
 ): string | undefined {
   if (variant === "amp") return ampCode({ ...chart, flags });
   const base = apiCode(codes, variant);
   if (!base) return undefined;
-  return variant === "script" ? withScriptFlags(base.code, flags) : withIframeFlags(base.code, flags);
+  if (variant === "script") return withScriptFlags(base.code, flags);
+  let code = withIframeFlags(base.code, flags);
+  // A fixed height (fitchart, print layouts): set the iframe height attribute.
+  if (opts.height && variant === "iframe")
+    code = code
+      .replace(/\bheight="\d+"/, `height="${opts.height}"`)
+      .replace(/height:\s*\d+px/, `height: ${opts.height}px`);
+  return code;
+}
+
+/** Static PNGs Datawrapper creates on every publish (custom formats: Image Publishing, Pro plans). */
+export function staticImageUrls(id: string): { full: string; plain: string; plain_small: string } {
+  const base = `https://datawrapper.dwcdn.net/${id}`;
+  return { full: `${base}/full.png`, plain: `${base}/plain.png`, plain_small: `${base}/plain_s.png` };
 }

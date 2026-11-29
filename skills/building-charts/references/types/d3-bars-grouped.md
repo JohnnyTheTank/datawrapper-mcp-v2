@@ -35,41 +35,43 @@ Defaults are Datawrapper's own; "Values" lists valid or commonly used values. Pr
 | `group-by-column` | boolean | `false` |  | Group bars by a column (set axes.groups). |
 | `highlighted-series` | array |  |  | Series (column names) to highlight; all others are drawn in grey. Great for focusing on 1–3 lines. |
 | `highlighted-values` | array |  |  | Category values (row labels) to highlight in bar/column charts. |
-| `label-alignment` | string | `"left"` | `left`, `right` | Category label alignment. |
+| `label-alignment` | string | `"left"` | `left`, `right`, `direct` | Category label alignment. 'direct' (range/arrow plots) puts labels next to the ranges. |
+| `overlays` | array |  |  | Bar/column overlays: [{id, type: 'value' (one column, e.g. a target) \| 'range' (from/to columns, e.g. a confidence interval), from: '<column>', to: '<column>' (range only; value overlays use `to`), title, color, opacity (0–1), pattern: 'solid'\|'diagonal-up'\|'diagonal-down', labelDirectly, showInColorKey}]. Prefer style.overlays. |
 | `range-annotations` | array | `[]` |  | Highlighted x/y ranges or reference lines. Prefer the `annotations` helper. Range annotations carry no text — pair them with a text annotation. |
 | `replace-flags` | object | `{"enabled":false,"style":"4x3"}` |  | Replace country names/codes in labels with flag icons: {enabled: bool, style: '4x3'\|'1x1'\|'circle'}. |
 | `reverse-order` | boolean | `false` |  | Reverse the order of bars/rows. |
 | `rules` | boolean | `false` |  | Draw separator rules between bars. |
 | `show-color-key` | boolean | `true` |  | Show a color legend (key) above the chart. |
 | `show-group-labels` | boolean | `true` |  | Show group headings when bars are grouped. |
-| `show-value-labels` | boolean | `true` |  | Show value labels (bars: boolean; columns: 'always'\|'hover'\|'off'). |
+| `show-value-labels` | boolean | `true` |  | Show value labels (bars, dot/range/arrow plots). Column charts use valueLabels.show instead. |
 | `stack-color-legend` | boolean | `false` |  | Stack legend items vertically instead of inline. |
 | `text-annotations` | array | `[]` |  | Text labels placed on the chart. Prefer the create/update `annotations` helper — it fills required defaults. Arrays are replaced as a whole on PATCH. |
 | `thick` | boolean | `false` |  | Thicker bars. |
 | `tick-position` | string | `"top"` | `top`, `bottom` | Axis tick position. |
 | `value-label-alignment` | string | `"left"` | `left`, `right` | Value label position for bars. |
-| `value-label-format` | string | `"0,0.[00]"` | `0,0.[00]`, `0%` | Format of value labels. numeral.js format string: '0,0' thousands, '0.0' one decimal, '0.[0]' optional decimal, '0%' percent of 0–1 values, '0a' abbreviate (1.2k), '$0,0' currency. For dates use dayjs tokens like 'YYYY', 'MMM YYYY'. |
+| `value-label-format` | string | `"0,0.[00]"` | `0,0.[00]` | Format of value labels. numeral.js format string: '0,0' thousands, '0.0' one decimal, '0.[0]' optional decimal, '0%' appends % (no multiplication: 7 → 7%; for 0–1 shares multiply first, e.g. number_divisor -2), '0a' abbreviate (1.2k), '$0,0' currency. For dates use dayjs tokens like 'YYYY', 'MMM YYYY'. |
 | `sort-bars` | boolean |  |  | Sort bars by value (descending). Recommended unless categories have a natural order. |
+| `value-label-mode` | string |  | `left`, `diverging` | Stacked bars: 'diverging' centers the bars on a neutral category (Likert scales). |
 | `show-category-labels` | boolean |  |  | Show category labels. |
 | `swap-labels` | boolean |  |  | Swap category and value label positions. |
-| `value-label-mode` | string |  | `left`, `diverging` | Where stacked-bar value labels go. |
 | `range-extent` | string |  | `nice`, `custom`, `data` | Axis extent. |
 | `thick-arrows` | boolean |  |  | Thicker arrows in arrow plots. |
-| `axis-label-format` | string \| null | `null` |  | Axis label format. numeral.js format string: '0,0' thousands, '0.0' one decimal, '0.[0]' optional decimal, '0%' percent of 0–1 values, '0a' abbreviate (1.2k), '$0,0' currency. For dates use dayjs tokens like 'YYYY', 'MMM YYYY'. |
 | `stack-percentages` | boolean |  |  | Show stacked bars as percentages of the row total. |
+| `totals-labels` | boolean |  |  | Stacked bars: show the row total next to each bar. |
+| `totals-labels-position` | string |  | `before`, `after` | Stacked bars: where the total goes. |
+| `independent-scales` | boolean |  |  | Split bars: give every column its own scale (default: one shared scale; independent scales can mislead). |
+| `mirror-bars` | boolean |  |  | Split bars: mirror the first column to the left (population pyramids). |
+| `space-between-cols` | number |  |  | Split bars: gap between the columns in px. |
+| `axis-label-format` | string \| null | `null` |  | Axis label format. numeral.js format string: '0,0' thousands, '0.0' one decimal, '0.[0]' optional decimal, '0%' appends % (no multiplication: 7 → 7%; for 0–1 shares multiply first, e.g. number_divisor -2), '0a' abbreviate (1.2k), '$0,0' currency. For dates use dayjs tokens like 'YYYY', 'MMM YYYY'. |
 | `chart-type-set` | boolean |  |  |  |
 | `date-label-format` | string | `"YYYY"` | `YYYY` |  |
 | `force-grid` | boolean | `false` |  |  |
 | `label-margin` | number |  |  |  |
-| `overlays` | array |  |  |  |
 | `value-label-visibility` | string | `"always"` | `always` |  |
 | `compact-group-labels` | boolean |  |  |  |
-| `totals-labels` | boolean |  |  |  |
-| `totals-labels-position` | string |  | `before` |  |
 | `base-color2` | number \| string |  |  |  |
-| `independent-scales` | boolean |  |  |  |
-| `mirror-bars` | boolean |  |  |  |
-| `space-between-cols` | number |  |  |  |
+| `connect-bars` | boolean |  |  |  |
+| `normalize` | boolean |  |  |  |
 | `custom-colors` |  |  |  |  |
 
-_Generated from Datawrapper's defaultMetadata and 3000 public charts (2026-11-29)._
+_Generated from Datawrapper's defaultMetadata and 2500 public charts (2026-11-29)._

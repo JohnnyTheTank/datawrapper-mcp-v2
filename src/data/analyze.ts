@@ -3,7 +3,7 @@
  * chart-choice guidance (bars for comparisons, lines for time, pies only for few parts, …).
  */
 import { type ChartTypeInfo, getChartType } from "../catalog/registry.js";
-import type { ColumnProfile, NormalizedData } from "./normalize.js";
+import { type ColumnProfile, type NormalizedData, parseNumber } from "./normalize.js";
 
 export interface Recommendation {
   type: string;
@@ -255,42 +255,116 @@ export function checkDataForType(
   }
   if (type.id === "d3-bars" && data.rowCount > 40)
     warnings.push(`${data.rowCount} bars is a lot; consider a table or filtering.`);
-  if (numeric.some((c) => c.numberStyle === "de")) {
-    warnings.push(
-      "Numbers in German format (1.234,5) were converted to plain numbers (1234.5) for reliable parsing.",
-    );
-  }
   for (const c of cols) {
     if (c.type === "text" && c.samples.some((s) => /^\d+[.,]\d+$/.test(s)) && c.filled > 0) {
-      warnings.push(`Column "${c.name}" mixes numbers and text and will be treated as text.`);
+      warnings.push(
+        `Column "${c.name}" mixes numbers and text and will be treated as text (a numeric column needs ≥90% numbers; units, footnotes and "n/a" are handled).`,
+      );
     }
   }
   return { ok: errors.length === 0, errors, warnings };
 }
 
-/** Rewrite German-formatted numeric cells to plain numbers so Datawrapper parses them reliably. */
-export function canonicalizeNumbers(data: NormalizedData): NormalizedData {
-  if (data.kind !== "inline") return data;
-  const deCols = data.columns
-    .map((c, i) => (c.type === "number" && c.numberStyle === "de" ? i : -1))
-    .filter((i) => i >= 0);
-  if (!deCols.length) return data;
-  const rows = data.rows.map((r) =>
-    r.map((cell, i) => {
-      if (!deCols.includes(i)) return cell;
-      const t = cell.trim();
-      if (!t || !/\d/.test(t)) return cell;
-      const pct = t.endsWith("%") ? "%" : "";
-      const neg = /^[-−]/.test(t) ? "-" : "";
-      const num = t
-        .replace(/[^\d,.]/g, "")
-        .replace(/\./g, "")
-        .replace(",", ".");
-      return `${neg}${num}${pct}`;
-    }),
-  );
-  const csvRows = [data.headers, ...rows].map((r) => r.map(csvCell).join(",")).join("\n");
-  return { ...data, rows, csv: csvRows };
+export interface CanonicalResult extends NormalizedData {
+  /** Units moved out of the cells, per column (→ number-prepend/append). */
+  units: Record<string, { prepend?: string; append?: string }>;
+}
+
+/**
+ * Rewrite cells to what Datawrapper parses reliably (see its "data checklist"):
+ *  - numbers in any style (`1.234,5`, `1,234.5`, `38 394 105`, `1'234`) → plain `1234.5`;
+ *    units (`$`, `%`, `kg`) and footnote markers (`†`, `[1]`) are stripped, the unit is returned
+ *    so the caller can show it via number-prepend/append; non-numbers in numeric columns are emptied;
+ *  - unambiguous day dates (`30.11.1999`, `11/30/1999`, `30-11-1999`, `1999 11 29`) → ISO.
+ */
+export function canonicalizeNumbers(data: NormalizedData): CanonicalResult {
+  if (data.kind !== "inline") return { ...data, units: {} };
+  const warnings = [...data.warnings];
+  const units: CanonicalResult["units"] = {};
+  const rewrite = new Map<number, (cell: string) => string>();
+
+  data.columns.forEach((c, i) => {
+    if (c.type === "number") {
+      const style = c.numberStyle === "de" ? "de" : "en";
+      const invalid = new Set(c.invalid ?? []);
+      rewrite.set(i, (cell) => {
+        const t = cell.trim();
+        if (!t) return cell;
+        if (invalid.has(t)) return "";
+        const n = parseNumber(t, style);
+        return n === undefined ? cell : String(n);
+      });
+      if (c.unit) units[c.name] = c.unit;
+      const notes: string[] = [];
+      if (c.numberStyle === "de") notes.push("German number format converted");
+      if (c.unit)
+        notes.push(
+          `unit "${(c.unit.prepend ?? "") + (c.unit.append ?? "").trim()}" moved to the number format`,
+        );
+      if (c.footnotes) notes.push(`${c.footnotes} footnote marker(s) removed (explain them in \`notes\`)`);
+      if (c.approx?.length)
+        notes.push(
+          `${c.approx.length} approximate value(s) like "${c.approx[0]}" kept as plain numbers (Google Trends' "<1" means ~0)`,
+        );
+      if (c.invalid?.length)
+        notes.push(
+          `${c.invalid.length} non-numeric cell(s) emptied: ${c.invalid
+            .slice(0, 5)
+            .map((v) => `"${v}"`)
+            .join(", ")}`,
+        );
+      if (c.yearLike) notes.push("values look like years but are kept as numbers (not the time axis)");
+      if (notes.length) warnings.push(`Column "${c.name}": ${notes.join("; ")}.`);
+    } else if (c.type === "date" && c.datePrecision === "day") {
+      const order = dayOrder(data.rows.map((r) => r[i] ?? ""));
+      if (order === "ambiguous") {
+        warnings.push(
+          `Column "${c.name}": dates like "${c.samples[0]}" are ambiguous (day/month or month/day?). Use ISO dates (YYYY-MM-DD).`,
+        );
+      } else if (order && order !== "ymd") {
+        rewrite.set(i, (cell) => toIsoDay(cell, order) ?? cell);
+        warnings.push(`Column "${c.name}": dates converted to ISO (YYYY-MM-DD).`);
+      }
+    }
+  });
+  if (!rewrite.size) return { ...data, warnings, units };
+  const rows = data.rows.map((r) => r.map((cell, i) => rewrite.get(i)?.(cell) ?? cell));
+  const csv = toCsv(data.headers, rows);
+  return { ...data, rows, csv, warnings, units };
+}
+
+type DayOrder = "ymd" | "dmy" | "mdy";
+const DAY_PARTS = /^(\d{1,4})[-/.\s](\d{1,2})[-/.\s](\d{2,4})(?=$|[ T]\d{1,2}:)/;
+
+/** Which part is the day? Decided by values > 12; dots are always day.month.year. */
+function dayOrder(values: string[]): DayOrder | "ambiguous" | undefined {
+  const parts = values
+    .map((v) => v.trim())
+    .filter(Boolean)
+    .map((v) => ({ v, m: v.match(DAY_PARTS) }));
+  if (!parts.length || parts.some((p) => !p.m)) return undefined;
+  if (parts.every((p) => p.m![1]!.length === 4)) return "ymd";
+  if (parts.every((p) => p.v.includes("."))) return "dmy";
+  const firstBig = parts.some((p) => Number(p.m![1]) > 12);
+  const secondBig = parts.some((p) => Number(p.m![2]) > 12);
+  if (firstBig && !secondBig) return "dmy";
+  if (secondBig && !firstBig) return "mdy";
+  return "ambiguous";
+}
+
+function toIsoDay(cell: string, order: DayOrder): string | undefined {
+  const m = cell.trim().match(DAY_PARTS);
+  if (!m) return undefined;
+  const [a, b, c] = [m[1]!, m[2]!, m[3]!];
+  const [y, mo, d] = order === "ymd" ? [a, b, c] : order === "dmy" ? [c, b, a] : [c, a, b];
+  // Two-digit years (Datawrapper does not parse them): 00–49 → 20xx, 50–99 → 19xx.
+  const year = y.length === 2 ? (Number(y) < 50 ? `20${y}` : `19${y}`) : y;
+  const time = cell.trim().match(/[ T]\d{1,2}:\d{2}(:\d{2})?$/)?.[0] ?? "";
+  return `${year}-${mo.padStart(2, "0")}-${d.padStart(2, "0")}${time}`;
+}
+
+export function toCsv(headers: string[], rows: string[][]): string {
+  return [headers, ...rows].map((r) => r.map(csvCell).join(",")).join("\n");
 }
 
 function csvCell(v: string): string {

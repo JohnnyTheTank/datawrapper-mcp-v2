@@ -116,27 +116,37 @@ describe("folders, batch copy, comments", () => {
     expect(JSON.parse(move.body)).toEqual({ folders: [7], destination: { folderId: null } });
   });
 
-  it("delete_folder asks first and explains that charts move to the root", async () => {
+  it("delete_folder asks first and moves subfolders and charts to the parent like the app", async () => {
     const api = fakeApi([
       ({ method, path }) =>
         method === "GET" && path === "/folders/7"
-          ? json({ id: 7, name: "Old", children: [{ id: 8 }], charts: [{ id: "aaaaa" }] })
+          ? json({
+              id: 7,
+              name: "Old",
+              parentId: 3,
+              teamId: null,
+              children: [{ id: 8 }],
+              charts: [{ id: "aaaaa" }],
+            })
           : undefined,
       ({ method, path }) =>
-        method === "GET" && path === "/folders/8"
-          ? json({ id: 8, name: "Sub", children: [], charts: [{ id: "bbbbb" }] })
-          : undefined,
+        method === "PATCH" && path === "/folders/move" ? new Response(null, { status: 204 }) : undefined,
+      ({ method, path }) => (method === "PATCH" && path === "/charts" ? json({}) : undefined),
       ({ method, path }) =>
         method === "DELETE" && path === "/folders/7" ? new Response(null, { status: 204 }) : undefined,
     ]);
     session = await connect(api);
     const ask = await session.call("delete_folder", { folder_id: 7 });
     expect(ask.isError).toBe(true);
-    expect(ask.text).toMatch(/1 subfolder\. 2 charts inside will move to the root/);
+    expect(ask.text).toMatch(/Its 1 subfolder and 1 chart will move to folder 3/);
     expect(api.calls.some((c) => c.method === "DELETE")).toBe(false);
     const done = await session.call("delete_folder", { folder_id: 7, user_confirmed: true });
-    expect(done.text).toMatch(/moved to the root/);
-    expect(api.calls.some((c) => c.method === "DELETE")).toBe(true);
+    expect(done.text).toMatch(/Moved its 1 subfolder and 1 chart to folder 3/);
+    const move = api.calls.find((c) => c.path === "/folders/move");
+    expect(JSON.parse(move!.body)).toEqual({ folders: [8], destination: { folderId: 3, teamId: null } });
+    const charts = api.calls.find((c) => c.method === "PATCH" && c.path === "/charts");
+    expect(JSON.parse(charts!.body)).toEqual({ ids: ["aaaaa"], patch: { folderId: 3, teamId: null } });
+    expect(api.calls.at(-1)!.method).toBe("DELETE");
   });
 
   it("copy_chart copies several charts with POST /charts/copy", async () => {

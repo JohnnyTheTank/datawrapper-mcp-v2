@@ -32,34 +32,35 @@ Defaults are Datawrapper's own; "Values" lists valid or commonly used values. Pr
 | Key | Type | Default | Values | Description |
 |---|---|---|---|---|
 | `basemap` | string |  | `us-states`, `custom_upload`, `world-2019`, `ukraine-autonomous-republics`, `mexico-states-2020`, `el-salvador-municipalities`, `uk-lads-greater-london`, `europe-sovereign-states` | Basemap id (use find_basemap), e.g. 'world-2019', 'germany-states', 'us-states'. |
-| `colorscale` | object | `{"map":{},"mode":"continuous","stops":"equidistant","interpolation"…` |  | Choropleth color scale: {mode: 'continuous'\|'steps'\|'categorical', interpolation: 'equidistant'\|'quantiles'\|'natural', stops, stopCount, colors: [{color, position}], palette: <theme gradient index>, rangeMin, rangeMax, rangeCenter (diverging), map (categorical), categoryOrder, categoryLabels}. Prefer the `style.color_scale` helper. |
+| `colorscale` | object | `{"map":{},"mode":"continuous","stops":"equidistant","interpolation"…` |  | Map color scale: {mode: 'continuous'\|'discrete'\|'categorical', stops (step breaks): 'equidistant'\|'quantiles'\|'natural'\|'pretty'\|'custom', customStops: [numbers], stopCount, interpolation (continuous): 'equidistant'\|'natural-9'\|'quantiles-5'\|'quantiles-11', colors: [{color, position}], palette: <theme gradient index>, rangeMin, rangeMax, rangeCenter (diverging), map (categorical), categoryOrder, categoryLabels}. Prefer the `style.color_scale` helper. |
 | `dark-mode-invert` | boolean |  |  | Automatically adapt custom colors for dark mode. |
-| `hide-empty-regions` | boolean | `false` |  | Hide regions without data. |
 | `highlighted-series` | array |  |  | Series (column names) to highlight; all others are drawn in grey. Great for focusing on 1–3 lines. |
 | `highlighted-values` | array |  |  | Category values (row labels) to highlight in bar/column charts. |
-| `labels` | object | `{"enabled":false,"places":[],"type":"places","max":1}` |  | Place labels on the map: {enabled, type: 'places', places: [], max}. |
-| `legends` | object | `{"combined":{"orientation":"horizontal"},"color":{"enabled":true,"r…` |  | Map legends: {color: {enabled, title, titleEnabled, position, orientation, labels, size, reverse}, size: {...}}. |
 | `map-key-attr` | string |  | `NAME`, `name`, `NAME_NEW`, `MUN_NAME`, `lad15nm`, `NAME_SHORT`, `ISO_3_SOV`, `DW_NAME` | Basemap key the `keys` column matches (e.g. 'DW_STATE_CODE' ISO3 for world-2019). Use match_regions. |
-| `map-label-format` | string | `"0,0.[00]"` | `0,0.[00]`, `0.[00]%`, `0`, `0.0%` | Number format in map labels/legend. numeral.js format string: '0,0' thousands, '0.0' one decimal, '0.[0]' optional decimal, '0%' percent of 0–1 values, '0a' abbreviate (1.2k), '$0,0' currency. For dates use dayjs tokens like 'YYYY', 'MMM YYYY'. |
+| `hide-empty-regions` | boolean | `false` |  | Hide regions without data (only with mapView 'crop'). |
+| `labels` | object | `{"enabled":false,"places":[],"type":"places","max":1}` |  | Map labels: {enabled, type: 'places' (up to 30 places) \| 'column' (choropleth: one label per region from axes.labels), places: [{text, x: lon, y: lat, type, align}], max}. |
+| `legends` | object | `{"combined":{"orientation":"horizontal"},"color":{"enabled":true,"r…` |  | Map legends: {color: {enabled, title, titleEnabled, position: 'above'\|'below'\|'inside-left-top'\|…, orientation, labels: 'ranges'\|'ruler'\|'custom', customLabels, labelFormat, size, reverse, interactive}, size: {enabled, title, position, type: 'stacked'\|'nested'}, pattern: {…}}. Prefer style.legend. |
+| `map-label-format` | string | `"0,0.[00]"` | `0,0.[00]`, `0.[00]%`, `0`, `0.0%` | Number format in map labels/legend. numeral.js format string: '0,0' thousands, '0.0' one decimal, '0.[0]' optional decimal, '0%' appends % (no multiplication: 7 → 7%; for 0–1 shares multiply first, e.g. number_divisor -2), '0a' abbreviate (1.2k), '$0,0' currency. For dates use dayjs tokens like 'YYYY', 'MMM YYYY'. |
+| `mapView` | string | `"full"` | `full`, `crop` | Map extent: 'full' basemap or 'crop' to the regions with data. |
 | `max-map-height` | number | `650` |  | Maximum map height in px. |
-| `miniMap` | object | `{"enabled":false,"type":"region","offsetX":1,"offsetY":1,"position"…` |  | Inset locator mini map (choropleth: {enabled, type, position, size}; locator map: {enabled, opt: 'globe'\|'boundary'\|'custom', bounds, position, size}). |
-| `patterns` | object | `{"enabled":false,"map":{},"order":[],"opacity":50,"colorType":"auto…` |  | Pattern overlays on regions from the `pattern` column. |
+| `miniMap` | object | `{"enabled":false,"type":"region","offsetX":1,"offsetY":1,"position"…` |  | Inset map (choropleth/symbol: {enabled, type: 'globe'\|'region', position, size, innerBorders}; locator map: {enabled, opt: 'globe'\|'boundary'\|'custom', bounds, position, size}). Prefer map.mini_map. |
+| `patterns` | object | `{"enabled":false,"map":{},"order":[],"opacity":50,"colorType":"auto…` |  | Pattern overlay from axes.pattern: {enabled, map: {'<value>': {type, label}}, order, opacity (default 50), colorType}. |
 | `text-annotations` | array | `[]` |  | Text labels placed on the chart. Prefer the create/update `annotations` helper — it fills required defaults. Arrays are replaced as a whole on PATCH. |
-| `tooltip` | object | `{"enabled":true,"sticky":true,"title":"%REGION_NAME%","body":"%REGI…` |  | Custom tooltip: {enabled, sticky, title: template, body: template, fields: {}}. Templates use {{ column_name }} with column names lower-cased and non-alphanumerics replaced by '_'. Supports FORMAT(), ROUND(), IF() and HTML. |
+| `tooltip` | object | `{"enabled":true,"sticky":true,"title":"%REGION_NAME%","body":"%REGI…` |  | Custom tooltip: {enabled, sticky, title: template, body: template, fields: {}}. Templates use {{ column_name }} with column names lower-cased and non-alphanumerics replaced by '_'. Supports FORMAT(), ROUND(), CONCAT(), IF(cond, a, b) or cond ? a : b, and HTML. Links and <details> need sticky: true. |
 | `zoomable` | boolean | `false` |  | Let readers zoom the map. |
 | `range-annotations` | array |  |  | Highlighted x/y ranges or reference lines. Prefer the `annotations` helper. Range annotations carry no text — pair them with a text annotation. |
+| `overlays` |  |  |  | Bar/column overlays: [{id, type: 'value' (one column, e.g. a target) \| 'range' (from/to columns, e.g. a confidence interval), from: '<column>', to: '<column>' (range only; value overlays use `to`), title, color, opacity (0–1), pattern: 'solid'\|'diagonal-up'\|'diagonal-down', labelDirectly, showInColorKey}]. Prefer style.overlays. |
+| `map-type-set` | boolean |  |  |  |
 | `avoid-label-overlap` | boolean | `true` |  |  |
 | `map-align` | string | `"center"` | `center`, `right`, `left` |  |
 | `map-padding` | number | `0` |  |  |
-| `map-type-set` | boolean |  |  |  |
-| `mapView` | string | `"full"` | `full`, `crop` |  |
 | `mapViewCropPadding` | number | `10` |  |  |
 | `min-label-zoom` | number \| string | `1` |  |  |
 | `zoom-button-pos` | string | `"br"` | `br`, `bl`, `tl`, `tr` |  |
 | `chart-type-set` | boolean |  |  |  |
 | `layers` | object |  |  |  |
 | `hide-region-borders` | boolean |  |  |  |
+| `text-annotations[]` | object |  |  |  |
 | `custom-colors` |  |  |  |  |
-| `overlays` |  |  |  |  |
 
-_Generated from Datawrapper's defaultMetadata and 3000 public charts (2026-11-29)._
+_Generated from Datawrapper's defaultMetadata and 2500 public charts (2026-11-29)._

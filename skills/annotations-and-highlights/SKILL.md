@@ -26,11 +26,19 @@ Works in `create_chart` and `update_chart` (appended by default).
 
 ### Positioning text
 
+- **Anchor at the true data value** (`x`/`y` of the point) and move the text with `dx`/`dy` (pixels; negative `dy` = up). Never fake the position (y: 10.35): it drifts when the chart height changes.
 - `align` is the anchor of the text box: `bc` (bottom-center) sits _above_ the point, `tc` below, `ml` to the right, `mr` to the left.
-- `dx`/`dy` shift in pixels; with an offset set `arrow: true` to draw a connector to the point.
-- `width` is % of chart width (default 20) — shorten text rather than widening.
-- On small screens text annotations fall back to footnotes (`mobile: "fallback"`, default); use `mobile: "hide"` for decorative ones.
-- **Bar charts** have a horizontal value axis: `x` = value, `y` = the category label of the row.
+- With an offset, `arrow: true` draws a connector from the text to the point (x/y is the arrow's end). Style it: `arrow: {curve: "curveRight", head: "triangle", circle: true}` (a circle marks the point; its size is fixed in px).
+- `width` is % of chart width (default 20) — shorten text rather than widening. `underline: true`, `background: true` (halo for text over lines).
+- On small screens text annotations fall back to footnotes (`mobile: "fallback"`, default); `mobile: "hide"` shows one on desktop only, `mobile: "only"` on phones only — pair a long desktop text with a short mobile copy.
+- **Bar, dot, range and arrow plots** have a horizontal value axis: `x` = value, `y` = the category label of the row; they take vertical ranges/lines only (`axis: "x"`).
+- Axis title trick (Datawrapper has no axis titles): a text annotation at the top tick, `align: "tl"`, small negative `dy`, `background: true` — e.g. "Unemployment in %".
+
+### Ranges and lines
+
+- Shaded ranges: very light (`opacity` 10–25) so the data stays on top; lines may be darker. Layering: ranges sit behind the data, lines above, text on top.
+- `pattern: "diagonal-up"` stripes mark forecasts and provisional data (convention: stripes = not final).
+- Small multiples: `plot` puts an annotation into one panel.
 
 ### Dates on the x axis
 
@@ -40,7 +48,23 @@ Pass ISO dates (`2020-03-15`), months (`2020-03`), years (`2020`) or quarters (`
 
 `style.highlight: ["Germany"]` keeps the named series (lines, columns, area) or categories (bars, pies) in color and greys the others. Combine with `series_colors` for a specific accent color. This is the single most effective design move: **one accent color, everything else grey.**
 
-Scatter plots: `highlight` also labels those points.
+What highlighting does natively per type:
+
+- Lines/areas: the series keeps its color, others turn grey.
+- Single-series bars, columns, pies, arrow plots: the category is colored, the rest grey.
+- Grouped/stacked/split bars, bullet bars and range plots: the row label turns **bold** (grouped bars also fade the other rows); colors stay per series.
+- Dot plots: highlight a **column** (e.g. "2020"); the other dots turn grey and the highlighted ones get value labels.
+- Scatter plots: highlighted points are colored and labelled; `style.labels.always` labels points without greying the rest.
+
+## Color key in the title
+
+With one to three colors, explain them in the title or description instead of a legend (`legend: false`):
+
+- Colored words: `<b style="color:#c71e1d">women</b>` vs `<b style="color:#1d81a2">men</b>`.
+- Light colors: background + white text, `<b style="background:#f6c344;color:#fff;padding:1px 4px">…</b>`.
+- More than two colors or pale ones: underline, `<b style="border-bottom:3px solid #09bb9f">…</b>`.
+- Swatches in the description: `<b style="border-right:18px solid #c71e1d"></b> 50 to 99<br>`.
+- Text that only makes sense in light or dark mode: `class="hide-in-dark"` / `"hide-in-light"`.
 
 ## Removing or replacing
 

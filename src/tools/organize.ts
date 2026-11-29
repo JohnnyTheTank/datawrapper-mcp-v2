@@ -178,26 +178,43 @@ export function registerOrganizeTools({ server, client, config }: ToolEnv) {
     {
       title: "Delete folder",
       description:
-        "Datawrapper: delete a folder. Its subfolders are deleted too; the charts inside are kept and move to the root (no chart is deleted). Requires confirmation: a client dialog, or `user_confirmed: true` after the user agreed.",
+        "Datawrapper: delete a folder. Like in the Datawrapper app, its charts and subfolders first move to the parent folder (or the root), so nothing inside is deleted. Requires confirmation: a client dialog, or `user_confirmed: true` after the user agreed.",
       inputSchema: z.object({ folder_id: folderId, user_confirmed: userConfirmed }),
       annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: true },
     },
     safe(async ({ folder_id, user_confirmed }, ctx) => {
       const c = client();
       const signal = ctx.mcpReq.signal;
-      const info = await folderContents(c, folder_id, signal);
-      const what = `folder "${info.name}" (${folder_id})${info.folders ? ` and its ${plural(info.folders, "subfolder")}` : ""}`;
-      const charts = info.charts
-        ? ` ${plural(info.charts, "chart")}${info.truncated ? " (or more)" : ""} inside will move to the root.`
-        : "";
+      const f = await c.folder(folder_id, signal);
+      const parent = f.parentId ?? null;
+      const target = parent ? `folder ${parent}` : "the root";
+      const childFolders = (f.children ?? f.folders ?? []).map((ch) => ch.id);
+      const chartIds = Array.isArray(f.charts) ? f.charts.map((ch) => ch.id) : [];
+      const moving = [
+        childFolders.length ? plural(childFolders.length, "subfolder") : "",
+        chartIds.length ? plural(chartIds.length, "chart") : "",
+      ]
+        .filter(Boolean)
+        .join(" and ");
+      const what = `folder "${f.name ?? ""}" (${folder_id})`;
+      const contents = moving ? ` Its ${moving} will move to ${target}.` : " It is empty.";
       const stop = notConfirmed(
-        confirm(ctx, `Delete ${what}?${charts} Folders cannot be restored.`, user_confirmed),
+        confirm(ctx, `Delete ${what}?${contents} The folder itself cannot be restored.`, user_confirmed),
         "Deletion cancelled by the user.",
-        `Not deleted. Ask the user to confirm deleting ${what}.${charts} Then call again with user_confirmed: true.`,
+        `Not deleted. Ask the user to confirm deleting ${what}.${contents} Then call again with user_confirmed: true.`,
       );
       if (stop) return stop;
+      // The API would delete subfolders and drop charts into the root; move them first (as the app does).
+      if (childFolders.length)
+        await c.moveFolders(childFolders, { folderId: parent, teamId: f.teamId ?? null }, signal);
+      for (let i = 0; i < chartIds.length; i += 100)
+        await c.moveCharts(
+          chartIds.slice(i, i + 100),
+          { folderId: parent, teamId: f.teamId ?? null },
+          signal,
+        );
       await c.deleteFolder(folder_id, signal);
-      return text(`Deleted ${what}.${charts.replace("will move", "moved")}`);
+      return text(`Deleted ${what}.${moving ? ` Moved its ${moving} to ${target}.` : ""}`);
     }),
   );
 
@@ -231,7 +248,7 @@ export function registerOrganizeTools({ server, client, config }: ToolEnv) {
     {
       title: "Add chart comment",
       description:
-        "Datawrapper: post a comment (or a reply to one) on a chart under the user's name; everyone with access to the chart sees it in the editor. Requires confirmation: a client dialog, or `user_confirmed: true` after the user agreed.",
+        "Datawrapper: post a comment (or a reply to one) on a chart under the user's name; everyone with access to the chart sees it in the editor. Comments support Markdown; @mentions of team members notify them. Requires confirmation: a client dialog, or `user_confirmed: true` after the user agreed.",
       inputSchema: z.object({
         chart_id: chartId,
         text: z.string().min(1).max(5000).describe("Comment text."),

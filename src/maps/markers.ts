@@ -86,20 +86,49 @@ export const markerSchema = z.discriminatedUnion("type", [
       .optional()
       .describe(`Icon id (default 'circle'). Available: ${ICON_IDS.join(", ")}.`),
     color: z.string().optional().describe("Marker color (hex). Default '#333333'."),
-    size: z.number().min(0.3).max(4).optional().describe("Icon scale (default 1)."),
+    size: z.number().min(0.3).max(12).optional().describe("Icon scale (default 1)."),
     label: z
-      .enum(["right", "left", "top", "bottom", "none"])
+      .enum([
+        "right",
+        "left",
+        "top",
+        "bottom",
+        "top-left",
+        "top-right",
+        "bottom-left",
+        "bottom-right",
+        "none",
+      ])
       .optional()
       .describe("Label position relative to the icon (default right)."),
+    offset: z
+      .tuple([z.number(), z.number()])
+      .optional()
+      .describe("Move the label [dx, dy] px away from the icon (a thin line connects them)."),
+    icon_text: z
+      .string()
+      .max(3)
+      .optional()
+      .describe(
+        "A number or letter inside the icon (circle, square, round-square icons), e.g. for a numbered key.",
+      ),
     tooltip: z.string().optional().describe("Text shown on hover/tap."),
     bold: z.boolean().optional(),
+    italic: z.boolean().optional(),
+    uppercase: z.boolean().optional(),
+    font_size: z.number().min(8).max(40).optional().describe("Label size in px (default 14)."),
   }),
   z.object({
     type: z.literal("line"),
     title: z.string().optional(),
-    coordinates: z.array(lonLat).min(2).describe("Route as [[lon, lat], …]."),
+    coordinates: z
+      .union([z.array(lonLat).min(2), z.array(z.array(lonLat).min(2)).min(1)])
+      .describe(
+        "Route as [[lon, lat], …], or several parts [[[lon, lat], …], …]. Long segments are drawn as great circles.",
+      ),
     color: z.string().optional().describe("Default '#c71e1d'."),
-    width: z.number().min(1).max(12).optional().describe("Stroke width px (default 3)."),
+    width: z.number().min(1).max(20).optional().describe("Stroke width px (default 3)."),
+    opacity: z.number().min(0).max(1).optional(),
     dashed: z
       .union([z.boolean(), z.enum(["dashed", "dotted"])])
       .optional()
@@ -110,14 +139,44 @@ export const markerSchema = z.discriminatedUnion("type", [
     type: z.literal("area"),
     title: z.string().optional(),
     coordinates: z
-      .array(z.array(lonLat).min(3))
-      .min(1)
+      .union([z.array(z.array(lonLat).min(3)).min(1), z.array(z.array(z.array(lonLat).min(3)).min(1)).min(1)])
       .describe(
-        "Polygon rings as [[[lon, lat], …]] (first ring outer boundary). Ring is closed automatically.",
+        "Polygon rings as [[[lon, lat], …]] (first ring outer boundary), or several polygons [[[[lon, lat], …]], …]. Rings are closed automatically.",
       ),
     fill: z.string().optional().describe("Fill color (default '#c71e1d')."),
     opacity: z.number().min(0).max(1).optional().describe("Fill opacity 0–1 (default 0.2)."),
+    outline_only: z.boolean().optional().describe("Draw only the border (custom borders, zones)."),
     stroke: z.string().optional(),
+    stroke_width: z.number().min(0).max(10).optional().describe("Border width px (default 1)."),
+    dashed: z.union([z.boolean(), z.enum(["dashed", "dotted"])]).optional(),
+    exact_shape: z
+      .boolean()
+      .optional()
+      .describe("Keep every vertex (Datawrapper simplifies shapes otherwise, so small islands can vanish)."),
+    tooltip: z.string().optional(),
+  }),
+  z.object({
+    type: z.literal("circle"),
+    title: z.string().optional(),
+    lat: z.number().min(-90).max(90),
+    lon: z.number().min(-180).max(180),
+    radius_km: z.number().positive().max(5000).describe("Radius in kilometres (e.g. an evacuation zone)."),
+    fill: z.string().optional(),
+    opacity: z.number().min(0).max(1).optional(),
+    stroke: z.string().optional(),
+    dashed: z.union([z.boolean(), z.enum(["dashed", "dotted"])]).optional(),
+    tooltip: z.string().optional(),
+  }),
+  z.object({
+    type: z.literal("geojson"),
+    title: z.string().optional(),
+    geometry: z
+      .record(z.string(), z.unknown())
+      .describe(
+        "A GeoJSON geometry or Feature (Point, LineString, MultiLineString, Polygon, MultiPolygon) in WGS84.",
+      ),
+    color: z.string().optional().describe("Line/fill color."),
+    opacity: z.number().min(0).max(1).optional(),
     tooltip: z.string().optional(),
   }),
   z.object({
@@ -160,11 +219,90 @@ const ANCHOR = {
   left: "middle-left",
   top: "top-center",
   bottom: "bottom-center",
+  "top-left": "top-left",
+  "top-right": "top-right",
+  "bottom-left": "bottom-left",
+  "bottom-right": "bottom-right",
   none: "middle-right",
 } as const;
 
-export function buildMarkers(inputs: MarkerInput[], warnings: string[]): Record<string, unknown>[] {
-  return inputs.map((m) => {
+/** Datawrapper limits for locator maps (docs): 500 point markers, 2 MB of marker JSON. */
+export const MAX_POINT_MARKERS = 500;
+export const MAX_MARKER_BYTES = 2_000_000;
+
+type Basic = Extract<MarkerInput, { type: "point" | "line" | "area" | "arrow" }>;
+
+/** A geodesic circle (radius in km) as a polygon ring. */
+export function circleRing(lon: number, lat: number, radiusKm: number, steps = 64): [number, number][] {
+  const rad = Math.PI / 180;
+  const d = radiusKm / 6371;
+  const [l1, p1] = [lon * rad, lat * rad];
+  const ring: [number, number][] = [];
+  for (let i = 0; i <= steps; i++) {
+    const b = (i / steps) * 2 * Math.PI;
+    const p2 = Math.asin(Math.sin(p1) * Math.cos(d) + Math.cos(p1) * Math.sin(d) * Math.cos(b));
+    const l2 =
+      l1 + Math.atan2(Math.sin(b) * Math.sin(d) * Math.cos(p1), Math.cos(d) - Math.sin(p1) * Math.sin(p2));
+    ring.push([Math.round((((l2 / rad + 540) % 360) - 180) * 1e6) / 1e6, Math.round((p2 / rad) * 1e6) / 1e6]);
+  }
+  return ring;
+}
+
+/** Circles and GeoJSON geometries → the basic point/line/area markers Datawrapper stores. */
+export function expandMarkers(inputs: MarkerInput[], warnings: string[]): Basic[] {
+  return inputs.flatMap((m): Basic[] => {
+    if (m.type === "circle")
+      return [
+        {
+          type: "area",
+          title: m.title,
+          coordinates: [circleRing(m.lon, m.lat, m.radius_km)],
+          fill: m.fill,
+          opacity: m.opacity,
+          stroke: m.stroke,
+          dashed: m.dashed,
+          tooltip: m.tooltip,
+        },
+      ];
+    if (m.type !== "geojson") return [m];
+    const g = (m.geometry.type === "Feature" ? m.geometry.geometry : m.geometry) as
+      | { type?: string; coordinates?: unknown }
+      | undefined;
+    const c = g?.coordinates as never;
+    const base = { title: m.title, tooltip: m.tooltip };
+    switch (g?.type) {
+      case "Point":
+        return [
+          {
+            type: "point",
+            ...base,
+            title: m.title ?? "",
+            lon: (c as number[])[0]!,
+            lat: (c as number[])[1]!,
+            color: m.color,
+          },
+        ];
+      case "LineString":
+      case "MultiLineString":
+        return [{ type: "line", ...base, coordinates: c, color: m.color, opacity: m.opacity }];
+      case "Polygon":
+      case "MultiPolygon":
+        return [{ type: "area", ...base, coordinates: c, fill: m.color, opacity: m.opacity }];
+      default:
+        warnings.push(`geojson marker "${m.title ?? ""}": unsupported geometry type "${g?.type}"; skipped.`);
+        return [];
+    }
+  });
+}
+
+export function buildMarkers(raw: MarkerInput[], warnings: string[]): Record<string, unknown>[] {
+  const inputs = expandMarkers(raw, warnings);
+  const points = inputs.filter((m) => m.type === "point").length;
+  if (points > MAX_POINT_MARKERS)
+    throw new MarkerLimitError(
+      `${points} point markers; Datawrapper locator maps show at most ${MAX_POINT_MARKERS}. Use a symbol map (d3-maps-symbols) for many points.`,
+    );
+  const built = inputs.map((m) => {
     if (m.type === "arrow") return buildArrow(m, warnings);
     if (m.type === "point") {
       const iconId = m.icon ?? "circle";
@@ -194,13 +332,13 @@ export function buildMarkers(inputs: MarkerInput[], warnings: string[]): Record<
         },
         iconStroke: { enabled: false, opacity: 1, weight: "style0" },
         iconBackground: { enabled: false, style: "circle" },
-        iconText: { content: "" },
+        iconText: { content: m.icon_text ?? "" },
         // "circle-sm" shares the circle's path; Datawrapper's small variant is a smaller scale.
         scale: m.size ?? (iconId === "circle-sm" ? 0.5 : 1),
         markerColor: color,
         anchor: ANCHOR[m.label ?? "right"],
-        offsetX: 0,
-        offsetY: 0,
+        offsetX: m.offset?.[0] ?? 0,
+        offsetY: m.offset?.[1] ?? 0,
         labelStyle: "plain",
         rotate: 0,
         class: "",
@@ -209,17 +347,17 @@ export function buildMarkers(inputs: MarkerInput[], warnings: string[]): Record<
         text: {
           enabled: m.label !== "none",
           bold: m.bold ?? false,
-          italic: false,
-          uppercase: false,
+          italic: m.italic ?? false,
+          uppercase: m.uppercase ?? false,
           space: false,
           color,
-          fontSize: 14,
+          fontSize: m.font_size ?? 14,
           halo: "#f2f3f0",
         },
         visibility: { enabled: true, viewport: false },
         tooltip: { enabled: !!m.tooltip, text: m.tooltip ?? "" },
         connectorLine: {
-          enabled: false,
+          enabled: !!m.offset && Math.hypot(m.offset[0], m.offset[1]) > 15,
           arrowHead: "lines",
           type: "curveRight",
           targetPadding: 3,
@@ -238,7 +376,7 @@ export function buildMarkers(inputs: MarkerInput[], warnings: string[]): Record<
         properties: {
           stroke: m.color ?? "#c71e1d",
           "stroke-width": m.width ?? 3,
-          "stroke-opacity": 1,
+          "stroke-opacity": m.opacity ?? 1,
           // Only Datawrapper's own dash patterns work: the renderer derives line-cap from them, and
           // any other value breaks the line and every shape drawn after it.
           "stroke-dasharray": DASH[m.dashed === true ? "dashed" : m.dashed || "none"],
@@ -247,40 +385,70 @@ export function buildMarkers(inputs: MarkerInput[], warnings: string[]): Record<
         feature: {
           type: "Feature",
           properties: {},
-          geometry: { type: "LineString", coordinates: m.coordinates },
+          geometry: isMultiLine(m.coordinates)
+            ? { type: "MultiLineString", coordinates: m.coordinates }
+            : { type: "LineString", coordinates: m.coordinates },
         },
       };
     }
-    const rings = m.coordinates.map((ring) => {
+    const close = (ring: [number, number][]) => {
       const first = ring[0]!;
       const last = ring[ring.length - 1]!;
       return first[0] === last[0] && first[1] === last[1] ? ring : [...ring, first];
-    });
+    };
+    const multi = isMultiPolygon(m.coordinates);
+    const coordinates = multi
+      ? (m.coordinates as [number, number][][][]).map((poly) => poly.map(close))
+      : (m.coordinates as [number, number][][]).map(close);
     const fill = m.fill ?? "#c71e1d";
     return {
       id: annotationId(),
       type: "area",
       title: m.title ?? "",
       visibility: { enabled: true },
-      fill: true,
+      fill: !m.outline_only,
       stroke: true,
-      exactShape: false,
+      exactShape: m.exact_shape ?? false,
       highlight: false,
       properties: {
         fill,
-        "fill-opacity": m.opacity ?? 0.2,
+        "fill-opacity": m.outline_only ? 0 : (m.opacity ?? 0.2),
         stroke: m.stroke ?? fill,
-        "stroke-width": 1,
+        "stroke-width": m.stroke_width ?? (m.outline_only ? 2 : 1),
         "stroke-opacity": 1,
-        "stroke-dasharray": "none",
+        "stroke-dasharray": DASH[m.dashed === true ? "dashed" : m.dashed || "none"],
         pattern: "solid",
         "pattern-line-width": 2,
         "pattern-line-gap": 2,
       },
       tooltip: { enabled: !!m.tooltip, text: m.tooltip ?? "" },
-      feature: { type: "Feature", properties: {}, geometry: { type: "Polygon", coordinates: rings } },
+      feature: {
+        type: "Feature",
+        properties: {},
+        geometry: { type: multi ? "MultiPolygon" : "Polygon", coordinates },
+      },
     };
   });
+  const bytes = JSON.stringify(built).length;
+  if (bytes > MAX_MARKER_BYTES)
+    throw new MarkerLimitError(
+      `The markers are ${(bytes / 1e6).toFixed(1)} MB; Datawrapper locator maps accept at most 2 MB. Simplify the shapes (mapshaper) or use fewer markers.`,
+    );
+  if (inputs.filter((m) => m.type === "area").length > 50)
+    warnings.push(
+      "Many area markers slow the map down and can break image export; merge them into multi-polygons.",
+    );
+  return built;
+}
+
+export class MarkerLimitError extends Error {}
+
+function isMultiPolygon(c: unknown): boolean {
+  return Array.isArray(c) && Array.isArray(c[0]) && Array.isArray(c[0][0]) && Array.isArray(c[0][0][0]);
+}
+
+function isMultiLine(c: unknown): boolean {
+  return Array.isArray(c) && Array.isArray(c[0]) && Array.isArray(c[0][0]);
 }
 
 /**
@@ -352,28 +520,84 @@ function buildArrow(m: Extract<MarkerInput, { type: "arrow" }>, warnings: string
   };
 }
 
+/** Points along the great circle from a to b (lines longer than ~100 km curve on the map). */
+function greatCircle(a: [number, number], b: [number, number], steps = 16): [number, number][] {
+  const rad = Math.PI / 180;
+  const [l1, p1] = [a[0] * rad, a[1] * rad];
+  const [l2, p2] = [b[0] * rad, b[1] * rad];
+  const d =
+    2 *
+    Math.asin(
+      Math.sqrt(Math.sin((p2 - p1) / 2) ** 2 + Math.cos(p1) * Math.cos(p2) * Math.sin((l2 - l1) / 2) ** 2),
+    );
+  if (!Number.isFinite(d) || d < 0.01) return [a, b];
+  const out: [number, number][] = [];
+  for (let i = 0; i <= steps; i++) {
+    const f = i / steps;
+    const A = Math.sin((1 - f) * d) / Math.sin(d);
+    const B = Math.sin(f * d) / Math.sin(d);
+    const x = A * Math.cos(p1) * Math.cos(l1) + B * Math.cos(p2) * Math.cos(l2);
+    const y = A * Math.cos(p1) * Math.sin(l1) + B * Math.cos(p2) * Math.sin(l2);
+    const z = A * Math.sin(p1) + B * Math.sin(p2);
+    out.push([Math.atan2(y, x) / rad, Math.atan2(z, Math.sqrt(x * x + y * y)) / rad]);
+  }
+  return out;
+}
+
+/**
+ * The narrowest longitude interval covering all points, which may cross the antimeridian
+ * (a Tokyo–San Francisco route spans the Pacific, not the whole world). Returns [west, east]
+ * with east possibly > 180.
+ */
+function lonExtent(lons: number[]): [number, number] {
+  const sorted = [...new Set(lons.map((l) => ((((l + 180) % 360) + 360) % 360) - 180))].sort((a, b) => a - b);
+  if (sorted.length < 2) return [sorted[0] ?? 0, sorted[0] ?? 0];
+  // The largest gap between neighbours (incl. the wrap-around gap) is the part not to show.
+  let gap = sorted[0]! + 360 - sorted[sorted.length - 1]!;
+  let west = sorted[0]!;
+  for (let i = 1; i < sorted.length; i++) {
+    const g = sorted[i]! - sorted[i - 1]!;
+    if (g > gap) {
+      gap = g;
+      west = sorted[i]!;
+    }
+  }
+  const east = west + (360 - gap);
+  return [west, east];
+}
+
 /** Compute a locator-map view (center/zoom) that fits all markers. */
-export function fitView(inputs: MarkerInput[], height = 75): Record<string, unknown> {
+export function fitView(raw: MarkerInput[], height = 75): Record<string, unknown> {
+  const inputs = expandMarkers(raw, []);
   const pts: [number, number][] = [];
+  const line = (coords: [number, number][]) => {
+    for (let i = 1; i < coords.length; i++) pts.push(...greatCircle(coords[i - 1]!, coords[i]!));
+    if (coords.length === 1) pts.push(coords[0]!);
+  };
   for (const m of inputs) {
     if (m.type === "point") pts.push([m.lon, m.lat]);
-    else if (m.type === "line") pts.push(...m.coordinates);
-    else if (m.type === "arrow") {
+    else if (m.type === "line") {
+      if (isMultiLine(m.coordinates)) for (const part of m.coordinates as [number, number][][]) line(part);
+      else line(m.coordinates as [number, number][]);
+    } else if (m.type === "arrow") {
       pts.push(m.from, m.to);
       const bulge = arrowBulge(m.from, m.to, m.curve);
       if (bulge) pts.push(bulge);
-    } else for (const ring of m.coordinates) pts.push(...ring);
+    } else {
+      const polys = (isMultiPolygon(m.coordinates) ? m.coordinates : [m.coordinates]) as [
+        number,
+        number,
+      ][][][];
+      for (const poly of polys) for (const ring of poly) pts.push(...ring);
+    }
   }
   if (!pts.length) return { center: [0, 20], zoom: 1, height, pitch: 0, bearing: 0 };
-  const lons = pts.map((p) => p[0]);
   const lats = pts.map((p) => p[1]);
-  const [minLon, maxLon, minLat, maxLat] = [
-    Math.min(...lons),
-    Math.max(...lons),
-    Math.min(...lats),
-    Math.max(...lats),
-  ];
-  const center = [(minLon + maxLon) / 2, (minLat + maxLat) / 2];
+  const [minLon, maxLon] = lonExtent(pts.map((p) => p[0]));
+  const [minLat, maxLat] = [Math.min(...lats), Math.max(...lats)];
+  let centerLon = (minLon + maxLon) / 2;
+  if (centerLon > 180) centerLon -= 360;
+  const center = [Math.round(centerLon * 1e6) / 1e6, (minLat + maxLat) / 2];
   const latRad = (center[1]! * Math.PI) / 180;
   const lonSpan = Math.max(maxLon - minLon, 0.0001);
   const latSpan = Math.max((maxLat - minLat) / Math.max(Math.cos(latRad), 0.2), 0.0001);

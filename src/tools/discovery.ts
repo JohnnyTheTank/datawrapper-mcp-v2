@@ -3,7 +3,7 @@ import * as z from "zod/v4";
 import { APP_TOOL_META } from "../app/meta.js";
 import { OBSERVED_META, rankedOptions, visualizeJsonSchema } from "../catalog/options.js";
 import { CHART_TYPES, type ChartTypeInfo } from "../catalog/registry.js";
-import { loadChartData, resolveTypeOrThrow } from "../charts/service.js";
+import { loadChartData, PLAN_ONLY_TYPES, resolveTypeOrThrow } from "../charts/service.js";
 import { recommendCharts } from "../data/analyze.js";
 import { dataInputSchema, describeColumns, normalizeData } from "../data/normalize.js";
 import type { Chart, Folder } from "../dw/types.js";
@@ -54,12 +54,38 @@ export function registerDiscoveryTools({ server, client }: ToolEnv) {
       const tm = (
         Array.isArray(teams) ? teams : ((teams as { list?: { id: string; name: string }[] })?.list ?? [])
       ) as { id: string; name: string }[];
+      // Team defaults decide the theme, locale and folder of new charts (docs: team settings).
+      const primary = (me as { primaryTeam?: string | { id?: string } | null }).primaryTeam;
+      const primaryId = typeof primary === "string" ? primary : primary?.id;
+      const details = await Promise.all(
+        tm.slice(0, 5).map((t) => c.team(t.id, signal).catch(() => undefined)),
+      );
+      const teamLine = (t: { id: string; name: string }, i: number) => {
+        const d = details[i] as
+          | {
+              defaultTheme?: string;
+              settings?: {
+                default?: { locale?: string; folder?: number | null };
+                disableVisualizations?: Record<string, unknown>;
+              };
+              role?: string;
+            }
+          | undefined;
+        const facts = [
+          t.id === primaryId ? "primary team: new charts land here" : "",
+          d?.role ? `role ${d.role}` : "",
+          d?.defaultTheme ? `theme \`${d.defaultTheme}\`` : "",
+          d?.settings?.default?.locale ? `locale ${d.settings.default.locale}` : "",
+          d?.settings?.default?.folder ? `default folder ${d.settings.default.folder}` : "",
+        ].filter(Boolean);
+        return `${t.name} (\`${t.id}\`${facts.length ? `; ${facts.join(", ")}` : ""})`;
+      };
       return text(
         [
           `Connected to Datawrapper as **${me.name ?? "(no name)"}** (user ${me.id}, role ${me.role ?? "?"}).`,
           `- Charts: ${me.chartCount ?? "?"}`,
           `- Workspaces: ${ws.map((w) => `${w.name} (\`${w.slug}\`${w.role ? `, ${w.role}` : ""})`).join(", ") || "none"}`,
-          `- Teams: ${tm.map((t) => `${t.name} (\`${t.id}\`)`).join(", ") || "none"}`,
+          `- Teams: ${tm.map(teamLine).join(", ") || "none (new charts go to your personal charts)"}`,
           scopes ? `- Token scopes: ${scopes.join(" ")}` : "- Token scopes: not listable with this token",
           "",
           "API quota (per workspace and month, free tier since Oct 2026): 500 chart creations, 1,000 publishes, 3,000 exports (PNG previews count as exports). PDF/SVG export needs a paid plan.",
@@ -134,8 +160,14 @@ export function registerDiscoveryTools({ server, client }: ToolEnv) {
         const lines = [...byFamily].map(
           ([fam, ts]) => `**${fam}**\n${ts.map((t) => `- \`${t.id}\` ${t.title} — ${t.useFor}`).join("\n")}`,
         );
+        const planOnly = Object.entries(PLAN_ONLY_TYPES)
+          .map(
+            ([id, p]) =>
+              `- \`${id}\` ${p.title} — Business/Enterprise plans only; not created by this server. Instead: ${p.alternatives}.`,
+          )
+          .join("\n");
         return text(
-          `${lines.join("\n\n")}\n\nCall describe_chart_type with a type for data shape and options.`,
+          `${lines.join("\n\n")}\n\n**Not available here**\n${planOnly}\n\nCall describe_chart_type with a type for data shape and options.`,
         );
       }
       const t = resolveTypeOrThrow(type);
@@ -240,11 +272,19 @@ export function registerDiscoveryTools({ server, client }: ToolEnv) {
       description:
         "Datawrapper: find charts by text, folder, type or publish state, newest first, or list the user's recently edited, published or viewed charts (`recent`). Returns compact lines (id · title · type · status). Paginated with `offset`.",
       inputSchema: z.object({
-        query: z.string().optional().describe("Full-text search in titles, descriptions and data."),
+        query: z
+          .string()
+          .optional()
+          .describe(
+            'Search in title, description, notes, alt text, chart id and custom fields (not in data, annotations or byline). Partial words match; -word excludes, "exact phrase" matches a phrase.',
+          ),
         folder_id: z.number().int().optional(),
         type: z.string().optional().describe("Chart type id filter, e.g. 'd3-lines'."),
         published: z.boolean().optional(),
-        team_id: z.string().optional(),
+        team_id: z
+          .string()
+          .optional()
+          .describe("Search a team's charts (see whoami). Default: your own charts."),
         workspace: z.string().optional(),
         order_by: z.enum(["lastModifiedAt", "createdAt", "publishedAt", "title"]).optional(),
         limit: z.number().int().min(1).max(100).optional().describe("Default 20."),

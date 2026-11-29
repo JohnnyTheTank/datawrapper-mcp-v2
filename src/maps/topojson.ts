@@ -18,7 +18,9 @@ export interface Topology {
   objects: Record<string, Geometry>;
 }
 
-export const MAX_TOPOJSON_BYTES = 5_000_000;
+/** Datawrapper accepts uploaded basemaps below 2 MB; below 500 KB is recommended. */
+export const MAX_TOPOJSON_BYTES = 2_000_000;
+export const RECOMMENDED_TOPOJSON_BYTES = 500_000;
 
 export class TopoJsonError extends Error {}
 
@@ -111,13 +113,55 @@ export interface CustomBasemap {
   warnings: string[];
 }
 
+/**
+ * GeoJSON → a TopoJSON topology Datawrapper accepts (every ring becomes its own arc; no arc
+ * sharing or quantization, so the file is larger than mapshaper's but renders the same).
+ */
+export function geojsonToTopology(input: { type?: string; features?: unknown[] }): Topology {
+  const features = (input.type === "Feature" ? [input] : (input.features ?? [])) as {
+    properties?: Record<string, unknown>;
+    geometry?: { type?: string; coordinates?: unknown };
+  }[];
+  const arcs: Pos[][] = [];
+  const ring = (r: Pos[]) => {
+    arcs.push(r.map(([x, y]) => [x, y] as Pos));
+    return [arcs.length - 1];
+  };
+  const geometriesOut: Geometry[] = [];
+  for (const f of features) {
+    const g = f.geometry;
+    if (g?.type === "Polygon")
+      geometriesOut.push({
+        type: "Polygon",
+        arcs: (g.coordinates as Pos[][]).map(ring),
+        properties: f.properties ?? {},
+      });
+    else if (g?.type === "MultiPolygon")
+      geometriesOut.push({
+        type: "MultiPolygon",
+        arcs: (g.coordinates as Pos[][][]).map((poly) => poly.map(ring)),
+        properties: f.properties ?? {},
+      });
+  }
+  if (!geometriesOut.length)
+    throw new TopoJsonError("The GeoJSON contains no Polygon or MultiPolygon features.");
+  return {
+    type: "Topology",
+    arcs,
+    objects: { regions: { type: "GeometryCollection", geometries: geometriesOut } },
+  };
+}
+
 export function prepareTopology(input: unknown, keyAttr: string, labelAttr?: string): CustomBasemap {
-  const t = structuredClone(input) as Topology;
+  let t = structuredClone(input) as Topology;
   if (!t || typeof t !== "object") throw new TopoJsonError("map.topojson must be a TopoJSON object.");
-  if ((t as { type?: string }).type === "FeatureCollection" || (t as { type?: string }).type === "Feature")
-    throw new TopoJsonError(
-      "This is GeoJSON; Datawrapper only accepts TopoJSON for custom basemaps. Convert it first (e.g. mapshaper.org → Export → TopoJSON).",
+  const geoWarnings: string[] = [];
+  if ((t as { type?: string }).type === "FeatureCollection" || (t as { type?: string }).type === "Feature") {
+    t = geojsonToTopology(t as never);
+    geoWarnings.push(
+      "Converted the GeoJSON to TopoJSON (simplify large files with mapshaper for faster loading).",
     );
+  }
   if (t.type !== "Topology" || !Array.isArray(t.arcs) || !t.objects || typeof t.objects !== "object")
     throw new TopoJsonError(
       'map.topojson must be a TopoJSON Topology ({"type": "Topology", "arcs": […], "objects": {…}}).',
@@ -132,6 +176,12 @@ export function prepareTopology(input: unknown, keyAttr: string, labelAttr?: str
   if (!regions.length) throw new TopoJsonError("The TopoJSON contains no Polygon or MultiPolygon regions.");
 
   const arcs = decodeArcs(t);
+  // Datawrapper expects longitude/latitude (WGS84); projected files (metres) render nothing.
+  const off = arcs.some((arc) => arc.some(([x, y]) => Math.abs(x) > 180.5 || Math.abs(y) > 90.5));
+  if (off)
+    throw new TopoJsonError(
+      "The coordinates are not longitude/latitude (WGS84), e.g. a projected file in metres. Reproject it first, e.g. in mapshaper: -proj wgs84.",
+    );
   let fixed = 0;
   const keys: string[] = [];
   let missingKey = 0;
@@ -148,7 +198,7 @@ export function prepareTopology(input: unknown, keyAttr: string, labelAttr?: str
       `No region has the property "${keyAttr}". Available properties: ${attrs.join(", ") || "(none)"}. Set map.key_attr.`,
     );
   }
-  const warnings: string[] = [];
+  const warnings: string[] = [...geoWarnings];
   if (missingKey) warnings.push(`${missingKey} region(s) have no "${keyAttr}" and cannot be colored.`);
   if (labelAttr && !regions.some((g) => g.properties?.[labelAttr] !== undefined))
     warnings.push(`No region has the label property "${labelAttr}".`);
@@ -158,7 +208,11 @@ export function prepareTopology(input: unknown, keyAttr: string, labelAttr?: str
   const json = JSON.stringify(t);
   if (json.length > MAX_TOPOJSON_BYTES)
     throw new TopoJsonError(
-      `The TopoJSON is ${(json.length / 1e6).toFixed(1)} MB; keep it under 5 MB (simplify it, e.g. with mapshaper).`,
+      `The TopoJSON is ${(json.length / 1e6).toFixed(1)} MB; Datawrapper accepts at most 2 MB. Simplify it, e.g. with mapshaper (-simplify 5% keep-shapes).`,
+    );
+  if (json.length > RECOMMENDED_TOPOJSON_BYTES)
+    warnings.push(
+      `The TopoJSON is ${Math.round(json.length / 1000)} KB; below 500 KB loads faster (simplify it, e.g. with mapshaper).`,
     );
   return { json, objectName, keys, warnings };
 }

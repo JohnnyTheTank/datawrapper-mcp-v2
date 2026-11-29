@@ -31,20 +31,33 @@ describe("style per chart type", () => {
     expect(v["color-by-column"]).toBe(true);
   });
 
-  it("warns instead of silently ignoring row highlights on multi-series bars and dot plots", () => {
-    for (const type of ["d3-bars-split", "d3-bars-grouped", "d3-dot-plot"]) {
+  it("explains row highlights on multi-series bars and dot plots", () => {
+    // Split/grouped bars bold the highlighted row label (grouped bars also fade the rest).
+    for (const type of ["d3-bars-split", "d3-bars-grouped"]) {
       const w: string[] = [];
-      applyStyle(type, { highlight: ["EU"], series_colors: { Men: "#111111" } }, split, w);
-      expect(w.join(), type).toMatch(/colors series \(Men, Women\), not rows/);
+      const v = applyStyle(
+        type,
+        { highlight: ["EU"], series_colors: { Men: "#111111" } },
+        split,
+        w,
+      ).visualize;
+      expect(v["highlighted-values"], type).toEqual(["EU"]);
+      expect(w.join(), type).toMatch(/"EU" get a bold label.*colors stay per series \(Men, Women\)/);
     }
+    // Dot plots highlight columns only (verified live: highlighted-values does nothing).
+    const w: string[] = [];
+    const dot = applyStyle("d3-dot-plot", { highlight: ["EU", "Women"] }, split, w).visualize;
+    expect(dot["highlighted-series"]).toEqual(["Women"]);
+    expect(dot["highlighted-values"]).toBeUndefined();
+    expect(w.join()).toMatch(/dot plots highlight columns \(Men, Women\), not rows/);
   });
 
-  it("warns that range plots and bullet bars have no per-row colors", () => {
+  it("explains that range plots and bullet bars only bold highlighted rows", () => {
     const w: string[] = [];
     applyStyle("d3-range-plot", { highlight: ["EU"] }, split, w);
     applyStyle("d3-bars-bullet", { highlight: ["EU"] }, split, w);
     expect(w).toHaveLength(2);
-    expect(w[0]).toMatch(/range plots have no per-row colors/);
+    expect(w[0]).toMatch(/range plots show highlighted rows with a bold label; they have no per-row colors/);
   });
 
   it("maps x_range of bars and dot plots to their value axis", () => {

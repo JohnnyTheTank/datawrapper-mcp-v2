@@ -19,11 +19,11 @@ description: Make Datawrapper charts accessible (alt text, color contrast, color
 
 ## Writing alt text
 
-Two to four sentences: chart type + what it shows + the main finding + notable details.
+Two to four sentences: chart type + what it shows + the main finding + notable details. Formula: "{chart type} of {data}, where {the reason it matters}".
 
 > Line chart of unemployment in Germany and France from 2019 to 2021. France's rate stayed between 7 and 9 percent and peaked at 9.0 percent in July 2020. Germany's rose from 3.1 to 4.4 percent during the pandemic and has fallen since.
 
-Do not repeat the title verbatim; do include the numbers the reader would otherwise read off the chart. For complex charts enable "Get the data" (`style.footer_buttons: ["get-the-data"]`).
+Do not repeat the title verbatim; do include the numbers the reader would otherwise read off the chart — with alt text set, screen readers skip the chart body (they still read title, description and notes). Maps: state the message, not the shapes. Live-updating charts: write a general alt text and update it when the highlights change. For complex charts enable "Get the data" (`style.footer_buttons: ["get-the-data"]`). The alt text is also indexed by search engines (embeds' `<noscript>` image), so use the words people search for. Other languages inside the text: `<span lang="es">…</span>`.
 
 ## Colors
 
@@ -31,14 +31,16 @@ Do not repeat the title verbatim; do include the numbers the reader would otherw
 - Avoid red–green as the only distinction; vary lightness too.
 - Diverging scales: blue–red or purple–orange are colorblind-safe.
 - Never encode meaning in color alone when the order matters — label directly.
-- Datawrapper's `dark-mode-invert` adapts custom colors in dark mode automatically.
+- The server warns when two of your colors look alike for colorblind readers, when a sequential scale's lightness is not monotonic and when diverging data has no `center`.
+- Transparency: 8-digit hex (`#cc000080` = 50 %).
+- Dark mode: `style.dark_mode: "auto"` adapts your colors automatically; `"auto_keep_colors"` keeps them (text and backgrounds still adapt). Only use `auto` if the host site has a dark mode that follows `prefers-color-scheme`; sites with their own light/dark toggle set `?dark=true/false` (or `data-dark`) themselves. Colored HTML in titles is not adapted — use `class="hide-in-dark"`/`"hide-in-light"` variants.
 
 ## Publishing
 
 - `publish_chart(chart_id)` → the client asks the user for confirmation (or, without a confirmation dialog, the model must pass `user_confirmed: true` only after the user explicitly agreed).
-- Returns the public URL (`https://datawrapper.dwcdn.net/<id>/<version>/`) and the **responsive iframe embed code** — use that one; it resizes with the content. Other variants and dark/plain versions: see Embedding.
-- **Republishing** updates every embed in place (same URL). Edits are invisible until republished.
-- `unpublish_chart` takes it offline (embeds break). `delete_chart` moves to trash (30 days, `restore_charts`).
+- Returns the public URL (`https://datawrapper.dwcdn.net/<id>/<version>/`) and the responsive iframe embed code. Other variants and dark/plain versions: see Embedding.
+- **Republishing** updates every embed in place (same id; versioned URLs redirect to the latest). Edits are invisible until republished. Republish all charts of one article at about the same time.
+- `unpublish_chart` takes it offline: embeds break, auto-published images stop working and the chart leaves the River. `delete_chart` moves to trash (30 days, `restore_charts`).
 
 ## Embedding
 
@@ -46,13 +48,19 @@ Do not repeat the title verbatim; do include the numbers the reader would otherw
 
 | variant | when |
 |---|---|
-| `responsive` (default) | Almost always: iframe plus a small script that adjusts the height. |
-| `iframe` | CMSs that strip `<script>`; fixed height. |
-| `script` | Web component: no iframe, the chart becomes part of the page. Transparent background — with `dark` it needs a dark page. Charts published before 2023-03-03 must be republished first. |
+| `script` | Recommended when the CMS allows JavaScript: no iframe, faster, better for SEO and pages with many charts. Charts published before 2023-03-03 must be republished first. |
+| `responsive` (default) | Iframe plus a small script that adjusts the height — when the CMS blocks custom scripts. Cut-off charts or a gap below them mean the CMS stripped the resize script: use `script` or the oEmbed URL. |
+| `iframe` | Fixed height, not responsive — last resort, or with `fitchart` and `height`. |
 | `amp` | Google AMP pages (`<amp-iframe>`). |
 | `oembed` | Platforms that consume oEmbed; `max_width`/`max_height` scale it. |
 
-Render flags (`flags`): `dark` (true/false/"auto" — "auto" follows the reader's system), `plain` (no title/description/footer, e.g. when the article already has a headline), `static` (no tooltips/hover, links as text — for print-like contexts), `logo` ("on"/"off"), `transparent` (page background shows through), `fitchart` (fit to the embed height; not for tables, horizontal bars, dot/range/arrow plots), `search` (tables: pre-filled search).
+Render flags (`flags`): `dark` (true/false/"auto" — "auto" follows the reader's system), `plain` (no title/description/footer, e.g. when the article already has a headline), `static` (no tooltips/hover, links as text — for print-like contexts), `logo` ("on"/"off"), `logo_id`, `transparent` (page background shows through), `fitchart` (fit into a fixed iframe `height`; not for tables, horizontal bars, dot/range/arrow plots), `search` (tables: pre-filled search).
+
+All embeds have a transparent background; if an iframe shows a white box in dark mode, set CSS `color-scheme: dark` on it or a parent.
+
+CMS notes: Medium, Substack, Notion, Google Sites and WordPress (oEmbed plugin) take the plain chart URL (`public_url`); Substack e-mails show a static image. PowerPoint: Datawrapper's "Interactive Visualizations" add-in with the chart URL, or a PNG.
+
+Static images: every publish also creates `full.png`, `plain.png` and `plain_s.png` at `https://datawrapper.dwcdn.net/<id>/…` — for newsletters, RSS, social posts and `<noscript>`/print fallbacks. `get_embed_code` lists them when they exist (no quota). Custom formats (other sizes, SVG/PDF) are set up under Image Publishing in the workspace settings (Pro plans and up).
 
 For developers embedding charts: the page can listen to chart events (clicks, hovers, `vis.rendered`, downloads) via `https://static.dwcdn.net/js/events.js` and `datawrapper.on("bar.click", e => …)`. Webhooks for "chart published/unpublished" are set up in the workspace settings (app.datawrapper.de/settings/integrations), not through the API.
 
@@ -61,9 +69,21 @@ For developers embedding charts: the page can listen to chart events (clicks, ho
 `export_chart(format: "png" | "svg" | "pdf")`:
 
 - PNG for social/slides: `width: 1200`, `zoom: 2`; `plain: true` for chart only; `transparent: true` for overlays.
-- PDF/SVG for print and editing in Illustrator: `mode: "cmyk"`, `unit: "mm"`, `width: 180`, `full_vector: true` (requires a paid Datawrapper plan).
+- PDF/SVG for print and editing in Illustrator: `mode: "cmyk"`, `unit: "mm"`, `width: 180`, `full_vector: true` (requires a paid Datawrapper plan). Locator maps: `full_vector` also vectorizes the basemap; tilted maps, basemap labels and 3D buildings stay raster.
+- A wider `width` scales the chart but not the text; `zoom` scales everything (sharper PNGs).
 - `dark: true`, `theme: "<id>"` render variants without changing the chart.
+- `format: "zip"`: index.html plus scripts to host the published chart on your own server; needs a token with the scopes visualization:read and theme:read in addition to chart:read/write.
+- Animated GIF: one column per frame (copy_chart per step), export a PNG per frame, stitch them.
 
 ## Quotas (Datawrapper API, per workspace and month, free tier)
 
 500 creates · 1,000 publishes · 3,000 exports (previews count as exports). Avoid creating throwaway charts: refine with `update_chart`, use `dry_run`, and re-use previews (they are cached per chart version).
+
+## Organizing and teams
+
+- New charts land in the user's **primary team** (whoami marks it), whose members see the draft at once; `team_id` puts a chart elsewhere, `folder_id` into a folder.
+- Do not pass `theme` or `language` unless asked: the team/workspace default (usually the custom theme) applies.
+- Read-only members can view, export, get embed codes and comment, but not edit or publish; teams can also disable chart types, basemaps and themes. A 403 usually means one of these.
+- Copies get "(Copy)" and stay in the same folder; the trash keeps charts 30 days. Deleting a folder moves its charts and subfolders to the parent (delete_folder does this too).
+- Templates: keep a styled template chart, `copy_chart` it and `update_chart` the copy with new data and texts.
+- Give every chart a searchable title even when `style.hide_title` hides it (search covers title, description, notes, alt text, id and custom fields).

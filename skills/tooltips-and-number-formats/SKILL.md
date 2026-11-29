@@ -15,12 +15,18 @@ description: Format numbers and dates in Datawrapper (numeral.js and dayjs forma
 | `0,0.00` | 1,234.57     | two decimals                                       |
 | `0.[0]`  | 1234.6 / 12  | optional decimal (dropped when zero)               |
 | `0a`     | 1k           | abbreviate (k, m, b) — `0.0a` → 1.2k               |
-| `0%`     | (0.25 →) 25% | multiplies by 100! Use only for 0–1 shares         |
+| `0%`     | (25 →) 25%   | appends a % sign — Datawrapper does **not** multiply (verified) |
 | `+0`     | +1235        | always show sign (changes, differences)            |
 | `(0)`    | (1235)       | accounting negatives                               |
-| `$0,0`   | $1,235       | currency symbol in the format                      |
+| `$0,0`   | $1,235       | currency of the **locale** ($ → £ in en-GB, € in de-DE) |
+| `0;0`    | 1234 / 12,345 | thousands separator only from 10,000 up           |
+| `\|0\|`  | 1235 for −1235 | drop the minus sign (population pyramids, split bars) |
+| `0o`     | 1235th       | ordinal                                            |
+| `0,0e+0` | 1e+3         | scientific                                         |
+| `0.0[0000]` | 1234.567  | at least one, up to five decimals                  |
+| `H:M`    | 20:34 (minutes) | durations                                       |
 
-For values already in percent (25 = 25 %) do **not** use `0%`; use `number_append: " %"` instead.
+Shares stored as 0–1 (0.25): multiply them (`number_divisor: -2` = ×100) and use `0%` or `number_append: " %"`. A fixed currency regardless of locale: `number_prepend: "$"`.
 
 The `style` field sets formats everywhere at once:
 
@@ -33,7 +39,13 @@ Locale (`language: "de-DE"`) controls separators: 1,234.5 (en) vs 1.234,5 (de).
 
 ## Date formats (dayjs)
 
-`YYYY` 2024 · `YY` 24 · `'YY` '24 · `MMM` Mar · `MMMM` March · `MMM 'YY` Mar '24 · `D MMM YYYY` 5 Mar 2024 · `[Q]Q YYYY` Q1 2024. Use for `x_format` on line/column charts and in tooltips (`tooltip-x-format`).
+`YYYY` 2024 · `YY` 24 · `'YY` '24 · `MMM` Mar · `MMMM` March · `MMM 'YY` Mar '24 · `D MMM YYYY` 5 Mar 2024 · `[Q]Q YYYY` Q1 2024 · `w`/`wo` week · `B` '19-'20 / `BB` 2019-20 (seasons) · `L`, `LL` localized dates. Use for `x_format` on line/column charts and in tooltips (`tooltip-x-format`).
+
+- `[text]` inserts literal text (`[Week] w`).
+- `~~` gives the first tick its own format: `YYYY~~'YY` → 2015, '16, '17.
+- `|` makes two-line ticks: `MMM|YYYY` (the part after `|` is shown once per change).
+- Years on the x axis are formatted `YYYY` automatically for line charts (Datawrapper would otherwise show "Jan 2018, Apr …" for few years).
+- A reversed `x_range` ([2020, 2000]) inverts a time axis.
 
 ## Tooltip templates
 
@@ -47,9 +59,14 @@ Custom templates work on **maps** and **scatter plots** (`style.tooltip`). Lines
 ```
 
 - Variables: column names **lower-cased, non-alphanumeric characters replaced by `_`** — "GDP per capita ($)" → `{{ gdp_per_capita___ }}`. Simplest: give columns simple names.
-- Functions: `FORMAT(x, '0,0.0')`, `ROUND(x, 1)`, `ABS()`, `IF(cond, a, b)`, ternary `cond ? a : b`, `CONCAT()`, `UPPER()`, `PROPER()`, `YEAR(date)`, `MONTH(date)`, `SUM/MIN/MAX/MEAN/MEDIAN` over arrays, `REPLACE(text, a, b)`, `!x` for empty checks.
-- HTML allowed: `<b>`, `<i>`, `<br>`, `<span style="color:#c71e1d">`.
+- Variables must be lower case — `{{ Country }}` does not render. The server checks every `{{ }}` against your columns.
+- Functions: `FORMAT(x, '0,0.0')`, `ROUND(x, 1)`, `ABS()`, `IF(cond, a, b)`, ternary `cond ? a : b`, `CONCAT(a, b)` (not `+`), `UPPER()`, `LOWER()`, `PROPER()`, `TITLE()`, `YEAR(date)`, `MONTH(date)`, `SUM/MIN/MAX/MEAN/MEDIAN` over arrays, `REPLACE(text, a, b)`, `!x` for empty checks.
+- Optional columns: `{{ notes ? CONCAT('<br><i>', notes, '</i>') : '' }}`.
+- HTML allowed: `<b>`, `<i>`, `<u>`, `<br>`, `<hr>`, `<big>`, `<small>`, `<span style="…">`, `<table><tr><td>`, `<img src="https://…" width="100%">`, `<a href="…">` and `<details><summary>`. Links and `<details>` need `sticky: true` (readers click to keep the tooltip open); links open in a new tab unless `target="_self"`.
+- Mini bar in a tooltip: `<div style="background:#1d81a2;height:8px;width:{{ share }}%"></div>`.
+- Empty cells can show as 0 in tooltips: write `n/a` (or `–`) into empty cells and test with `{{ x ? x : 'no data' }}`.
 - Map region placeholders without data: `%REGION_NAME%`, `%REGION_VALUE%`.
+- Grouped symbols (`map.group_symbols`): `{{ symbols.length }}` places, `{{ first.city }}` (largest), `{{ JOIN(PLUCK(symbols, "city"), ", ") }}`, `{{ SUM(PLUCK(symbols, "pop")) }}`.
 
 ## Checklist
 

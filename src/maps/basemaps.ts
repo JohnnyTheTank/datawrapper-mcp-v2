@@ -277,7 +277,7 @@ const COUNTRY_ALIASES: string[][] = [
   ["Solomon Islands", "Solomon Is."],
   ["Western Sahara", "W. Sahara"],
   ["Falkland Islands", "Falkland Is."],
-  ["Kosovo", "Republic of Kosovo"],
+  ["Kosovo", "Republic of Kosovo", "KOS", "XKX", "UVK", "XK"],
 ];
 const ALIAS_INDEX = new Map<string, string[]>();
 for (const group of COUNTRY_ALIASES) for (const name of group) ALIAS_INDEX.set(canonical(name), group);

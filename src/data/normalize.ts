@@ -31,7 +31,7 @@ export const dataInputSchema = z
       .url()
       .optional()
       .describe(
-        "Public URL of a CSV (or JSON for locator maps) that Datawrapper fetches itself, making the chart update when the source changes (live data).",
+        "Public URL of a CSV (or JSON for locator maps) that Datawrapper fetches itself (live data): every minute for 24 h after publishing, then hourly until 30 days after the last publish. Google Sheets links are turned into their CSV export URL.",
       ),
     external_metadata_url: z
       .url()
@@ -43,10 +43,26 @@ export const dataInputSchema = z
       .url()
       .optional()
       .describe(
-        "URL of a Google Sheet shared publicly ('Anyone with the link can view'). Datawrapper keeps the chart in sync.",
+        "URL of a Google Sheet shared publicly ('Anyone with the link can view'). Datawrapper re-reads it when the chart is opened in its editor; published charts change on republish. For live updates pass the same URL as external_url.",
+      ),
+    pivot: z
+      .object({
+        index: z.string().describe("Column whose values become the rows (usually the x axis, e.g. 'Year')."),
+        columns: z.string().describe("Column whose values become the new columns / series (e.g. 'Country')."),
+        values: z.string().describe("Numeric column with the values."),
+        aggregate: z
+          .enum(["sum", "mean", "first"])
+          .optional()
+          .describe("How to combine duplicate index/column pairs (default sum)."),
+      })
+      .optional()
+      .describe(
+        "Long → wide: Datawrapper needs one column per series. Turns long data (Year, Country, Value) into wide data (Year, Germany, France, …) before upload.",
       ),
   })
-  .describe("Exactly one data source. Use csv/rows/columns for inline data (≤10,000 rows).");
+  .describe(
+    "Exactly one data source. Use csv/rows/columns for inline data (best below ~10,000 rows; line charts below ~1,000 points).",
+  );
 
 export type DataInput = z.infer<typeof dataInputSchema>;
 
@@ -64,11 +80,20 @@ export interface ColumnProfile {
   max?: number;
   /** For numbers: all values within [0, 100] and the column looks like a share. */
   allPositive?: boolean;
-  datePrecision?: "year" | "quarter" | "month" | "day" | "other";
+  datePrecision?: "year" | "quarter" | "month" | "week" | "day" | "other";
   /** Detected number style if the column is numeric. */
   numberStyle?: "plain" | "en" | "de";
   hasPercent?: boolean;
   hasCurrency?: string;
+  /** Unit written in the cells (`$1,200`, `12 %`, `5 kg`), moved to number-prepend/append. */
+  unit?: { prepend?: string; append?: string };
+  /** Cells of a numeric column that are not numbers (Datawrapper drops them: ≥90% rule). */
+  invalid?: string[];
+  /** Cells with footnote markers (`28.4†`, `1,303[1]`) or approximations (`<1`). */
+  footnotes?: number;
+  approx?: string[];
+  /** Integers 1500–2099 in a value column: kept as numbers, not years. */
+  yearLike?: boolean;
 }
 
 export interface NormalizedData {
@@ -81,14 +106,71 @@ export interface NormalizedData {
   rowCount: number;
   columns: ColumnProfile[];
   warnings: string[];
+  /** Indices of columns whose header cell was empty (tables merge them with their left neighbor). */
+  blankHeaders?: number[];
 }
 
 export class DataError extends Error {}
 
-const NUMBER_EN =
-  /^[-+−]?\(?[$€£¥]?\s?\d{1,3}(,\d{3})+(\.\d+)?\s?[%‰]?\)?$|^[-+−]?[$€£¥]?\s?\d+(\.\d+)?\s?[%‰]?$/;
-const NUMBER_DE = /^[-+−]?[$€£¥]?\s?\d{1,3}(\.\d{3})+(,\d+)?\s?[%‰€]?$|^[-+−]?[$€£¥]?\s?\d+,\d+\s?[%‰€]?$/;
-const EMPTY = /^(|-|–|—|n\/?a|na|null|nan|\.\.|\.\.\.)$/i;
+/** Number cores after units, footnotes and space/apostrophe thousands separators are removed. */
+const CORE_EN = /^[-+]?\(?\d{1,3}(,\d{3})+(\.\d+)?\)?$|^[-+]?\(?\d+(\.\d+)?\)?$|^[-+]?\.\d+$/;
+const CORE_DE = /^[-+]?\(?\d{1,3}(\.\d{3})+(,\d+)?\)?$|^[-+]?\(?\d+,\d+\)?$|^[-+]?\d+$/;
+const EMPTY = /^(|-|–|—|n\/?a|na|n\.\s?a\.|null|nan|\.\.|\.\.\.|k\.\s?a\.?|n\.\s?v\.?|n\/d|x)$/i;
+const FOOTNOTE = /\s*(\[\^?\w{1,4}\]|[*†‡§¹²³⁴⁵⁶⁷⁸⁹⁰]+)$/;
+const APPROX = /^([<>≤≥~≈]|ca\.\s?)\s?/i;
+const CURRENCY = /^(US\$|[$€£¥₹]|CHF|EUR|USD|GBP)\s?/;
+const SUFFIX = /\s?(%|‰|[€$£¥₹]|Mio\.?|Mrd\.?|bn|[a-zA-Zµ°][a-zA-Zµ°²³]{0,5}(\/[a-zA-Z]{1,3})?)$/;
+
+export interface NumberCell {
+  core: string;
+  prefix: string;
+  suffix: string;
+  footnote: boolean;
+  approx?: string;
+}
+
+/** Split a cell like "~ $1 303,5 kg†" into its number core and the decoration around it. */
+export function splitNumberCell(raw: string): NumberCell | undefined {
+  let s = raw.trim().replace(/−/g, "-");
+  if (!/\d/.test(s)) return undefined;
+  let footnote = false;
+  const fn = s.match(FOOTNOTE);
+  if (fn && /\d/.test(s.slice(0, fn.index))) {
+    footnote = true;
+    s = s.slice(0, fn.index).trim();
+  }
+  let approx: string | undefined;
+  const ap = s.match(APPROX);
+  if (ap) {
+    approx = ap[1];
+    s = s.slice(ap[0].length);
+  }
+  let sign = "";
+  if (/^[-+]/.test(s)) {
+    sign = s[0] === "-" ? "-" : "";
+    s = s.slice(1).trim();
+  }
+  let prefix = "";
+  const cur = s.match(CURRENCY);
+  if (cur) {
+    prefix = cur[1]!;
+    s = s.slice(cur[0].length);
+  }
+  if (/^[-+]/.test(s) && !sign) {
+    sign = s[0] === "-" ? "-" : "";
+    s = s.slice(1).trim();
+  }
+  let suffix = "";
+  const suf = s.match(SUFFIX);
+  if (suf && /\d/.test(s.slice(0, suf.index))) {
+    suffix = suf[1]!;
+    s = s.slice(0, suf.index).trim();
+  }
+  // Thousands separators written as (narrow) spaces or apostrophes: 38 394 105, 1'234.
+  s = s.replace(/(\d)[\s\u00a0\u202f'’](?=\d{3}(\D|$))/g, "$1");
+  if (!/^\(?[\d.,]+\)?$/.test(s)) return undefined;
+  return { core: sign + s, prefix, suffix, footnote, ...(approx ? { approx } : {}) };
+}
 
 const DATE_PATTERNS: [RegExp, ColumnProfile["datePrecision"]][] = [
   [/^(1[5-9]|20)\d{2}$/, "year"],
@@ -97,9 +179,14 @@ const DATE_PATTERNS: [RegExp, ColumnProfile["datePrecision"]][] = [
     /^(1[5-9]|20)\d{2}[-/.](0?[1-9]|1[0-2])$|^(0?[1-9]|1[0-2])[-/.](1[5-9]|20)\d{2}$|^(1[5-9]|20)\d{2}M(0?[1-9]|1[0-2])$/,
     "month",
   ],
-  [/^(1[5-9]|20)\d{2}[-/.](0?[1-9]|1[0-2])[-/.](0?[1-9]|[12]\d|3[01])([ T]\d{1,2}:\d{2}(:\d{2})?)?/, "day"],
+  [/^(1[5-9]|20)\d{2}\s(0?[1-9]|1[0-2])$|^(0?[1-9]|1[0-2])\s(1[5-9]|20)\d{2}$/, "month"],
+  [/^(1[5-9]|20)\d{2}\s?-?\s?W(0?[1-9]|[1-4]\d|5[0-3])(-[1-7])?$/i, "week"],
+  [
+    /^(1[5-9]|20)\d{2}[-/.\s](0?[1-9]|1[0-2])[-/.\s](0?[1-9]|[12]\d|3[01])([ T]\d{1,2}:\d{2}(:\d{2})?)?/,
+    "day",
+  ],
   [/^(0?[1-9]|[12]\d|3[01])\.(0?[1-9]|1[0-2])\.(1[5-9]|20)?\d{2}$/, "day"],
-  [/^(0?[1-9]|1[0-2])\/(0?[1-9]|[12]\d|3[01])\/(1[5-9]|20)?\d{2}$/, "day"],
+  [/^(0?[1-9]|[12]\d|3[01])[/-](0?[1-9]|[12]\d|3[01])[/-](1[5-9]|20)?\d{2}$/, "day"],
   [
     /^(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec|januar|februar|märz|mai|juni|juli|okt|dez)[a-zä]*\.?\s+(1[5-9]|20)\d{2}$/i,
     "month",
@@ -119,17 +206,18 @@ export function isBareMonthOrWeekdayColumn(values: string[]): boolean {
 }
 
 export function parseNumber(raw: string, style: "en" | "de" | "plain" = "plain"): number | undefined {
-  let s = raw
-    .trim()
-    .replace(/−/g, "-")
-    .replace(/[$€£¥%‰\s]/g, "");
-  const negative = /^\(.*\)$/.test(s);
+  const cell = splitNumberCell(raw);
+  if (!cell) return undefined;
+  let s = cell.core;
+  const minus = s.startsWith("-");
+  s = s.replace(/^[-+]/, "");
+  const paren = /^\(.*\)$/.test(s);
   s = s.replace(/[()]/g, "");
   if (style === "de") s = s.replace(/\./g, "").replace(",", ".");
   else s = s.replace(/,/g, "");
   const n = Number(s);
-  if (!Number.isFinite(n)) return undefined;
-  return negative ? -n : n;
+  if (!Number.isFinite(n) || s === "") return undefined;
+  return minus || paren ? -n : n;
 }
 
 function detectDate(values: string[]): ColumnProfile["datePrecision"] | undefined {
@@ -141,7 +229,15 @@ function detectDate(values: string[]): ColumnProfile["datePrecision"] | undefine
   return isoish ? "other" : undefined;
 }
 
-export function profileColumn(name: string, raw: string[]): ColumnProfile {
+/** Header words that mark a column of years as the time axis rather than a value. */
+const DATE_HEADER =
+  /year|jahr|date|datum|period|periode|zeit|time|ann[ée]e|año|anno|jaar|month|monat|quarter|quartal|week|woche|day|tag/i;
+
+/**
+ * Profile one column. `opts.first` marks the first column, whose 4-digit integers are years; in
+ * other columns they are values (prices, counts) unless the header names a date.
+ */
+export function profileColumn(name: string, raw: string[], opts: { first?: boolean } = {}): ColumnProfile {
   const values = raw.map((v) => (v ?? "").toString().trim());
   const filledValues = values.filter((v) => !EMPTY.test(v));
   const distinct = new Set(filledValues).size;
@@ -158,27 +254,59 @@ export function profileColumn(name: string, raw: string[]): ColumnProfile {
   // Plain 4-digit years are numbers too; treat as dates only for typical year ranges.
   if (datePrecision && datePrecision !== "year") return { ...base, type: "date", datePrecision };
 
-  const allEn = filledValues.length > 0 && filledValues.every((v) => NUMBER_EN.test(v));
-  const allDe =
-    filledValues.length > 0 && filledValues.every((v) => NUMBER_DE.test(v) || /^[-+−]?\d+$/.test(v));
-  if (allEn || allDe) {
+  // Datawrapper types a column as numbers when at least 90% of its cells parse; the rest is dropped.
+  const cells = filledValues.map((v) => ({ v, c: splitNumberCell(v) }));
+  const isEn = (c: NumberCell | undefined) => !!c && CORE_EN.test(c.core);
+  const isDe = (c: NumberCell | undefined) => !!c && CORE_DE.test(c.core);
+  const nEn = cells.filter((x) => isEn(x.c)).length;
+  const nDe = cells.filter((x) => isDe(x.c)).length;
+  const need = Math.max(1, Math.ceil(filledValues.length * 0.9));
+  if (filledValues.length > 0 && (nEn >= need || nDe >= need)) {
+    const cores = cells.filter((x) => x.c).map((x) => x.c!.core);
     const style: ColumnProfile["numberStyle"] =
-      allEn && !allDe
+      nEn >= need && nDe < need
         ? "en"
-        : allDe && !allEn
+        : nDe >= need && nEn < need
           ? "de"
-          : filledValues.some((v) => /,\d{3}(\D|$)/.test(v))
+          : cores.some((v) => /,\d{3}(\D|$)/.test(v))
             ? "en"
-            : "plain";
-    const nums = filledValues
-      .map((v) => parseNumber(v, style === "de" ? "de" : "en"))
-      .filter((n) => n !== undefined);
+            : cores.some((v) => /^-?\d+,\d{1,2}$|\.\d{3},/.test(v))
+              ? "de"
+              : "plain";
+    const ok = style === "de" ? isDe : isEn;
+    const valid = cells.filter((x) => ok(x.c));
+    const invalid = cells.filter((x) => !ok(x.c)).map((x) => x.v);
+    const nums = valid
+      .map((x) => parseNumber(x.v, style === "de" ? "de" : "en"))
+      .filter((n): n is number => n !== undefined);
     const min = Math.min(...nums);
     const max = Math.max(...nums);
     if (datePrecision === "year" && nums.every((n) => Number.isInteger(n))) {
-      return { ...base, type: "date", datePrecision: "year", min, max };
+      if (opts.first !== false || DATE_HEADER.test(name))
+        return { ...base, type: "date", datePrecision: "year", min, max };
     }
-    const currency = filledValues.find((v) => /[$€£¥]/.test(v))?.match(/[$€£¥]/)?.[0];
+    // The most common unit, when most cells carry it.
+    const count = (key: "prefix" | "suffix") => {
+      const tally = new Map<string, number>();
+      for (const x of valid) {
+        const u = x.c![key];
+        if (u) tally.set(u, (tally.get(u) ?? 0) + 1);
+      }
+      const top = [...tally.entries()].sort((a, b) => b[1] - a[1])[0];
+      return top && top[1] >= valid.length / 2 ? top[0] : undefined;
+    };
+    const prefix = count("prefix");
+    const suffix = count("suffix");
+    const unit =
+      prefix || suffix
+        ? {
+            ...(prefix ? { prepend: prefix === "US$" ? "US$" : prefix } : {}),
+            ...(suffix ? { append: /^[%‰]$/.test(suffix) ? suffix : ` ${suffix}` } : {}),
+          }
+        : undefined;
+    const footnotes = valid.filter((x) => x.c!.footnote).length;
+    const approx = valid.filter((x) => x.c!.approx).map((x) => x.v);
+    const currency = valid.find((x) => /[$€£¥₹]/.test(x.c!.prefix + x.c!.suffix));
     return {
       ...base,
       type: "number",
@@ -186,19 +314,118 @@ export function profileColumn(name: string, raw: string[]): ColumnProfile {
       max,
       allPositive: min >= 0,
       numberStyle: style,
-      hasPercent: filledValues.some((v) => v.includes("%")),
-      ...(currency ? { hasCurrency: currency } : {}),
+      hasPercent: valid.some((x) => x.c!.suffix === "%"),
+      ...(currency ? { hasCurrency: (currency.c!.prefix + currency.c!.suffix).match(/[$€£¥₹]/)![0] } : {}),
+      ...(unit ? { unit } : {}),
+      ...(invalid.length ? { invalid } : {}),
+      ...(footnotes ? { footnotes } : {}),
+      ...(approx.length ? { approx } : {}),
+      ...(datePrecision === "year" ? { yearLike: true } : {}),
     };
   }
   if (datePrecision) return { ...base, type: "date", datePrecision };
   return { ...base, type: "text" };
 }
 
+/** Long → wide (one column per value of `columns`), keeping the first-seen order of rows and series. */
+export function pivotLong(
+  headers: string[],
+  rows: string[][],
+  spec: NonNullable<DataInput["pivot"]>,
+  warnings: string[],
+): { headers: string[]; rows: string[][] } {
+  const col = (name: string, role: string) => {
+    const i = headers.findIndex((h) => (h ?? "").toString().trim() === name);
+    if (i < 0)
+      throw new DataError(
+        `pivot.${role} "${name}" is not a column. Columns: ${headers.map((h) => `"${h}"`).join(", ")}.`,
+      );
+    return i;
+  };
+  const ix = col(spec.index, "index");
+  const cx = col(spec.columns, "columns");
+  const vx = col(spec.values, "values");
+  const rowKeys: string[] = [];
+  const seriesKeys: string[] = [];
+  const cells = new Map<string, number[]>();
+  for (const r of rows) {
+    const k = (r[ix] ?? "").trim();
+    const c = (r[cx] ?? "").trim();
+    if (!k || !c) continue;
+    if (!rowKeys.includes(k)) rowKeys.push(k);
+    if (!seriesKeys.includes(c)) seriesKeys.push(c);
+    const n = parseNumber(r[vx] ?? "");
+    if (n === undefined) continue;
+    const key = `${k}\u0000${c}`;
+    (cells.get(key) ?? cells.set(key, []).get(key)!).push(n);
+  }
+  if (seriesKeys.length > 200)
+    throw new DataError(
+      `pivot.columns "${spec.columns}" has ${seriesKeys.length} distinct values; that is too many series. Filter the data first.`,
+    );
+  let dupes = 0;
+  const agg = spec.aggregate ?? "sum";
+  const outRows = rowKeys.map((k) => [
+    k,
+    ...seriesKeys.map((c) => {
+      const vals = cells.get(`${k}\u0000${c}`);
+      if (!vals?.length) return "";
+      if (vals.length > 1) dupes++;
+      const v =
+        agg === "first"
+          ? vals[0]!
+          : agg === "mean"
+            ? vals.reduce((a, b) => a + b, 0) / vals.length
+            : vals.reduce((a, b) => a + b, 0);
+      return String(Math.round(v * 1e9) / 1e9);
+    }),
+  ]);
+  if (dupes)
+    warnings.push(`pivot: ${dupes} index/column pair(s) occur more than once; combined with ${agg}.`);
+  warnings.push(
+    `Pivoted long data to ${rowKeys.length} rows × ${seriesKeys.length} series (${spec.index} × ${spec.columns}).`,
+  );
+  return { headers: [spec.index, ...seriesKeys], rows: outRows };
+}
+
+/** Long data (two key columns + one value column, keys repeating) needs a pivot for most charts. */
+function longFormatHint(headers: string[], rows: string[][], columns: ColumnProfile[]): string | undefined {
+  if (rows.length < 4) return undefined;
+  const numeric = columns.filter((c) => c.type === "number");
+  const keys = columns.filter((c) => c.type !== "number");
+  if (numeric.length !== 1 || keys.length < 2) return undefined;
+  for (const a of keys) {
+    for (const b of keys) {
+      if (a === b) continue;
+      const ia = headers.indexOf(a.name);
+      const ib = headers.indexOf(b.name);
+      const pairs = new Set(rows.map((r) => `${r[ia]}\u0000${r[ib]}`));
+      const aRepeats = a.distinct < rows.length;
+      const bRepeats = b.distinct < rows.length;
+      // Prefer dates/years as the index.
+      if (
+        pairs.size === rows.length &&
+        aRepeats &&
+        bRepeats &&
+        b.distinct <= 50 &&
+        (a.type === "date" || b.type !== "date")
+      )
+        return `The data looks like long format (one row per ${a.name} and ${b.name}). Most charts need one column per series: pass data.pivot: {index: "${a.name}", columns: "${b.name}", values: "${numeric[0]!.name}"}.`;
+    }
+  }
+  return undefined;
+}
+
 function fromMatrix(headers: string[], rows: string[][], warnings: string[]): NormalizedData {
   if (headers.length === 0) throw new DataError("The data has no columns. Provide a header row.");
   const seen = new Map<string, number>();
+  const blankHeaders: number[] = [];
   const cleanHeaders = headers.map((h, i) => {
-    let name = (h ?? "").toString().trim() || `Column ${i + 1}`;
+    let name = (h ?? "").toString().trim();
+    if (!name) {
+      blankHeaders.push(i);
+      name = `Column ${i + 1}`;
+    }
     const n = seen.get(name) ?? 0;
     seen.set(name, n + 1);
     if (n > 0) {
@@ -208,8 +435,8 @@ function fromMatrix(headers: string[], rows: string[][], warnings: string[]): No
     return name;
   });
   if (rows.length > MAX_ROWS) {
-    throw new DataError(
-      `The data has ${rows.length} rows; Datawrapper handles at most ${MAX_ROWS}. Aggregate, filter or sample the data first.`,
+    warnings.push(
+      `The data has ${rows.length.toLocaleString("en-US")} rows. Datawrapper has no hard limit, but charts get slow above ~${MAX_ROWS.toLocaleString("en-US")} rows (line charts above ~1,000 points); aggregate or sample where you can.`,
     );
   }
   if (rows.length === 0) warnings.push("The data has a header row but no data rows.");
@@ -217,10 +444,51 @@ function fromMatrix(headers: string[], rows: string[][], warnings: string[]): No
     profileColumn(
       h,
       rows.map((r) => r[i] ?? ""),
+      { first: i === 0 },
     ),
   );
+  warnings.push(...headerWarnings(headers, rows, columns));
+  const long = longFormatHint(cleanHeaders, rows, columns);
+  if (long) warnings.push(long);
   const csv = Papa.unparse([cleanHeaders, ...rows], { newline: "\n" });
-  return { kind: "inline", csv, headers: cleanHeaders, rows, rowCount: rows.length, columns, warnings };
+  return {
+    kind: "inline",
+    csv,
+    headers: cleanHeaders,
+    rows,
+    rowCount: rows.length,
+    columns,
+    warnings,
+    ...(blankHeaders.length ? { blankHeaders } : {}),
+  };
+}
+
+/** A title row above the header or a second header row confuse Datawrapper's column typing. */
+function headerWarnings(headers: string[], rows: string[][], columns: ColumnProfile[]): string[] {
+  const out: string[] = [];
+  const filled = headers.filter((h) => (h ?? "").toString().trim()).length;
+  if (headers.length >= 3 && filled === 1 && (headers[0] ?? "").toString().trim())
+    out.push(
+      "The first row has only one filled cell — it looks like a title above the header. Remove it so the column names are the first row (put the title in `title`).",
+    );
+  const first = rows[0];
+  if (first && rows.length >= 3) {
+    // A text row on top of columns that are otherwise numeric = a second header row.
+    const numericCols = columns.map((c, i) => (i > 0 && c.type === "text" ? i : -1)).filter((i) => i >= 0);
+    const looksLikeHeader = numericCols.filter((i) => {
+      const rest = rows.slice(1).map((r) => r[i] ?? "");
+      const restNumeric = rest.filter((v) => splitNumberCell(v)).length >= rest.length * 0.9;
+      return restNumeric && !splitNumberCell(first[i] ?? "") && (first[i] ?? "").trim() !== "";
+    });
+    if (
+      looksLikeHeader.length >= Math.max(1, Math.ceil(numericCols.length / 2)) &&
+      looksLikeHeader.length > 0
+    )
+      out.push(
+        `The first data row ("${first.slice(0, 4).join('", "')}") looks like a second header row, so those columns are read as text. Merge the two header rows into one.`,
+      );
+  }
+  return out;
 }
 
 function cellToString(v: unknown): string {
@@ -240,6 +508,19 @@ export function parseCsv(text: string): { headers: string[]; rows: string[][]; d
   return { headers, rows, delimiter: parsed.meta.delimiter };
 }
 
+/**
+ * Google Sheets edit/view links → their CSV export URL (Datawrapper's live-data fetch needs CSV).
+ * Published-to-web CSV links are kept. Returns undefined for other URLs.
+ */
+export function googleSheetCsvUrl(url: string): string | undefined {
+  if (!/^https:\/\/docs\.google\.com\/spreadsheets\//.test(url)) return undefined;
+  if (/\/pub\?.*output=csv|\/export\?.*format=csv|tqx=out:csv/.test(url)) return url;
+  const id = url.match(/\/spreadsheets\/d\/([A-Za-z0-9_-]{20,})/)?.[1];
+  if (!id || id === "e") return url;
+  const gid = url.match(/[#?&]gid=(\d+)/)?.[1];
+  return `https://docs.google.com/spreadsheets/d/${id}/export?format=csv${gid ? `&gid=${gid}` : ""}`;
+}
+
 /** Normalise any supported input. External sources are not fetched (Datawrapper does that). */
 export function normalizeData(input: DataInput): NormalizedData {
   const given = (["csv", "rows", "columns", "external_url", "google_sheet"] as const).filter(
@@ -253,12 +534,26 @@ export function normalizeData(input: DataInput): NormalizedData {
     );
   }
   const warnings: string[] = [];
+  const finish = (headers: string[], rows: string[][]) => {
+    if (!input.pivot) return fromMatrix(headers, rows, warnings);
+    const p = pivotLong(headers, rows, input.pivot, warnings);
+    return fromMatrix(p.headers, p.rows, warnings);
+  };
+  if (input.pivot && (input.external_url || input.google_sheet))
+    throw new DataError(
+      "data.pivot works with inline data (csv, rows, columns) only; live sources are not pivoted.",
+    );
   if (input.external_metadata_url && !input.external_url)
     throw new DataError("external_metadata_url only works together with external_url (live data).");
   if (input.external_url) {
+    const sheetCsv = googleSheetCsvUrl(input.external_url);
+    if (sheetCsv && sheetCsv !== input.external_url)
+      warnings.push(
+        `external_url: using the Google Sheet's CSV export (${sheetCsv}) so Datawrapper can fetch it live.`,
+      );
     return {
       kind: "external",
-      externalUrl: input.external_url,
+      externalUrl: sheetCsv ?? input.external_url,
       externalMetadataUrl: input.external_metadata_url,
       headers: [],
       rows: [],
@@ -287,14 +582,14 @@ export function normalizeData(input: DataInput): NormalizedData {
     const ragged = rows.filter((r) => r.length !== width).length;
     if (ragged)
       warnings.push(`${ragged} row(s) have a different number of cells than the header (${width}).`);
-    return fromMatrix(headers, rows, warnings);
+    return finish(headers, rows);
   }
   if (input.rows) {
     if (input.rows.length === 0) throw new DataError("rows is empty.");
     const headers: string[] = [];
     for (const r of input.rows) for (const k of Object.keys(r)) if (!headers.includes(k)) headers.push(k);
     const rows = input.rows.map((r) => headers.map((h) => cellToString(r[h])));
-    return fromMatrix(headers, rows, warnings);
+    return finish(headers, rows);
   }
   const cols = input.columns!;
   const headers = Object.keys(cols);
@@ -306,7 +601,7 @@ export function normalizeData(input: DataInput): NormalizedData {
   }
   const n = cols[headers[0]!]?.length ?? 0;
   const rows = Array.from({ length: n }, (_, i) => headers.map((h) => cellToString(cols[h]![i])));
-  return fromMatrix(headers, rows, warnings);
+  return finish(headers, rows);
 }
 
 /** Summarise a profile for compact tool output. */

@@ -103,7 +103,7 @@ function hintFor(status: number, path: string): string {
     case 401:
       return "The Datawrapper API token is missing, invalid or revoked. Create a new token at https://app.datawrapper.de/account/api-tokens and reconnect.";
     case 403:
-      return "The API token lacks a required scope or you have no access to this resource. Needed scopes: chart:read chart:write folder:read folder:write (auth:write for editor links, team:read for teams). PDF/SVG export and some chart types require a paid Datawrapper plan.";
+      return "The API token lacks a required scope or you have no access to this resource. Needed scopes: chart:read chart:write folder:read folder:write (auth:write for editor links, team:read for teams). Your role may also be read-only or without publish rights in this team or workspace, or a team rule disables this chart type, basemap or theme — ask a workspace admin. PDF/SVG export and some chart types require a paid Datawrapper plan.";
     case 404:
       return path.startsWith("/charts/")
         ? "Chart not found. Check the 5-character chart id (use search_charts to find it). It may have been deleted (see restore_charts)."
@@ -111,7 +111,7 @@ function hintFor(status: number, path: string): string {
     case 409:
       return "Conflict: the resource is in a state that does not allow this operation.";
     case 413:
-      return "Payload too large. Datawrapper charts support up to ~10,000 rows; aggregate or filter the data.";
+      return "Payload too large. Aggregate or filter the data (charts work best below ~10,000 rows), or simplify the map geometry (uploaded basemaps and locator-map markers must stay below 2 MB).";
     case 429:
       return "Rate limit hit. Wait a moment and retry with fewer calls.";
     default:
@@ -249,6 +249,9 @@ export class DatawrapperClient {
   }
   workspaces(signal?: AbortSignal) {
     return this.request<unknown>("/workspaces", { signal });
+  }
+  team(id: string, signal?: AbortSignal) {
+    return this.request<Record<string, unknown>>(`/teams/${encodeURIComponent(id)}`, { signal });
   }
   teams(signal?: AbortSignal) {
     return this.request<{ list?: unknown[] } | unknown[]>("/teams", { signal });
@@ -446,6 +449,15 @@ export class DatawrapperClient {
   }
 
   // ---------------------------------------------------------------- folders
+  /** Whether a public CDN file exists (e.g. an auto-published image). Never sends the token. */
+  async publicFileExists(url: string, signal?: AbortSignal): Promise<boolean> {
+    try {
+      const res = await this.fetchImpl(url, { method: "HEAD", signal });
+      return res.ok;
+    } catch {
+      return false;
+    }
+  }
   folders(query: { workspace?: string } = {}, signal?: AbortSignal) {
     return this.request<FolderList>("/folders", { query: { ...query, compact: true }, signal });
   }

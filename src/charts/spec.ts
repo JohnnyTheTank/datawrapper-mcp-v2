@@ -57,15 +57,115 @@ export const mapFields = z
       .optional()
       .describe("Symbol maps: longitude column (default: auto-detect 'lon'/'lng')."),
     style: z
-      .enum(["dw-light", "dw-earth", "dw-white", "dw-white-invert", "dw-black"])
+      .enum(["dw-light", "dw-earth", "dw-white", "dw-white-invert"])
       .optional()
-      .describe("Locator maps: basemap style (default dw-light)."),
-    mini_map: z.boolean().optional().describe("Locator maps: show an inset globe/overview map."),
+      .describe("Locator maps: basemap style (default dw-light; dw-white-invert has blue water)."),
+    mini_map: z
+      .union([
+        z.boolean(),
+        z.object({
+          type: z
+            .enum(["globe", "region"])
+            .optional()
+            .describe(
+              "Choropleth/symbol maps: 'globe' (default) or 'region' (shows the visible part once readers zoom in).",
+            ),
+          position: z.enum(["top-left", "top-right", "bottom-left", "bottom-right"]).optional(),
+          size: z.number().int().min(60).max(300).optional().describe("Width in px (default 120)."),
+        }),
+      ])
+      .optional()
+      .describe("Inset overview map (locator, choropleth and symbol maps)."),
+    crop_to_data: z
+      .boolean()
+      .optional()
+      .describe("Choropleth/symbol maps: zoom the map to the regions with data."),
+    hide_empty: z
+      .boolean()
+      .optional()
+      .describe("Choropleth maps: hide regions without data (implies crop_to_data)."),
+    zoomable: z.boolean().optional().describe("Choropleth/symbol maps: let readers zoom and pan."),
+    padding: z
+      .number()
+      .int()
+      .min(0)
+      .max(100)
+      .optional()
+      .describe("Choropleth/symbol maps: padding around the map in px."),
+    labels: z
+      .object({
+        column: z
+          .string()
+          .optional()
+          .describe("Choropleth maps: one label per region from this column (e.g. a 'Name<br>12 %' column)."),
+        places: z
+          .array(
+            z.object({
+              text: z.string(),
+              lat: z.number().min(-90).max(90),
+              lon: z.number().min(-180).max(180),
+            }),
+          )
+          .max(30)
+          .optional()
+          .describe("Up to 30 labelled places (cities) for orientation."),
+        allow_overlap: z
+          .boolean()
+          .optional()
+          .describe("Show all labels even if they overlap (default false)."),
+      })
+      .optional()
+      .describe("Choropleth/symbol maps: map labels."),
+    symbols: z
+      .object({
+        shape: z
+          .enum([
+            "circle",
+            "square",
+            "diamond",
+            "hexagon",
+            "triangle_up",
+            "triangle_down",
+            "marker",
+            "spike",
+            "arrow",
+          ])
+          .optional()
+          .describe("'spike' for spike maps, 'arrow' for change maps (angle from the value's sign)."),
+        max_size: z.number().min(2).max(200).optional().describe("Largest symbol in px (default 40)."),
+        size: z
+          .number()
+          .min(1)
+          .max(100)
+          .optional()
+          .describe("Fixed size when no size column is set (default 10)."),
+        opacity: z.number().min(0).max(1).optional(),
+        outline: z.union([z.boolean(), z.string()]).optional().describe("Outline on/off or its color."),
+        multiply: z.boolean().optional().describe("Multiply colors where symbols overlap."),
+        responsive: z.boolean().optional().describe("Smaller symbols on small screens."),
+      })
+      .optional()
+      .describe("Symbol maps: symbol look."),
+    group_symbols: z
+      .union([
+        z.boolean(),
+        z.object({
+          type: z
+            .enum(["overlap", "hexbin"])
+            .optional()
+            .describe("'overlap' merges overlapping symbols; 'hexbin' a hexagon grid."),
+          size: z.number().min(4).max(100).optional(),
+        }),
+      ])
+      .optional()
+      .describe("Symbol maps: group nearby symbols (many points)."),
+    scale_unit: z.enum(["metric", "imperial"]).optional().describe("Locator maps: scale bar unit."),
+    place_labels: z.boolean().optional().describe("Locator maps: show the basemap's place names."),
     topojson: z
       .record(z.string(), z.unknown())
       .optional()
       .describe(
-        "Choropleth maps: your own basemap as a TopoJSON Topology object (< 5 MB) instead of map.basemap — e.g. constituencies or sales regions. Needs map.key_attr.",
+        "Choropleth maps: your own basemap as a TopoJSON Topology or GeoJSON FeatureCollection in longitude/latitude (< 2 MB, ideally < 500 KB) instead of map.basemap — e.g. constituencies or sales regions. Needs map.key_attr.",
       ),
     key_attr: z
       .string()
@@ -79,10 +179,12 @@ export const mapFields = z
         "geoConicEquidistant",
         "geoConicConformal",
         "geoAlbersUsa",
+        "mercator",
+        "globe",
       ])
       .optional()
       .describe(
-        "With topojson: map projection (default geoAzimuthalEqualArea; geoNaturalEarth1 for world maps).",
+        "With topojson: map projection (default geoAzimuthalEqualArea; geoNaturalEarth1 for the world, geoConicEquidistant e.g. for Australia). Locator maps: 'mercator' (default) or 'globe' (true relative sizes; flight routes, polar regions).",
       ),
     view: z
       .object({
@@ -93,6 +195,14 @@ export const mapFields = z
           .optional()
           .describe("[lon, lat]. Default: fitted to the markers."),
         zoom: z.number().min(0).max(16).optional().describe("0 = world … 16 = street. Default: fitted."),
+        height: z
+          .number()
+          .min(30)
+          .max(200)
+          .optional()
+          .describe(
+            "Map height in % of its width (default 75; 100 = square; taller maps work better on phones).",
+          ),
       })
       .optional()
       .describe("Locator maps: camera. Unset fields keep the fitted/current values."),
@@ -126,10 +236,16 @@ export const mapFields = z
   })
   .describe("Map settings for choropleth, symbol and locator maps.");
 
+export type MapInput = z.infer<typeof mapFields>;
+
 export const chartContentFields = {
   ...describeFields,
   data: dataInputSchema.optional(),
-  markers: z.array(markerSchema).max(500).optional().describe("Locator maps only: points, lines and areas."),
+  markers: z
+    .array(markerSchema)
+    .max(1000)
+    .optional()
+    .describe("Locator maps only: points (max 500), lines, areas, circles, arrows and GeoJSON shapes."),
   map: mapFields.optional(),
   axes: z
     .record(z.string(), z.union([z.string(), z.array(z.string())]))
@@ -155,8 +271,56 @@ export const chartContentFields = {
     .describe(
       "Raw metadata sections to merge (describe, publish, data, annotate, axes, custom). Expert use; see https://www.datawrapper.de/developer/visualization-properties.",
     ),
-  theme: z.string().optional().describe("Theme id (see list_themes). Default: the account's default theme."),
-  language: z.string().optional().describe("Locale for number/date formatting, e.g. 'en-US', 'de-DE'."),
+  transpose: z
+    .boolean()
+    .optional()
+    .describe(
+      "Swap rows and columns in Datawrapper (data.transpose). Set automatically for grouped/stacked column charts and multiple pies.",
+    ),
+  column_types: z
+    .record(z.string(), z.enum(["text", "number", "date", "auto"]))
+    .optional()
+    .describe("Override how Datawrapper reads a column, e.g. {'Year': 'text', 'ZIP': 'text'}."),
+  hide_columns: z
+    .array(z.string())
+    .optional()
+    .describe("Columns to keep in the data but leave out of the chart (e.g. notes used only in tooltips)."),
+  show_columns: z.array(z.string()).optional().describe("Columns to show again after hide_columns."),
+  computed_columns: z
+    .array(
+      z.object({
+        name: z.string().min(1).describe("New column name."),
+        formula: z
+          .string()
+          .min(1)
+          .describe(
+            "Datawrapper formula over other columns (lower-cased, non-alphanumerics → '_'), e.g. 'population / area', 'ROUND(share * 100, 1)', 'IF(change > 0, \"up\", \"down\")'. Aggregates: col__sum, col__mean, col__median, col__min, col__max.",
+          ),
+      }),
+    )
+    .max(50)
+    .optional()
+    .describe(
+      "Added columns computed by Datawrapper — useful for live data (external_url) where values cannot be precomputed. A column with the same name is replaced.",
+    ),
+  custom_fields: z
+    .record(z.string(), z.string())
+    .optional()
+    .describe(
+      "Custom field values (metadata.custom), e.g. a CMS slug or article id defined in the team settings.",
+    ),
+  theme: z
+    .string()
+    .optional()
+    .describe(
+      "Theme id (see list_themes). Default: the team's or workspace's default theme (usually its custom theme).",
+    ),
+  language: z
+    .string()
+    .optional()
+    .describe(
+      "Output locale for number/date formatting and footer texts, e.g. 'en-US', 'en-GB', 'de-DE'. Default: the team's or workspace's locale.",
+    ),
   folder_id: z.number().int().optional().describe("Folder to put the chart in (see list_folders)."),
 };
 

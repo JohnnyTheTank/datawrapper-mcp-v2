@@ -6,7 +6,7 @@ import { type AnnotationInput, buildAnnotations } from "../catalog/annotations.j
 import { checkVisualize } from "../catalog/options.js";
 import { type ChartTypeInfo, getChartType, resolveChartType } from "../catalog/registry.js";
 import { applyStyle, type Style } from "../catalog/style.js";
-import { canonicalizeNumbers, checkDataForType } from "../data/analyze.js";
+import { type CanonicalResult, canonicalizeNumbers, checkDataForType, toCsv } from "../data/analyze.js";
 import {
   DataError,
   type DataInput,
@@ -19,14 +19,7 @@ import {
 import { DatawrapperApiError, type DatawrapperClient, EDITOR_BASE_URL } from "../dw/client.js";
 import type { Chart, ChartMetadata } from "../dw/types.js";
 import { listBasemaps, matchRegions, searchBasemaps } from "../maps/basemaps.js";
-import {
-  buildLegend,
-  buildMarkers,
-  fitView,
-  type LegendInput,
-  type LOCATOR_LAYERS,
-  type MarkerInput,
-} from "../maps/markers.js";
+import { buildLegend, buildMarkers, fitView, type MarkerInput, MarkerLimitError } from "../maps/markers.js";
 import { prepareTopology, TopoJsonError } from "../maps/topojson.js";
 import {
   applyMergePatch,
@@ -36,6 +29,8 @@ import {
   mergePatches,
   splitPath,
 } from "../metadata/merge.js";
+import { runChecks } from "./checks.js";
+import type { MapInput } from "./spec.js";
 
 export class ChartInputError extends Error {
   constructor(
@@ -56,25 +51,7 @@ export interface ChartContentInput {
   alt_text?: string;
   data?: DataInput;
   markers?: MarkerInput[];
-  map?: {
-    basemap?: string;
-    region_column?: string;
-    value_column?: string;
-    key?: string;
-    lat_column?: string;
-    lon_column?: string;
-    style?: string;
-    mini_map?: boolean;
-    topojson?: Record<string, unknown>;
-    key_attr?: string;
-    label_attr?: string;
-    projection?: string;
-    view?: { bearing?: number; pitch?: number; center?: [number, number]; zoom?: number };
-    layers?: Partial<Record<(typeof LOCATOR_LAYERS)[number], boolean>>;
-    compass?: boolean;
-    scale_bar?: boolean;
-    legend?: LegendInput | false;
-  };
+  map?: MapInput;
   axes?: Record<string, string | string[]>;
   style?: Style;
   annotations?: AnnotationInput[];
@@ -83,6 +60,12 @@ export interface ChartContentInput {
   theme?: string;
   language?: string;
   folder_id?: number;
+  transpose?: boolean;
+  column_types?: Record<string, "text" | "number" | "date" | "auto">;
+  hide_columns?: string[];
+  show_columns?: string[];
+  computed_columns?: { name: string; formula: string }[];
+  custom_fields?: Record<string, string>;
 }
 
 export interface BuildResult {
@@ -118,8 +101,33 @@ export function chartUrls(
   };
 }
 
+/** Chart types Datawrapper offers on Business/Enterprise plans only (not supported by this server). */
+export const PLAN_ONLY_TYPES: Record<string, { title: string; alternatives: string }> = {
+  "dual-axis": {
+    title: "Dual-axis chart",
+    alternatives:
+      "an indexed line chart (d3-lines, both series as % change from a start value), two charts next to each other, or a column chart plus a text annotation",
+  },
+  waterfall: {
+    title: "Waterfall chart",
+    alternatives:
+      "a bar or column chart of the changes (d3-bars / column-chart with negative_color), or a stacked column chart with an invisible base series",
+  },
+};
+
 export function resolveTypeOrThrow(input: string): ChartTypeInfo {
   const { type, suggestions } = resolveChartType(input);
+  const planOnly = Object.entries(PLAN_ONLY_TYPES).find(([id]) =>
+    input
+      .toLowerCase()
+      .replace(/[\s_]+/g, "-")
+      .includes(id === "dual-axis" ? "dual" : id),
+  );
+  if (!type && planOnly) {
+    throw new ChartInputError(
+      `${planOnly[1].title}s are only available on Datawrapper Business and Enterprise plans, and this server does not create them. Alternatives: ${planOnly[1].alternatives}.`,
+    );
+  }
   if (!type) {
     throw new ChartInputError(
       `Unknown chart type "${input}".${suggestions.length ? ` Did you mean: ${suggestions.join(", ")}?` : ""} Call describe_chart_type without arguments for the full list.`,
@@ -164,13 +172,9 @@ const TRANSPOSED_TYPES = new Set([
   "d3-multiple-donuts",
 ]);
 /** Multi-series types whose color key Datawrapper's editor turns on but the API leaves off. */
-const LEGEND_TYPES = new Set([
-  "d3-bars-split",
-  "d3-bars-grouped",
-  "d3-bars-stacked",
-  "d3-bars-bullet",
-  "d3-dot-plot",
-]);
+const LEGEND_TYPES = new Set(["d3-bars-grouped", "d3-bars-stacked", "d3-bars-bullet", "d3-dot-plot"]);
+const SYMBOLS_NEED_COORDINATES =
+  "Symbol maps place symbols by latitude/longitude. Add lat and lon columns (e.g. the center of each region or city; set map.lat_column/lon_column if they are named differently). Region names or codes alone draw no symbols — for values per region use a choropleth map (d3-maps-choropleth).";
 const LAT_COLUMN = /^(lat|latitude|breite|breitengrad)$/i;
 const LON_COLUMN = /^(lon|lng|long|longitude|länge|laenge|längengrad)$/i;
 
@@ -221,6 +225,8 @@ export async function buildChart(
     existingData?: NormalizedData;
     current?: ChartMetadata;
     annotationMode?: "append" | "replace";
+    /** update_chart changes the chart type (transpose has to follow the new type). */
+    typeChanged?: boolean;
     signal?: AbortSignal;
   },
 ): Promise<BuildResult> {
@@ -233,10 +239,11 @@ export async function buildChart(
     axes: {},
     annotate: {},
     publish: {},
+    custom: {},
   };
   let upload: BuildResult["upload"];
   let externalData: string | undefined;
-  let data: NormalizedData | undefined;
+  let data: CanonicalResult | undefined;
 
   // ---------------------------------------------------------------- describe
   const d = meta.describe!;
@@ -254,14 +261,38 @@ export async function buildChart(
         "Locator maps take `markers`, not `data`. Pass points/lines/areas in `markers`.",
       );
     if (input.markers) {
-      upload = { markers: buildMarkers(input.markers, warnings) };
+      try {
+        upload = { markers: buildMarkers(input.markers, warnings) };
+      } catch (e) {
+        if (e instanceof MarkerLimitError) throw new ChartInputError(e.message);
+        throw e;
+      }
       meta.data!.json = true;
-      if (!input.visualize?.view) meta.visualize!.view = fitView(input.markers);
+      if (!input.visualize?.view) meta.visualize!.view = fitView(input.markers, input.map?.view?.height);
     }
     if (input.map?.style) meta.visualize!.style = input.map.style;
-    if (input.map?.mini_map !== undefined)
-      meta.visualize!.miniMap = { enabled: input.map.mini_map, opt: "globe" };
     const map = input.map ?? {};
+    if (map.mini_map !== undefined) {
+      const mm = typeof map.mini_map === "object" ? map.mini_map : {};
+      meta.visualize!.miniMap = {
+        enabled: map.mini_map !== false,
+        opt: "globe",
+        ...(mm.position ? { position: mm.position } : {}),
+        ...(mm.size ? { size: mm.size } : {}),
+      };
+      if (mm.type === "region")
+        warnings.push(
+          "map.mini_map.type 'region' is for choropleth/symbol maps; locator maps use a globe inset.",
+        );
+    }
+    if (map.projection === "globe" || map.projection === "mercator")
+      meta.visualize!.projection = map.projection;
+    else if (map.projection)
+      warnings.push(
+        `map.projection "${map.projection}" applies to custom TopoJSON maps; locator maps use 'mercator' or 'globe'.`,
+      );
+    if (map.scale_unit) meta.visualize!.scaleUnit = map.scale_unit;
+    if (map.place_labels !== undefined) meta.visualize!.mapLabel = map.place_labels;
     if (map.view) {
       const view = { ...((meta.visualize!.view as Record<string, unknown> | undefined) ?? {}) };
       for (const [k, v] of Object.entries(map.view)) if (v !== undefined) view[k] = v;
@@ -284,21 +315,57 @@ export async function buildChart(
       if (e instanceof DataError) throw new ChartInputError(e.message);
       throw e;
     }
+    // A wide table with years as column headers: lines need the time axis in the first column.
+    if (yearsAsHeaders(type, data, input)) {
+      const firstValues = data.rows.slice(0, 3).map((r) => r[0]);
+      data = canonicalizeNumbers(
+        normalizeData({
+          csv: toCsv(
+            ["Year", ...data.rows.map((r) => r[0] ?? "")],
+            data.headers.slice(1).map((h, j) => [h, ...data!.rows.map((r) => r[j + 1] ?? "")]),
+          ),
+        }),
+      );
+      notes.push(
+        `The column headers were years, so the data was transposed: years are the x axis, the rows (${firstValues.join(", ")}${data.headers.length > 4 ? ", …" : ""}) are the lines. Pass transpose: false to keep the original orientation.`,
+      );
+    }
     warnings.push(...data.warnings);
-    if (data.kind === "inline") upload = data.csv!;
-    else {
+    if (data.kind === "inline") {
+      upload = data.csv!;
+      // Tables merge an empty header cell with the column to its left (double headers, narrow
+      // heatmap columns, spacer columns between sparklines), so blank headers stay blank there.
+      if (type.id === "tables" && data.blankHeaders?.length) {
+        const blank = new Set(data.blankHeaders);
+        upload = toCsv(
+          data.headers.map((h, i) => (blank.has(i) ? "" : h)),
+          data.rows,
+        );
+      } else if (data.blankHeaders?.length) {
+        const names = data.blankHeaders.map((i) => `"${data!.headers[i]}"`).join(", ");
+        warnings.push(
+          `Empty column header(s) named ${names}; give them meaningful names (they become labels).`,
+        );
+      }
+    } else {
       externalData = data.externalUrl;
       if (data.kind === "google_sheet") {
         meta.data!["upload-method"] = "google-spreadsheet";
         meta.data!["google-spreadsheet-src"] = data.externalUrl;
       } else {
+        if (/\.json(\?|$)/i.test(data.externalUrl ?? ""))
+          warnings.push(
+            "external_url points to JSON; Datawrapper reads live data as CSV only (JSON works for locator-map markers). Publish the data as CSV.",
+          );
         meta.data!["upload-method"] = "external-data";
         meta.data!["external-data"] = data.externalUrl;
         meta.data!["use-datawrapper-cdn"] = true;
         if (data.externalMetadataUrl) meta.data!["external-metadata"] = data.externalMetadataUrl;
       }
       notes.push(
-        "Datawrapper fetches the external data itself; the chart updates when the source changes (published charts refresh on republish or via the CDN).",
+        data.kind === "google_sheet"
+          ? "Datawrapper reads the Google Sheet when the chart is opened in its editor; the published chart changes on republish. For live updates pass the sheet URL as data.external_url instead."
+          : "Live data: Datawrapper fetches the source every minute for 24 h after publishing, then hourly until 30 days after the last publish, then stops (republishing restarts the clock).",
       );
     }
   }
@@ -307,7 +374,13 @@ export async function buildChart(
   // column; transpose so the first column holds the x categories / one pie per row (like every
   // other chart type). Override with metadata.data.transpose.
   const transposed = data?.kind === "inline" && TRANSPOSED_TYPES.has(type.id);
-  if (transposed) meta.data!.transpose = true;
+  // New data or a new type: transpose follows the type (also for live data), and turns off again
+  // when a grouped/stacked column chart becomes another type.
+  if (data || opts.typeChanged) {
+    const want = TRANSPOSED_TYPES.has(type.id);
+    const had = opts.current?.data?.transpose === true;
+    if (want || had) meta.data!.transpose = want;
+  }
   // Month/weekday names without a year are dates to Datawrapper ("Jan 2026" on the axis).
   if (
     data?.kind === "inline" &&
@@ -316,6 +389,9 @@ export async function buildChart(
   ) {
     meta.data!["column-format"] = { [data.headers[0]!]: { type: "text" } };
   }
+
+  // ---------------------------------------------------------------- data settings
+  applyDataSettings(input, effectiveData, opts.current, meta, warnings);
 
   // ---------------------------------------------------------------- axes & data checks
   if (input.axes) Object.assign(meta.axes!, input.axes);
@@ -360,11 +436,18 @@ export async function buildChart(
   if (type.id === "d3-maps-symbols" && effectiveData && data) {
     if (input.map?.lat_column) meta.axes!.lat = input.map.lat_column;
     if (input.map?.lon_column) meta.axes!.lon = input.map.lon_column;
-    if (!meta.axes!.lat && !meta.axes!.keys) {
-      warnings.push(
-        "No lat/lon columns detected for the symbol map; set map.lat_column/lon_column or map.region_column with a basemap.",
-      );
-    }
+    if (!meta.axes!.lat && !hasLatLon(effectiveData, input.map ?? {}))
+      throw new ChartInputError(SYMBOLS_NEED_COORDINATES);
+  }
+
+  if (type.id === "d3-maps-choropleth" || type.id === "d3-maps-symbols")
+    applyMapOptions(type, input.map ?? {}, effectiveData, meta, warnings);
+  else if (type.id !== "locator-map") {
+    const mapOnly = (
+      ["crop_to_data", "hide_empty", "zoomable", "labels", "symbols", "group_symbols"] as const
+    ).filter((k) => input.map?.[k] !== undefined);
+    if (mapOnly.length)
+      warnings.push(`map.${mapOnly.join("/")} only apply to choropleth and symbol maps; ignored.`);
   }
 
   // ---------------------------------------------------------------- style
@@ -378,11 +461,109 @@ export async function buildChart(
   for (const k of ["visualize", "describe", "data", "publish", "axes"] as const) {
     meta[k] = mergePatches(meta[k], sp[k]);
   }
+  // Units stripped from the cells ($, %, kg) come back as number prefix/suffix; integer value
+  // columns that look like years stay numbers (Datawrapper would read them as dates).
+  if (data?.kind === "inline") {
+    const cfNow = { ...((meta.data!["column-format"] as Record<string, Record<string, unknown>>) ?? {}) };
+    const explicitUnit =
+      input.style?.number_prepend !== undefined || input.style?.number_append !== undefined;
+    const unitCols: string[] = [];
+    for (const c of data.columns) {
+      if (c.type !== "number") continue;
+      const unit = data.units[c.name];
+      if (c.yearLike || (unit && !explicitUnit)) {
+        cfNow[c.name] = {
+          type: "number",
+          ...(unit && !explicitUnit
+            ? { "number-prepend": unit.prepend ?? "", "number-append": unit.append ?? "" }
+            : {}),
+          ...(cfNow[c.name] ?? {}),
+        };
+        if (unit && !explicitUnit) unitCols.push(c.name);
+      }
+    }
+    if (Object.keys(cfNow).length) meta.data!["column-format"] = cfNow;
+    const numericCols = data.columns.filter((c) => c.type === "number").map((c) => c.name);
+    const units = unitCols.map((c) => JSON.stringify(data!.units[c]));
+    if (unitCols.length && unitCols.length === numericCols.length && new Set(units).size === 1) {
+      const u = data.units[unitCols[0]!]!;
+      meta.describe!["number-prepend"] ??= u.prepend ?? "";
+      meta.describe!["number-append"] ??= u.append ?? "";
+    }
+    if (type.id === "tables" && unitCols.length) {
+      const columns = (meta.visualize!.columns as Record<string, Record<string, unknown>>) ?? {};
+      for (const c of unitCols) {
+        const u = data.units[c]!;
+        const col = (columns[c] ??= {});
+        if (u.prepend) col.prepend ??= u.prepend;
+        if (u.append) col.append ??= u.append;
+      }
+      meta.visualize!.columns = columns;
+    }
+  }
   // After transposing, the value columns are the row labels: copy the number format to them too.
   const cf = meta.data!["column-format"] as Record<string, Record<string, unknown>> | undefined;
   if (transposed && data && cf) {
     const template = Object.values(cf).find((f) => f.type === "number");
     if (template) for (const r of data.rows) if (r[0]) cf[r[0]] ??= { ...template };
+  }
+
+  // Replacing the data: cell edits made in the editor are stored by row/column index and would
+  // land on the wrong cells; formats of columns that no longer exist are dropped.
+  if (data?.kind === "inline" && opts.current?.data) {
+    const curData = opts.current.data;
+    if (Array.isArray(curData.changes) && curData.changes.length) {
+      meta.data!.changes = [];
+      notes.push(
+        `Removed ${curData.changes.length} manual cell edit(s) made in the Datawrapper editor; they referred to the old data.`,
+      );
+    }
+    const curFormats = curData["column-format"];
+    if (isPlainObject(curFormats)) {
+      const keep = new Set([...data.headers, ...(transposed ? data.rows.map((r) => r[0] ?? "") : [])]);
+      const stale = Object.keys(curFormats as object).filter((c) => !keep.has(c));
+      if (stale.length) {
+        const next = { ...((meta.data!["column-format"] as object) ?? {}) } as Record<string, unknown>;
+        for (const c of stale) if (!(c in next)) next[c] = null;
+        meta.data!["column-format"] = next;
+      }
+    }
+  }
+
+  // Scatter plots only color by the color column with a category map (verified live: without it
+  // every symbol keeps the base color) and only size by the size column with size "dynamic".
+  if (type.id === "d3-scatter-plot" && effectiveData) {
+    const v = meta.visualize!;
+    const axes = { ...(opts.current?.axes ?? {}), ...meta.axes! } as Record<string, unknown>;
+    const colorCol = typeof axes.color === "string" ? axes.color : undefined;
+    const curVis = (opts.current?.visualize ?? {}) as Record<string, unknown>;
+    if (colorCol && (data || meta.axes!.color)) {
+      const idx = effectiveData.headers.indexOf(colorCol);
+      const cats = [...new Set(effectiveData.rows.map((r) => (r[idx] ?? "").trim()).filter(Boolean))];
+      const cc = {
+        ...((curVis["color-category"] as object) ?? {}),
+        ...((v["color-category"] as object) ?? {}),
+      } as {
+        map?: Record<string, unknown>;
+      };
+      const map: Record<string, unknown> = { ...(cc.map ?? {}) };
+      let i = 0;
+      for (const c of cats) if (!(c in map)) map[c] = i++ % 8;
+      if (idx >= 0 && cats.length) {
+        v["color-category"] = { ...cc, map };
+        v["color-by-column"] = true;
+        if (input.visualize?.["show-color-key"] === undefined && v["show-color-key"] === undefined)
+          v["show-color-key"] = true;
+        if (cats.length > 8)
+          warnings.push(
+            `The color column "${colorCol}" has ${cats.length} categories; colors repeat after 8. Group them or highlight a few with style.series_colors.`,
+          );
+      }
+    }
+    if (typeof axes.size === "string" && (data || meta.axes!.size) && v.size === undefined)
+      v.size = "dynamic";
+    if (typeof axes.shape === "string" && (data || meta.axes!.shape) && v.shape === undefined)
+      v.shape = "dynamic";
   }
 
   // New charts only: settings Datawrapper's editor applies but API-created charts lack.
@@ -397,6 +578,11 @@ export async function buildChart(
       if (!explicit("base-color")) v["base-color"] = "#cccccc";
       if (!explicit("base-color2")) v["base-color2"] = "#1d81a2";
     }
+    // Parliaments show every party in seating order (rows): no "Other" group, no size sorting.
+    if (type.id === "election-donut-chart") {
+      if (!explicit("group")) v.group = { num_slices: Math.max(data.rowCount, 1), text: null };
+      if (!explicit("sort-values")) v["sort-values"] = false;
+    }
     // Pies group everything beyond `group.num_slices` (default 5) into "Other".
     const slices = transposed ? numeric : data.rowCount;
     if (type.family === "pies" && type.id !== "election-donut-chart" && slices > 5 && !explicit("group"))
@@ -404,6 +590,17 @@ export async function buildChart(
         `Datawrapper groups the smallest slices beyond 5 into "Other". Show all ${slices} with visualize.group: {num_slices: ${slices}}.`,
       );
   }
+
+  // Line/area charts over a few years label the axis with months ("Jan 2018, Apr …") unless
+  // told otherwise (verified live): years get a year format.
+  if (
+    !opts.current &&
+    data?.columns[0]?.datePrecision === "year" &&
+    type.family === "lines" &&
+    input.style?.x_format === undefined &&
+    input.visualize?.["x-grid-format"] === undefined
+  )
+    meta.visualize!["x-grid-format"] = "YYYY";
 
   // Tables default every number column to '0,0' (integers). Keep the data's precision instead.
   if (type.id === "tables" && data?.kind === "inline") {
@@ -420,6 +617,22 @@ export async function buildChart(
     if (Object.keys(columns).length) meta.visualize!.columns = columns;
   }
 
+  // ---------------------------------------------------------------- pitfalls from the docs
+  if (
+    data ||
+    input.style ||
+    input.title !== undefined ||
+    input.intro !== undefined ||
+    input.notes !== undefined ||
+    input.language
+  )
+    warnings.push(...runChecks(type, effectiveData, input));
+  // Updated data: the screen-reader description may now describe old numbers.
+  if (data && opts.current && input.alt_text === undefined && opts.current.describe?.["aria-description"])
+    notes.push(
+      "The data changed: check that alt_text still describes the chart's current numbers and finding.",
+    );
+
   // ---------------------------------------------------------------- annotations
   if (input.annotations) {
     const curVis = (opts.current?.visualize ?? {}) as Record<string, unknown>;
@@ -427,9 +640,14 @@ export async function buildChart(
     const axisRange = curVis["custom-range-y"] ?? curVis["custom-range"];
     const topRaw = input.style?.y_range?.[1] ?? (Array.isArray(axisRange) ? axisRange[1] : undefined);
     const yTop = topRaw === "" || topRaw == null ? Number.NaN : Number(topRaw);
+    const allAxes = { ...(opts.current?.axes ?? {}), ...meta.axes! } as Record<string, unknown>;
     const built = buildAnnotations(input.annotations, {
       family: type.family,
       data: effectiveData,
+      axes: {
+        x: typeof allAxes.x === "string" ? allAxes.x : undefined,
+        y: typeof allAxes.y === "string" ? allAxes.y : undefined,
+      },
       yRange: Number.isFinite(yTop) ? [null, yTop] : undefined,
       stacked:
         type.id === "stacked-column-chart" ||
@@ -468,6 +686,198 @@ export async function buildChart(
   if (input.metadata) metadata = mergePatches(metadata, input.metadata);
 
   return { metadata, upload, externalData, customBasemap, warnings: dedupe(warnings), notes, data };
+}
+
+function yearsAsHeaders(type: ChartTypeInfo, data: NormalizedData, input: ChartContentInput): boolean {
+  if (input.transpose !== undefined || data.kind !== "inline" || type.family !== "lines") return false;
+  const heads = data.headers.slice(1);
+  return (
+    data.columns[0]?.type === "text" &&
+    heads.length >= 3 &&
+    heads.filter((h) => /^(1[5-9]|20)\d{2}$/.test(h.trim())).length >= heads.length * 0.8
+  );
+}
+
+/** Column types, hidden columns, transposing, computed columns and custom fields. */
+function applyDataSettings(
+  input: ChartContentInput,
+  effectiveData: NormalizedData | undefined,
+  current: ChartMetadata | undefined,
+  meta: Record<string, Record<string, unknown>>,
+  warnings: string[],
+) {
+  const known = effectiveData?.kind === "inline" ? new Set(effectiveData.headers) : undefined;
+  const computedNames = new Set(
+    [
+      ...((current?.describe?.["computed-columns"] as { name?: string }[] | undefined) ?? []),
+      ...(input.computed_columns ?? []),
+    ].map((c) => c.name ?? ""),
+  );
+  const check = (field: string, names: string[]) => {
+    if (!known) return;
+    const missing = names.filter((n) => !known.has(n) && !computedNames.has(n));
+    if (missing.length)
+      throw new ChartInputError(
+        `${field}: ${missing.map((n) => `"${n}"`).join(", ")} ${missing.length > 1 ? "are" : "is"} not a column. Columns: ${[...known].map((h) => `"${h}"`).join(", ")}.`,
+      );
+  };
+  const cf = { ...((meta.data!["column-format"] as Record<string, Record<string, unknown>>) ?? {}) };
+  const curCf = (current?.data?.["column-format"] as Record<string, Record<string, unknown>>) ?? {};
+  if (input.column_types) {
+    check("column_types", Object.keys(input.column_types));
+    for (const [c, t] of Object.entries(input.column_types))
+      cf[c] = { ...(curCf[c] ?? {}), ...(cf[c] ?? {}), type: t };
+  }
+  if (input.hide_columns) {
+    check("hide_columns", input.hide_columns);
+    for (const c of input.hide_columns) cf[c] = { ...(curCf[c] ?? {}), ...(cf[c] ?? {}), ignore: true };
+  }
+  if (input.show_columns) {
+    check("show_columns", input.show_columns);
+    for (const c of input.show_columns) cf[c] = { ...(curCf[c] ?? {}), ...(cf[c] ?? {}), ignore: false };
+  }
+  if (Object.keys(cf).length) meta.data!["column-format"] = cf;
+  if (input.transpose !== undefined) meta.data!.transpose = input.transpose;
+
+  if (input.computed_columns) {
+    const cur = (
+      (current?.describe?.["computed-columns"] as { name: string; formula: string }[]) ?? []
+    ).filter((c) => !input.computed_columns!.some((n) => n.name === c.name));
+    for (const c of input.computed_columns) {
+      if (known?.has(c.name))
+        throw new ChartInputError(
+          `computed_columns: "${c.name}" already is a data column; pick another name.`,
+        );
+      const refs = c.formula.match(/[A-Za-z_][A-Za-z0-9_]*/g) ?? [];
+      if (known) {
+        const keys = new Set([...known].map(columnKey));
+        for (const ref of refs) {
+          const base = ref.replace(/__(sum|mean|median|min|max)$/, "");
+          if (/^[A-Z]+$/.test(ref) || ["true", "false", "null", "and", "or", "not", "in"].includes(ref))
+            continue;
+          if (!keys.has(base) && !computedNames.has(base))
+            warnings.push(
+              `computed_columns "${c.name}": "${ref}" is not a column key. Keys are lower-cased with non-alphanumerics replaced by "_": ${[
+                ...keys,
+              ]
+                .slice(0, 8)
+                .join(", ")}.`,
+            );
+        }
+      }
+    }
+    meta.describe!["computed-columns"] = [...cur, ...input.computed_columns];
+  }
+  if (input.custom_fields) meta.custom = { ...(meta.custom ?? {}), ...input.custom_fields };
+}
+
+/** Datawrapper's column key in formulas and tooltips: lower-cased, non-alphanumerics → "_". */
+export function columnKey(name: string): string {
+  return name.toLowerCase().replace(/[^a-z0-9_]/g, "_");
+}
+
+const SYMBOL_ONLY = ["symbols", "group_symbols"] as const;
+
+/** Crop, zoom, labels, inset, symbol look and grouping for choropleth and symbol maps. */
+function applyMapOptions(
+  type: ChartTypeInfo,
+  m: MapInput,
+  data: NormalizedData | undefined,
+  meta: Record<string, Record<string, unknown>>,
+  warnings: string[],
+) {
+  const v = meta.visualize!;
+  const symbols = type.id === "d3-maps-symbols";
+  if (!symbols)
+    for (const k of SYMBOL_ONLY)
+      if (m[k] !== undefined) warnings.push(`map.${k} only applies to symbol maps; ignored.`);
+  if (m.crop_to_data !== undefined || m.hide_empty)
+    v.mapView = m.crop_to_data === false && !m.hide_empty ? "full" : "crop";
+  if (m.hide_empty !== undefined) v["hide-empty-regions"] = m.hide_empty;
+  if (m.zoomable !== undefined) v.zoomable = m.zoomable;
+  if (m.padding !== undefined) v["map-padding"] = m.padding;
+  if (m.mini_map !== undefined) {
+    const mm = typeof m.mini_map === "object" ? m.mini_map : {};
+    v.miniMap = {
+      enabled: m.mini_map !== false,
+      type: mm.type ?? "globe",
+      position: mm.position ?? "bottom-left",
+      size: mm.size ?? 120,
+      offsetX: 1,
+      offsetY: 1,
+      innerBorders: false,
+    };
+    if (mm.type === "region" && !m.zoomable)
+      warnings.push(
+        "map.mini_map type 'region' only appears once readers zoom in; set map.zoomable: true (or use type 'globe').",
+      );
+  }
+  if (m.labels) {
+    const l = m.labels;
+    if (l.column) {
+      if (symbols)
+        warnings.push("map.labels.column works for choropleth maps only; use places for symbol maps.");
+      else if (data?.kind === "inline" && !data.headers.includes(l.column))
+        throw new ChartInputError(`map.labels.column "${l.column}" is not a column.`);
+      else meta.axes!.labels = l.column;
+    }
+    v.labels = {
+      enabled: true,
+      type: l.column && !symbols ? "column" : "places",
+      places: (l.places ?? []).map((pl) => ({
+        text: pl.text,
+        x: pl.lon,
+        y: pl.lat,
+        type: "point",
+        align: "tr",
+        custom: true,
+        visible: true,
+        inverted: false,
+      })),
+      max: Math.max(1, l.places?.length ?? 1),
+    };
+    if (l.allow_overlap !== undefined) v["avoid-label-overlap"] = !l.allow_overlap;
+  }
+  if (symbols && m.symbols) {
+    const sy = m.symbols;
+    if (sy.shape) v["symbol-shape"] = sy.shape;
+    if (sy.max_size !== undefined) v["max-size"] = sy.max_size;
+    if (sy.size !== undefined) v["fixed-size"] = sy.size;
+    if (sy.opacity !== undefined) v["symbol-opacity"] = sy.opacity;
+    if (sy.outline !== undefined)
+      v["symbol-stroke"] = {
+        enabled: sy.outline !== false,
+        mode: "fixed",
+        color: typeof sy.outline === "string" ? sy.outline : "#000000",
+        opacity: 0.5,
+      };
+    if (sy.multiply !== undefined) v["blend-multiply"] = sy.multiply;
+    if (sy.responsive !== undefined) v["responsive-symbol-size"] = sy.responsive;
+  }
+  if (symbols && m.group_symbols !== undefined) {
+    const g = typeof m.group_symbols === "object" ? m.group_symbols : {};
+    v.clustering = {
+      enabled: m.group_symbols !== false,
+      type: g.type === "hexbin" ? "hexbin" : "noverlap",
+      size: g.size ?? 24,
+      aggregation: "none",
+      color: 0,
+      gridSize: 15,
+      iterations: 4,
+      tolerance: 0,
+      showCount: true,
+    };
+  }
+  // Symbols cannot show negative sizes (only arrows can).
+  const area = meta.axes!.area;
+  if (symbols && typeof area === "string" && data?.kind === "inline" && v["symbol-shape"] !== "arrow") {
+    const i = data.headers.indexOf(area);
+    const neg = data.rows.filter((r) => Number.parseFloat(r[i] ?? "") < 0).length;
+    if (neg)
+      warnings.push(
+        `${neg} value(s) in "${area}" are negative; symbols cannot have negative sizes, so they are not drawn. Size by the absolute value (show the sign via color or tooltip) or use map.symbols.shape: "arrow".`,
+      );
+  }
 }
 
 /** Choropleth on an uploaded TopoJSON: validate locally, bind columns, report unmatched regions. */
@@ -558,8 +968,12 @@ async function applyMap(
     );
   }
   if (!effectiveData || !basemapId) return;
-  // Symbol maps with coordinates place symbols by lat/lon; the basemap is only the background.
-  if (type.id === "d3-maps-symbols" && !m.region_column && hasLatLon(effectiveData, m)) {
+  // Symbol maps place symbols by lat/lon only; the basemap is only the background. Region names
+  // or codes alone draw nothing (verified live) — Datawrapper's editor geocodes them first.
+  if (type.id === "d3-maps-symbols" && newData && !hasLatLon(effectiveData, m)) {
+    throw new ChartInputError(SYMBOLS_NEED_COORDINATES);
+  }
+  if (type.id === "d3-maps-symbols" && hasLatLon(effectiveData, m)) {
     if (candidates.length)
       notes.push(
         `Basemap "${m.basemap}" resolved to ${basemapId}. Alternatives: ${candidates
@@ -674,7 +1088,7 @@ export interface CreateResult {
 
 export async function createChart(
   client: DatawrapperClient,
-  input: ChartContentInput & { type: string; title?: string },
+  input: ChartContentInput & { type: string; title?: string; team_id?: string; workspace?: string },
   signal?: AbortSignal,
 ): Promise<CreateResult> {
   const type = resolveTypeOrThrow(input.type);
@@ -690,6 +1104,8 @@ export async function createChart(
     ...(input.theme ? { theme: input.theme } : {}),
     ...(input.language ? { language: input.language } : {}),
     ...(input.folder_id !== undefined ? { folderId: input.folder_id } : {}),
+    ...(input.team_id ? { organizationId: input.team_id } : {}),
+    ...(input.workspace ? { workspace: input.workspace } : {}),
     ...(built.externalData ? { externalData: built.externalData } : {}),
     metadata: built.metadata,
   };
@@ -772,6 +1188,7 @@ export async function updateChart(
     existingData,
     current: current.metadata,
     annotationMode: input.annotation_mode,
+    typeChanged: !!input.type && type.id !== current.type,
     signal,
   });
 

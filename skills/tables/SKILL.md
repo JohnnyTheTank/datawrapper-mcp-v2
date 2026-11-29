@@ -25,11 +25,23 @@ Heatmap (color cells by value):
 ```
 `color_scale` turns the heatmap on for all numeric columns (limit with `style.number_columns`).
 
-Searchable, paginated ranking:
+Mini bars, sparklines, flags, search and pagination:
 
 ```json
-"visualize": {"searchable": true, "pagination": {"enabled": true, "position": "bottom"}, "perPage": 15, "showRank": true}
+"style": {"table": {
+  "bars": ["Population"],
+  "sparklines": {"columns": ["2019", "2020", "2021", "2022"]},
+  "flags": ["Country"],
+  "hide_on_mobile": ["Notes"],
+  "search": true, "per_page": 15
+}}
 ```
+
+- Sparklines: the listed columns merge into one tiny chart; they have no tooltips, so keep key values in their own columns. Two sparklines side by side need an empty spacer column (blank header) between them.
+- Flags: cells like `:de: Germany` (ISO codes); `style.flags: "circle"` picks the style.
+- Heatmap with values hidden in the cells: `style.table.heatmap: {hide_values: true, value_tooltips: true}`; add a legend title (`style.legend: {title: "…"}`).
+- Markdown in cells (`**bold**`, `[link](url)`, `![img](url)`, `^small note^`, `~~~` line): `style.table.markdown: true` (detected automatically with a hint).
+- Double header: leave header cells empty right of a group title (`Results,,` over `2022,2023`) and set `style.table.merge_empty_headers: true` — empty headers stay empty for tables.
 
 ## Per-column settings: `visualize.columns`
 
@@ -43,13 +55,15 @@ Keyed by column name:
   "Notes":      {"showOnMobile": false}
 }}
 ```
-Useful keys: `format` (numeral format; default `0,0` = integers — the server keeps your data's decimals automatically), `append`/`prepend`, `alignment`, `width`, `fixedWidth`, `showAsBar` (mini bars) with `barColor`, `barRangeMin/Max`, `heatmap: {enabled}`, `sparkline: {enabled, type: "line"|"column", color}`, `style: {bold, italic, color, background}`, `sortable`, `showOnMobile`/`showOnDesktop`, `borderLeft`.
-
-Sparklines need several numeric columns in a row; Datawrapper draws them from the row's values across the columns you enable.
+Useful keys: `format` (numeral format; default `0,0` = integers — the server keeps your data's decimals automatically), `append`/`prepend`, `alignment`, `width` (share 0–1), `fixedWidth`, `minWidth` (px — set it for bar and sparkline columns), `showAsBar` (mini bars) with `barColor`, `barStyle: "slim"`, `barRangeMin/Max`, `heatmap: {enabled}`, `sparkline: {enabled, type: "line"|"columns", color}`, `style: {bold, italic, color, background}`, `sortable` (false = no sort arrow), `showOnMobile`/`showOnDesktop`, `borderLeft`.
 
 ## Table-wide settings
 
-`searchable`, `sortTable` + `sortBy` + `sortDirection`, `showRank`, `striped`, `compactMode`, `firstColumnIsSticky`, `mobileFallback` (card layout on phones), `markdown` (bold, links, images in cells), `header: {style: {bold, fontSize}}`, `pagination`, `perPage`, `rows: {"<index>": {style: {...}, sticky: true}}` for highlighting rows.
+`searchable` (exact matches; link to a pre-filled search with `?search=Berlin`), `sortTable` + `sortBy` + `sortDirection`, `showRank`, `striped`, `compactMode`, `firstColumnIsSticky`, `mobileFallback` (card layout below 450 px), `markdown`, `mergeEmptyCells`, `header: {style: {bold, fontSize}}`, `pagination`, `perPage`, `rows: {"row-0": {style: {bold: true, background: "#f1f1f1"}, sticky: true, borderBottom: "1px"}}` for highlighting rows (`style.highlight` does this for you).
+
+Custom sort order: write `display text@@sortkey` in a cell (`Low@@1`, `**300** (12 %)@@300`, `Today@@2021-03-04`) — readers see the text, sorting (and heatmaps) use the key.
+
+Live-updating sparklines/heatmaps: add placeholder date columns filled with 0 so they are typed as numbers; header names must match the live data exactly.
 
 ## Good tables
 

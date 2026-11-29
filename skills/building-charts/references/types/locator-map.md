@@ -5,7 +5,7 @@ Showing where a few places, routes or areas are (pins, lines, polygons) on a det
 **Data:** No table: a list of markers (points with coordinates, lines, areas).
 
 ```
-{"markers":[{"type":"point","title":"Brandenburger Tor","coordinates":[13.3777,52.5163]}]}
+{"markers":[{"type":"point","title":"Brandenburger Tor","lat":52.5163,"lon":13.3777}]}
 ```
 
 ## `metadata.visualize` options
@@ -21,17 +21,18 @@ Defaults are Datawrapper's own; "Values" lists valid or commonly used values. Pr
 | `highlighted-values` | array |  |  | Category values (row labels) to highlight in bar/column charts. |
 | `key` | object |  |  | Locator map legend: {enabled, title, style: 'grid'\|'list', position: 'top'\|'bottom', items: [...]}. |
 | `mapLabel` | boolean |  |  | Show place labels of the basemap. |
-| `miniMap` | object |  |  | Inset locator mini map (choropleth: {enabled, type, position, size}; locator map: {enabled, opt: 'globe'\|'boundary'\|'custom', bounds, position, size}). |
+| `miniMap` | object |  |  | Inset map (choropleth/symbol: {enabled, type: 'globe'\|'region', position, size, innerBorders}; locator map: {enabled, opt: 'globe'\|'boundary'\|'custom', bounds, position, size}). Prefer map.mini_map. |
 | `projection` | string |  | `mercator`, `globe` | Locator map projection. |
 | `scale` | boolean |  |  | Show a scale bar. |
 | `scaleUnit` | string |  | `metric`, `imperial` | Scale bar unit. |
-| `style` | string |  | `dw-light`, `dw-earth`, `dw-white`, `dw-white-invert`, `dw-black` | Basemap style. |
+| `style` | string |  | `dw-light`, `dw-earth`, `dw-white`, `dw-white-invert` | Basemap style. |
 | `view` | object |  |  | Locator map view: {center: [lon, lat], zoom (0–20), height (map height as % of width, e.g. 75), pitch, bearing}. Use `markers` + automatic fitting instead of hand-tuning. |
 | `visibility` | object |  |  | Layers shown on the locator basemap: {water, green, roads, urban, building, building3d, mountains, glaciers, boundary_country, boundary_state}. |
 | `x-grid` | string |  | `on`, `off`, `ticks` | Vertical grid lines / ticks. |
 | `header` | object |  |  | Header styling: {style: {bold, italic, fontSize, color, background}, borderTop, borderBottom}. |
 | `y-grid` | string |  | `on`, `off`, `ticks` | Horizontal grid lines. |
 | `y-grid-labels` | string |  | `auto`, `inside`, `outside`, `off` | Where y axis labels sit. |
+| `overlays` |  |  |  | Bar/column overlays: [{id, type: 'value' (one column, e.g. a target) \| 'range' (from/to columns, e.g. a confidence interval), from: '<column>', to: '<column>' (range only; value overlays use `to`), title, color, opacity (0–1), pattern: 'solid'\|'diagonal-up'\|'diagonal-down', labelDirectly, showInColorKey}]. Prefer style.overlays. |
 | `range-annotations` |  |  |  | Highlighted x/y ranges or reference lines. Prefer the `annotations` helper. Range annotations carry no text — pair them with a text annotation. |
 | `text-annotations` |  |  |  | Text labels placed on the chart. Prefer the create/update `annotations` helper — it fills required defaults. Arrays are replaced as a whole on PATCH. |
 | `locked` | boolean |  |  |  |
@@ -40,6 +41,5 @@ Defaults are Datawrapper's own; "Values" lists valid or commonly used values. Pr
 | `searchPlace` | string |  |  |  |
 | `upload` | object |  |  |  |
 | `custom-colors` |  |  |  |  |
-| `overlays` |  |  |  |  |
 
-_Generated from Datawrapper's defaultMetadata and 3000 public charts (2026-11-29)._
+_Generated from Datawrapper's defaultMetadata and 2500 public charts (2026-11-29)._

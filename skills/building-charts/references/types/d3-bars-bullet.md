@@ -40,7 +40,8 @@ Defaults are Datawrapper's own; "Values" lists valid or commonly used values. Pr
 | `group-by-column` | boolean | `false` |  | Group bars by a column (set axes.groups). |
 | `highlighted-series` | array |  |  | Series (column names) to highlight; all others are drawn in grey. Great for focusing on 1–3 lines. |
 | `highlighted-values` | array |  |  | Category values (row labels) to highlight in bar/column charts. |
-| `label-alignment` | string | `"left"` | `left`, `right` | Category label alignment. |
+| `label-alignment` | string | `"left"` | `left`, `right`, `direct` | Category label alignment. 'direct' (range/arrow plots) puts labels next to the ranges. |
+| `overlays` | array |  |  | Bar/column overlays: [{id, type: 'value' (one column, e.g. a target) \| 'range' (from/to columns, e.g. a confidence interval), from: '<column>', to: '<column>' (range only; value overlays use `to`), title, color, opacity (0–1), pattern: 'solid'\|'diagonal-up'\|'diagonal-down', labelDirectly, showInColorKey}]. Prefer style.overlays. |
 | `range-annotations` | array | `[]` |  | Highlighted x/y ranges or reference lines. Prefer the `annotations` helper. Range annotations carry no text — pair them with a text annotation. |
 | `range-extent` | string | `"nice"` | `nice`, `custom`, `data` | Axis extent. |
 | `replace-flags` | object | `{"enabled":false,"style":"4x3"}` |  | Replace country names/codes in labels with flag icons: {enabled: bool, style: '4x3'\|'1x1'\|'circle'}. |
@@ -49,7 +50,7 @@ Defaults are Datawrapper's own; "Values" lists valid or commonly used values. Pr
 | `show-category-labels` | boolean | `true` |  | Show category labels. |
 | `show-color-key` | boolean | `true` |  | Show a color legend (key) above the chart. |
 | `show-group-labels` | boolean | `true` |  | Show group headings when bars are grouped. |
-| `show-value-labels` | boolean | `true` |  | Show value labels (bars: boolean; columns: 'always'\|'hover'\|'off'). |
+| `show-value-labels` | boolean | `true` |  | Show value labels (bars, dot/range/arrow plots). Column charts use valueLabels.show instead. |
 | `sort-bars` | boolean | `false` |  | Sort bars by value (descending). Recommended unless categories have a natural order. |
 | `stack-color-legend` | boolean | `false` |  | Stack legend items vertically instead of inline. |
 | `swap-labels` | boolean | `false` |  | Swap category and value label positions. |
@@ -58,17 +59,16 @@ Defaults are Datawrapper's own; "Values" lists valid or commonly used values. Pr
 | `thick-arrows` | boolean | `false` |  | Thicker arrows in arrow plots. |
 | `tick-position` | string | `"top"` | `top`, `bottom` | Axis tick position. |
 | `value-label-alignment` | string | `"left"` | `left`, `right` | Value label position for bars. |
-| `value-label-format` | string | `"0,0.[00]"` | `0,0.[00]` | Format of value labels. numeral.js format string: '0,0' thousands, '0.0' one decimal, '0.[0]' optional decimal, '0%' percent of 0–1 values, '0a' abbreviate (1.2k), '$0,0' currency. For dates use dayjs tokens like 'YYYY', 'MMM YYYY'. |
+| `value-label-format` | string | `"0,0.[00]"` | `0,0.[00]` | Format of value labels. numeral.js format string: '0,0' thousands, '0.0' one decimal, '0.[0]' optional decimal, '0%' appends % (no multiplication: 7 → 7%; for 0–1 shares multiply first, e.g. number_divisor -2), '0a' abbreviate (1.2k), '$0,0' currency. For dates use dayjs tokens like 'YYYY', 'MMM YYYY'. |
 | `stack-percentages` | boolean |  |  | Show stacked bars as percentages of the row total. |
-| `value-label-mode` | string |  | `left`, `diverging` | Where stacked-bar value labels go. |
-| `base-color2` | number \| string | `1` | `1` |  |
+| `totals-labels` | boolean |  |  | Stacked bars: show the row total next to each bar. |
+| `totals-labels-position` | string |  | `before`, `after` | Stacked bars: where the total goes. |
+| `value-label-mode` | string |  | `left`, `diverging` | Stacked bars: 'diverging' centers the bars on a neutral category (Likert scales). |
+| `base-color2` | number \| string | `1` |  |  |
 | `compact-group-labels` | boolean | `false` |  |  |
 | `date-label-format` | string | `"YYYY"` | `YYYY` |  |
 | `force-grid` | boolean | `false` |  |  |
-| `overlays` | array |  |  |  |
 | `value-label-visibility` | string | `"always"` | `always` |  |
-| `totals-labels` | boolean |  |  |  |
-| `totals-labels-position` | string |  | `before` |  |
 | `custom-colors` |  |  |  |  |
 
-_Generated from Datawrapper's defaultMetadata and 3000 public charts (2026-11-29)._
+_Generated from Datawrapper's defaultMetadata and 2500 public charts (2026-11-29)._

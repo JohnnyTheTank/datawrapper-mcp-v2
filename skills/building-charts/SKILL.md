@@ -26,11 +26,21 @@ description: How to build and refine Datawrapper charts with this server's creat
 | symbol map                               | lat + lon (+ value, label)                               |
 | table                                    | anything                                                 |
 
-Dates: ISO (`2024-03-01`), years (`2024`), months (`2024-03`), quarters (`2024 Q1`) all work. German number formats (`1.234,5`) are converted automatically.
+Dates: ISO (`2024-03-01`), years (`2024`), months (`2024-03`, `2024 3`), quarters (`2024 Q1`), ISO weeks (`2024-W12`) all work. Day dates like `30/11/2024`, `11-30-2024` or `30.11.24` are converted to ISO when the order is clear; `3/4/2024` is ambiguous — use ISO. Month/day without a year does not parse: add any year and format the axis (`x_format: "MMM D"`).
+
+### Prepare data (Datawrapper's checklist)
+
+- Nothing above the header row; one header row; no merged cells. A title row or a second header row is detected and reported.
+- Numbers are converted for you: thousands separators (`1,234`, `1.234`, `38 394 105`, `1'234`), currency and units in cells (`$1,200`, `12 %`, `5 kg` → number + `number_prepend`/`number_append`), footnote markers (`28.4†`, `1,303[1]`; explain them in `notes`). A column stays numeric when ≥ 90 % of its cells are numbers; the rest (`n/a`, `k.A.`, `..`) becomes empty.
+- 4-digit integers in value columns (prices, counts) stay numbers; only the first column or a column named like a date is read as years. Override with `column_types: {"Code": "text"}`.
+- **Wide format**: one column per series. Long data (Year, Country, Value) is detected; pivot it with `data.pivot: {index: "Year", columns: "Country", values: "Value"}`. A table with years as column headers is transposed automatically for line charts.
+- Upload only the columns the chart needs, or keep extra columns for tooltips and hide them with `hide_columns`.
+- Data "in thousands"/"in millions": multiply to full values and abbreviate with `0.0a`, rather than leaving the unit implied.
+- Size: column charts draw at most 300 time periods / 100 categories (the rest is cut off); line charts stay fast below ~1,000 points.
 
 `describe_chart_type(type)` shows the column roles, an example and the options for any type.
 
-Live data: `data.external_url` (a public CSV) makes Datawrapper fetch the data itself, so published charts update without republishing. Add `data.external_metadata_url` (a public JSON such as `{"title": "…", "describe": {"intro": "…"}}`) to update texts live too; its values override what is set on the chart.
+Live data: `data.external_url` (a public CSV; Google Sheets links are turned into their CSV export) makes Datawrapper fetch the data itself: every minute for 24 h after publishing, then hourly until 30 days after the last publish, then it stops (republishing restarts the clock). `data.google_sheet` only refreshes when the chart is opened in the editor — use `external_url` for live charts. Add `data.external_metadata_url` (a public JSON with `title`, `describe.intro`, `annotate.notes`, `describe.source-name`, `describe.source-url`, `describe.aria-description`) to update texts live; its values override what is set on the chart. Derived values for live data: `computed_columns: [{name: "Density", formula: "population / area"}]` (column keys lower-cased, `_` for other characters; `IF()`, `ROUND()`, aggregates like `population__sum`). JSON data must be converted to CSV first.
 
 ## The `style` field (preferred)
 
@@ -42,7 +52,12 @@ Intent-level settings, mapped to the right option for each chart type:
 - `number_format: "0.0"`, `number_append: " %"`, `number_prepend: "$"`, `number_divisor: 6` (millions)
 - `y_range: [0, null]` — start at zero (always for bars/columns; optional for lines)
 - `value_labels: true | "hover"`, `legend: true`, `grid: "off"`, `log_scale: true`
-- lines: `line_width`, `line_symbols: "last"`, `interpolation: "curved"`
+- lines: `line_width`, `line_symbols: "last"`, `interpolation: "curved"`/`"step-after"`, `series_styles: {"Forecast": {dash: "dashed"}}`, `area_fills`, `band: {lower, upper}`
+- bars/columns: `group_by`, `color_by`, `overlays` (targets, error ranges), `totals` (stacked), `value_label_position`, `label_position: "above"` (long labels), `bar_thickness`, `mirror` (population pyramid)
+- small multiples: `panels: {per_row: 3, per_row_mobile: 2}`, `sort`, `independent_scales`
+- scatter: `trend_line`, `custom_lines` (y = x, quadrants), `symbols`, `labels: {always: [...]}`, `axis_position`
+- pies/donuts: `group_slices`, `center_label`, `slice_labels`, `as_percent`
+- tables: `table: {bars, sparklines, flags, hide_on_mobile, per_page, search, markdown}`
 - maps/tables: `color_scale: {colors: ["#fee8c8","#e34a33"], mode: "steps", steps: 5, breaks: "quantiles"}`
 - `tooltip: {title: "{{ country }}", body: "{{ rate }} %"}` (maps, scatter)
 - `dark_mode: "auto"`, `footer_buttons: ["get-the-data", "download-image"]`
@@ -67,10 +82,30 @@ The server handles annotations for you: `annotations` are **appended** to existi
 - **Source** always. **Alt text** always (see accessibility-and-publishing).
 - Rename columns before upload: `gdp_pc_ppp` → `GDP per capita (PPP)`.
 
+## Recipes
+
+- **Confidence band**: columns `Low`/`High` + `style.band: {lower: "Low", upper: "High"}` (fill, bound lines hidden).
+- **Forecast**: split the series into `Actual` and `Forecast` columns sharing the last real value; `series_styles: {Forecast: {dash: "dashed"}}`; a striped range annotation (`pattern: "diagonal-up"`) marks the period.
+- **Error bars / targets on bars or columns**: `style.overlays: [{type: "range", from: "Low", to: "High"}, {type: "value", column: "Target"}]`.
+- **Dots only**: `series_styles: {X: {width: "invisible", symbols: "every"}}` (many measurements, rolling average as a line).
+- **Population pyramid**: `d3-bars-split` + `mirror: true`, `number_format: "|0|"` hides the minus sign.
+- **Gains vs. losses on bars**: bar charts have no negative color — add a `Direction` column and `color_by: "Direction"`, or use a column chart with `negative_color`.
+- **Missing data**: empty cells leave gaps in lines; `step-after` interpolation or symbols show where real data points are. Connecting gaps suggests data that does not exist.
+
+## Writing extras
+
+- Several sources: put them as `<a href>` links in `notes`; bylines take no links.
+- `language` sets separators, month names, the locale's currency and footer words — use the publication's locale.
+- "Tabs" between charts: links in the intro, `<a target="_self" href="https://datawrapper.dwcdn.net/<id>/">2023</a>` (styled with inline CSS); tables accept `?search=` links.
+- `<details><summary>Methodology</summary>…</details>` in intro or notes hides long text.
+- Footnote markers: Unicode ¹ ² ³ † (not `<sup>`, which breaks SVG/PDF export).
+- No axis titles in Datawrapper: put the unit in the intro, in `number_append` or in a text annotation at the top tick.
+
 ## Common pitfalls
 
 - Line labels come from CSV headers — rename columns first.
-- Bars/columns must start at zero; lines need not.
+- Bars/columns must start at zero (Datawrapper ignores a higher minimum); lines need not.
+- Pies: ≤ 5 slices that add up to one whole; `group_slices` merges the rest. Election donuts show every party in seating order (row order).
 - Too many colors: use one accent (`highlight`) + grey.
 - Grouped/stacked column charts are transposed automatically so the first column is the x axis.
 - Tables default to integer formatting; the server keeps your data's decimals.
