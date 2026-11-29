@@ -1,5 +1,22 @@
 # Changelog — Datawrapper MCP V2
 
+## 2.1.1 — 2026-11-30
+
+No changes to the server's behaviour.
+
+### Releases
+
+- **Every GitHub release now publishes itself.** `release.yml` checks that the release tag, `package.json`, `server.json` and the CHANGELOG agree, runs lint, typecheck, build and tests, then publishes to npm through Trusted Publishing (with provenance) and, once npm serves the version, to the MCP Registry — both through GitHub's OIDC identity, without stored tokens. This is the first release published that way.
+
+### Security
+
+- `SECURITY.md`: report vulnerabilities privately through GitHub security advisories; scope and supported versions. Private vulnerability reporting, Dependabot alerts and security updates, CodeQL code scanning and secret-scanning push protection are enabled for the repository.
+- The README and skill-reference generators escape backslashes before table separators (CodeQL `js/incomplete-sanitization`; generated output unchanged).
+
+### Dependencies
+
+- TypeScript 7.0.2; GitHub Actions updated (still pinned to commit SHAs).
+
 ## 2.1.0 — 2026-11-29
 
 From a security audit focused on users' accounts. No breaking changes for normal use; new
