@@ -120,7 +120,8 @@ export function privacyPage(p: { host: string; legal?: LegalLinks }): string {
 <ul>
 <li><strong>Content of tool calls</strong> (chart data, texts, settings) — processed in memory only to fulfil the request and sent to Datawrapper.</li>
 <li><strong>Technical data</strong> (IP address, time, requested path, status code) — processed by the hosting provider for delivery, security and rate limiting; kept in short-lived logs.</li>
-<li>No cookies, no tracking, no analytics.</li>
+<li><strong>Anonymous usage statistics</strong> — the server counts per day how many requests and tool calls it receives, how many different users make them, which MCP clients they use and which countries they come from. Only these totals are stored. To count users without recognising them, the user id is hashed with a random key that is kept in memory only and replaced every day; the hashes are discarded at the end of the day. The country is looked up once from the IP address of the browser you sign in with, in a local database (<a href="https://db-ip.com" rel="noopener noreferrer">IP Geolocation by DB-IP</a>); the IP address is not stored and not sent anywhere, and only the two-letter country code is kept inside your encrypted connection tokens. Countries with very few users are reported as "other".</li>
+<li>No cookies, no tracking across days, no profiles, no third-party analytics.</li>
 </ul>
 <h2>Recipients</h2>
 <ul>
@@ -129,7 +130,7 @@ export function privacyPage(p: { host: string; legal?: LegalLinks }): string {
 <li>Your AI provider processes what you type and what the tools return under its own terms.</li>
 </ul>
 <h2>Legal basis and your rights</h2>
-<p>Processing is necessary to provide the service you request (Art. 6(1)(b) GDPR) and, for technical logs, to keep it secure (Art. 6(1)(f) GDPR). You have the right to access, rectification, erasure, restriction, objection and to lodge a complaint with a supervisory authority. Contact the controller for any request.</p>
+<p>Processing is necessary to provide the service you request (Art. 6(1)(b) GDPR) and, for technical logs and the anonymous usage statistics, our legitimate interest in keeping it secure and in knowing how much and where it is used (Art. 6(1)(f) GDPR). You have the right to access, rectification, erasure, restriction, objection and to lodge a complaint with a supervisory authority. Contact the controller for any request.</p>
 <p class="muted">Source code: <a href="https://github.com/JohnnyTheTank/datawrapper-mcp-v2">github.com/JohnnyTheTank/datawrapper-mcp-v2</a></p>`,
     p.legal,
     true,

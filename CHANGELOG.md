@@ -1,5 +1,13 @@
 # Changelog — Datawrapper MCP V2
 
+## Unreleased
+
+### Hosted server
+
+- **Anonymous usage statistics.** The HTTP server counts per UTC day: requests, tool calls per tool, distinct users, and distinct users per MCP client and per country. Users are counted through an HMAC with a salt that lives only in memory and changes daily; no IPs, hashes or per-user records are stored. The country is looked up once at sign-in from the browser IP (offline DB-IP Lite database, fetched in the Docker build by `scripts/fetch-geoip.ts`) and kept only inside the encrypted tokens, because claude.ai and ChatGPT call the server from their own data centers. Countries with fewer than `STATS_MIN_COUNTRY_USERS` (5) users are reported as `other`.
+- **`GET /stats`** returns the daily counts as JSON with `Authorization: Bearer $STATS_TOKEN` (off without the secret); a summary line is logged at the end of each day, and `STATS_FILE` keeps the counts across restarts.
+- The privacy policy describes the statistics.
+
 ## 1.5.0 — 2026-11-29
 
 **Datawrapper MCP V2 is now hosted:** add `https://datawrapper-mcp.alpacatools.org/mcp` to Claude, ChatGPT, Cursor, VS Code or any MCP client and sign in once with your Datawrapper token — no install. Running locally via `npx` works as before.

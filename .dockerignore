@@ -8,4 +8,5 @@ exports
 app/harness
 test
 evals
+geoip
 *.log

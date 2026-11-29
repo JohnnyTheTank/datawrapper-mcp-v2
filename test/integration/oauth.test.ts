@@ -2,14 +2,15 @@ import { createHash, randomBytes } from "node:crypto";
 import { Client, StreamableHTTPClientTransport } from "@modelcontextprotocol/client";
 import { describe, expect, it } from "vitest";
 import { loadConfig } from "../../src/config.js";
-import { createHttpApp } from "../../src/http/app.js";
+import { createHttpApp, type HttpOptions } from "../../src/http/app.js";
+import { UsageStats } from "../../src/http/stats.js";
 import { fakeApi, json } from "../helpers.js";
 
 const DW_TOKEN = "dwTokenABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
 const BASE = "https://mcp.example.com";
 const REDIRECT = "https://client.example.com/callback";
 
-function setup(extra: { allowRawTokens?: boolean } = {}) {
+function setup(extra: Partial<HttpOptions> = {}) {
   const api = fakeApi([
     ({ path, method }) =>
       method === "GET" && path === "/me"
@@ -41,6 +42,7 @@ async function authorize(
   clientId: string,
   challenge: string,
   token = DW_TOKEN,
+  headers: Record<string, string> = {},
 ) {
   const q = new URLSearchParams({
     response_type: "code",
@@ -58,7 +60,7 @@ async function authorize(
   const ticket = html.match(/name="ticket" value="([^"]+)"/)![1]!;
   return req("/authorize", {
     method: "POST",
-    headers: { "content-type": "application/x-www-form-urlencoded" },
+    headers: { "content-type": "application/x-www-form-urlencoded", ...headers },
     body: new URLSearchParams({ ticket, token, action: "allow" }),
   });
 }
@@ -246,5 +248,92 @@ describe("OAuth 2.1 authorization server", () => {
       new Request("https://evil.example/mcp", { method: "POST", headers: { host: "evil.example" } }),
     );
     expect(evil.status).toBe(403);
+  });
+
+  it("counts usage anonymously with the sign-in country from the token", async () => {
+    const stats = new UsageStats({ minCountryUsers: 1, log: () => {} });
+    const seen: string[] = [];
+    const { req } = setup({
+      stats,
+      statsToken: "stats-secret",
+      trustProxyHops: 1,
+      countryLookup: (ip) => {
+        seen.push(ip);
+        return ip === "203.0.113.7" ? "DE" : undefined;
+      },
+    });
+    const { client_id } = await (
+      await req("/register", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ redirect_uris: [REDIRECT], client_name: "Test Client" }),
+      })
+    ).json();
+    const { verifier, challenge } = pkce();
+    const consent = await authorize(req, client_id, challenge, DW_TOKEN, {
+      "x-forwarded-for": "203.0.113.7",
+    });
+    const code = new URL(consent.headers.get("location")!).searchParams.get("code")!;
+    const tokens = await (
+      await req("/token", {
+        method: "POST",
+        body: new URLSearchParams({
+          grant_type: "authorization_code",
+          code,
+          redirect_uri: REDIRECT,
+          client_id,
+          code_verifier: verifier,
+        }),
+      })
+    ).json();
+    // The refreshed token keeps the country although the refresh comes from elsewhere.
+    const refreshed = await (
+      await req("/token", {
+        method: "POST",
+        headers: { "x-forwarded-for": "198.51.100.1" },
+        body: new URLSearchParams({
+          grant_type: "refresh_token",
+          refresh_token: tokens.refresh_token,
+          client_id,
+        }),
+      })
+    ).json();
+
+    // MCP requests come from the client's data center, not from the user.
+    const transport = new StreamableHTTPClientTransport(new URL(`${BASE}/mcp`), {
+      fetch: (url, init) => {
+        const headers = new Headers(init?.headers);
+        headers.set("authorization", `Bearer ${refreshed.access_token}`);
+        headers.set("x-forwarded-for", "160.79.104.10");
+        return req(new URL(url).pathname, { ...init, headers });
+      },
+    });
+    const client = new Client({ name: "t", version: "1" }, { versionNegotiation: { mode: "auto" } });
+    await client.connect(transport);
+    await client.callTool({ name: "whoami", arguments: {} });
+    await client.close();
+
+    expect(await req("/stats").then((r) => r.status)).toBe(401);
+    expect(await req("/stats", { headers: { authorization: "Bearer wrong" } }).then((r) => r.status)).toBe(
+      401,
+    );
+    const res = await req("/stats", { headers: { authorization: "Bearer stats-secret" } });
+    expect(res.status).toBe(200);
+    const body = await res.json();
+    const today = body.days[0];
+    expect(today.users).toBe(1);
+    expect(today.toolCalls).toBe(1);
+    expect(today.tools).toEqual({ whoami: 1 });
+    expect(today.requests).toBeGreaterThanOrEqual(2);
+    expect(today.countries).toEqual({ DE: 1 });
+    expect(today.clients).toEqual({ "Test Client": 1 });
+    // Anthropic's egress IP is never geolocated.
+    expect(seen).not.toContain("160.79.104.10");
+    expect(JSON.stringify(body)).not.toContain("203.0.113.7");
+  });
+
+  it("hides /stats without a STATS_TOKEN", async () => {
+    const { req } = setup({ stats: new UsageStats({ log: () => {} }) });
+    expect((await req("/stats", { headers: { authorization: "Bearer x" } })).status).toBe(404);
   });
 });

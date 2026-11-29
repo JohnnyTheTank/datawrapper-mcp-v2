@@ -416,6 +416,12 @@ For local and self-hosted servers (the hosted server uses the defaults).
 | `ALLOWED_HOSTS`          | —                      | Extra `Host` header names (reverse proxies)                                                 |
 | `IMPRINT_URL`            | —                      | Operator's imprint / legal notice, linked from every page (HTTP)                            |
 | `PRIVACY_URL`            | built-in `/privacy`    | Your own privacy policy; `/privacy` then redirects there (HTTP)                             |
+| `STATS_TOKEN`            | —                      | Enables `GET /stats` (anonymous daily usage counts) with this `Bearer` token (HTTP)         |
+| `STATS_FILE`             | —                      | JSON file that keeps the daily counts across restarts (HTTP)                                |
+| `STATS_MIN_COUNTRY_USERS`| `5`                    | Countries with fewer users per day are reported as `other` (HTTP)                           |
+| `GEOIP_DB`               | `geoip/dbip-country-lite.mmdb` | DB-IP country database (`npx tsx scripts/fetch-geoip.ts`; the Docker image includes it) |
+
+**Usage statistics (HTTP).** The server counts per UTC day: requests, tool calls (per tool), distinct users, and distinct users per MCP client and per country. Users are counted through a daily-salted hash that never leaves memory, so nobody can be followed across days; no IP addresses or per-user records are stored. The country comes from the browser IP at sign-in (offline lookup, [IP Geolocation by DB-IP](https://db-ip.com)) and travels only inside the encrypted tokens — claude.ai and ChatGPT call the server from their own data centers, so the request IP would not say where users are. A summary line is logged at the end of each day; `curl -H "Authorization: Bearer $STATS_TOKEN" https://…/stats?days=30` returns the counts as JSON.
 
 ## 🏗️ Architecture
 
