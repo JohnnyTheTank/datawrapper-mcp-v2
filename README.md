@@ -2,9 +2,9 @@
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/JohnnyTheTank/datawrapper-mcp-v2/main/docs/assets/logo-dark.svg">
     <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/JohnnyTheTank/datawrapper-mcp-v2/main/docs/assets/logo-light.svg">
-    <img src="https://raw.githubusercontent.com/JohnnyTheTank/datawrapper-mcp-v2/main/docs/assets/logo-light.svg" alt="Datawrapper MCP" width="112">
+    <img src="https://raw.githubusercontent.com/JohnnyTheTank/datawrapper-mcp-v2/main/docs/assets/logo-light.svg" alt="Datawrapper MCP V2" width="112">
   </picture>
-  <h1>Datawrapper MCP</h1>
+  <h1>Datawrapper MCP V2</h1>
   <p>
     <b>Let your AI assistant create, style, preview and publish Datawrapper charts, maps and tables.</b><br>
     All 25 chart types · choropleth &amp; locator maps · skills over MCP · interactive chart viewer · OAuth
@@ -361,7 +361,7 @@ Endpoints: `/mcp`, `/.well-known/oauth-protected-resource/mcp`, `/.well-known/oa
 
 ```mermaid
 flowchart LR
-  client["MCP client<br/>Claude · VS Code · Cursor …"] -- "stdio or Streamable HTTP + OAuth" --> server["datawrapper-mcp"]
+  client["MCP client<br/>Claude · VS Code · Cursor …"] -- "stdio or Streamable HTTP + OAuth" --> server["Datawrapper MCP V2<br/>(npm: datawrapper-mcp)"]
   server -- "REST API v3" --> dw[("Datawrapper")]
   server -- "ui:// resource" --> viewer["Chart viewer<br/>(MCP App)"]
   server -- "skill://" --> skills["8 skills"]

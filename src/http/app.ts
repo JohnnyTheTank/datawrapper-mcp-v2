@@ -162,7 +162,7 @@ export function createHttpApp(config: Config, opts: HttpOptions) {
   const serverCard = {
     $schema: "https://static.modelcontextprotocol.io/schemas/server-card/v1.json",
     name: "io.github.JohnnyTheTank/datawrapper-mcp-v2",
-    title: "Datawrapper",
+    title: "Datawrapper MCP V2",
     description: "Create, style, preview and publish Datawrapper charts, maps and tables.",
     version: config.version,
     websiteUrl: "https://github.com/JohnnyTheTank/datawrapper-mcp-v2",
@@ -185,14 +185,14 @@ export function createHttpApp(config: Config, opts: HttpOptions) {
       return c.json({
         resource: resourceUrl.href,
         bearer_methods_supported: ["header"],
-        resource_name: "Datawrapper MCP",
+        resource_name: "Datawrapper MCP V2",
       });
     }
     const res = oauthMetadataResponse(c.req.raw, {
       oauthMetadata: authorizationServerMetadata(oauth),
       resourceServerUrl: resourceUrl,
       scopesSupported: [SCOPE],
-      resourceName: "Datawrapper MCP",
+      resourceName: "Datawrapper MCP V2",
       serviceDocumentationUrl: new URL("https://github.com/JohnnyTheTank/datawrapper-mcp-v2#readme"),
     });
     return res ?? c.notFound();

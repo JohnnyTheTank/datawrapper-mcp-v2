@@ -1,4 +1,4 @@
-# Changelog
+# Changelog — Datawrapper MCP V2
 
 ## 1.0.0 — 2026-11-29
 

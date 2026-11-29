@@ -1,7 +1,7 @@
 {
   "name": "datawrapper-mcp",
   "version": "1.0.0",
-  "description": "The most capable MCP server for Datawrapper: all chart types, maps, tables, skills over MCP, interactive MCP App previews, OAuth.",
+  "description": "Datawrapper MCP V2: the most capable MCP server for Datawrapper — all 25 chart types, maps, tables, skills over MCP, interactive MCP App previews, OAuth.",
   "type": "module",
   "license": "MIT",
   "author": "Jonathan Hornung",

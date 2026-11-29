@@ -26,7 +26,7 @@ import { safe, type ToolEnv, text } from "./tools/util.js";
 
 export const SERVER_NAME = "datawrapper";
 
-export const BASE_INSTRUCTIONS = `Datawrapper MCP server: create, style, preview and publish charts, maps and tables on datawrapper.de.
+export const BASE_INSTRUCTIONS = `Datawrapper MCP V2: create, style, preview and publish charts, maps and tables on datawrapper.de.
 
 Workflow
 1. Unsure which chart fits? analyze_data (local, free) → describe_chart_type for data shape and options.
@@ -72,7 +72,7 @@ export async function createServer(deps: ServerDeps, reqCtx: McpRequestContext):
   const server = new McpServer(
     {
       name: SERVER_NAME,
-      title: "Datawrapper",
+      title: "Datawrapper MCP V2",
       version: config.version,
       description: "Charts, maps and tables with Datawrapper",
       websiteUrl: "https://github.com/JohnnyTheTank/datawrapper-mcp-v2",
