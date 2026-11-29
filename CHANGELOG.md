@@ -1,10 +1,12 @@
 # Changelog — Datawrapper MCP V2
 
-## Unreleased
+## 1.5.0 — 2026-11-29
+
+**Datawrapper MCP V2 is now hosted:** add `https://datawrapper-mcp.alpacatools.org/mcp` to Claude, ChatGPT, Cursor, VS Code or any MCP client and sign in once with your Datawrapper token — no install. Running locally via `npx` works as before.
 
 ### Hosted server
 
-- **Public instance at `https://datawrapper-mcp.alpacatools.org/mcp`** (Fly.io, Frankfurt): add it as a custom connector in claude.ai, ChatGPT and other web clients; sign in with a Datawrapper token on the consent page.
+- **Public instance at `https://datawrapper-mcp.alpacatools.org/mcp`** (Fly.io, Frankfurt), verified end to end in claude.ai: sign in with a Datawrapper token on the consent page; the token lives only in encrypted connection tokens.
 - **`/privacy`** — a privacy policy for the HTTP server (or a redirect to `PRIVACY_URL`), and **`IMPRINT_URL`** for the operator's legal notice. Both are linked from the consent, error and new HTML landing page (`/`; plain text for non-browser clients).
 - **"Connect" on the consent page works in browsers.** Its CSP allowed form targets only on the server itself, and browsers apply `form-action` to the redirect back to the client (claude.ai, loopback, custom schemes), so the sign-in was silently blocked. The client's redirect target is now allowed.
 - **claude.ai can connect from cloud hosts.** Fetching its client metadata document (`https://claude.ai/oauth/mcp-oauth-client-metadata`) can be refused by Cloudflare from hosting IPs (HTTP 403, "Unknown or invalid client"). Requests now send a `User-Agent`, and for claude.ai a built-in copy of the published document is used when the fetch fails.
