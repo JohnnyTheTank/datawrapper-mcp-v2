@@ -8,6 +8,10 @@
 - **`GET /stats`** returns the daily counts as JSON with `Authorization: Bearer $STATS_TOKEN` (off without the secret); a summary line is logged at the end of each day, and `STATS_FILE` keeps the counts across restarts.
 - The privacy policy describes the statistics.
 
+### Docs
+
+- README links the Glama listings of the server and the hosted connector (score badges).
+
 ## 1.5.0 — 2026-11-29
 
 **Datawrapper MCP V2 is now hosted:** add `https://datawrapper-mcp.alpacatools.org/mcp` to Claude, ChatGPT, Cursor, VS Code or any MCP client and sign in once with your Datawrapper token — no install. Running locally via `npx` works as before.

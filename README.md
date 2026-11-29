@@ -26,6 +26,10 @@
     <a href="LICENSE"><img src="https://img.shields.io/github/license/JohnnyTheTank/datawrapper-mcp-v2" alt="MIT license"></a>
   </p>
   <p>
+    <a href="https://glama.ai/mcp/servers/JohnnyTheTank/datawrapper-mcp-v2"><img src="https://glama.ai/mcp/servers/JohnnyTheTank/datawrapper-mcp-v2/badges/score.svg" alt="Datawrapper MCP V2 server on Glama"></a>
+    <a href="https://glama.ai/mcp/connectors/io.github.JohnnyTheTank/datawrapper-mcp-v2"><img src="https://glama.ai/mcp/connectors/io.github.JohnnyTheTank/datawrapper-mcp-v2/badges/score.svg" alt="Datawrapper MCP V2 connector on Glama"></a>
+  </p>
+  <p>
     <b>Hosted MCP server — nothing to install:</b><br>
     <code>https://datawrapper-mcp.alpacatools.org/mcp</code>
   </p>
