@@ -87,9 +87,15 @@ export type ConfirmOutcome =
 
 /**
  * Ask the human to confirm a consequential action.
- * - Clients with elicitation get a real confirmation dialog (MRTR `input_required`).
- * - Other clients must pass `user_confirmed: true`, which the tool description tells the model
- *   to set only after the user explicitly agreed in the conversation.
+ * - `user_confirmed: true` (the user explicitly agreed in the conversation) is the confirmation,
+ *   unless the server requires a dialog (DW_REQUIRE_ELICITATION).
+ * - Otherwise clients with elicitation get a confirmation dialog (MRTR `input_required`).
+ * - Other clients get a `needs_arg` answer telling the model to ask the user and pass the flag.
+ *
+ * The flag wins over the dialog because some clients advertise elicitation but cannot show it in
+ * every session and answer `decline` on their own (the Claude desktop app does this); a declined
+ * dialog is indistinguishable from a human "no", so a dialog-first order blocked those users even
+ * after they had agreed in the chat.
  */
 export function confirmAction(
   server: McpServer,
@@ -98,6 +104,7 @@ export function confirmAction(
   userConfirmedArg: boolean | undefined,
   requireElicitation = false,
 ): ConfirmOutcome | { status: "needs_arg" } | { status: "unsupported" } {
+  if (userConfirmedArg === true && !requireElicitation) return { status: "confirmed" };
   if (supportsElicitation(server, ctx)) {
     const view = inputResponse(ctx.mcpReq.inputResponses, "confirm");
     if (view.kind === "elicit" && view.action !== "accept") return { status: "declined" };
@@ -112,7 +119,17 @@ export function confirmAction(
     };
   }
   if (requireElicitation) return { status: "unsupported" };
-  return userConfirmedArg === true ? { status: "confirmed" } : { status: "needs_arg" };
+  return { status: "needs_arg" };
+}
+
+/**
+ * Error text for a declined confirmation dialog. Clients that cannot show the dialog also answer
+ * "decline", so the text names the `user_confirmed` way out (not offered when a dialog is required).
+ */
+export function declinedText(cancelled: string, requireElicitation: boolean): string {
+  return requireElicitation
+    ? `${cancelled} The confirmation dialog was declined.`
+    : `${cancelled} The confirmation dialog was declined; some clients decline it automatically when they cannot show it. If the user has explicitly agreed to this action in the conversation, call again with user_confirmed: true.`;
 }
 
 export function quotaNote(kind: "create" | "publish" | "export", n = 1): string {

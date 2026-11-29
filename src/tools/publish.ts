@@ -10,14 +10,14 @@ import { chartUrls } from "../charts/service.js";
 import { DatawrapperApiError } from "../dw/client.js";
 import type { Chart, ExportParams } from "../dw/types.js";
 import { chartHeader, chartStructured } from "./format.js";
-import { bullet, confirmAction, quotaNote, safe, type ToolEnv, text } from "./util.js";
+import { bullet, confirmAction, declinedText, quotaNote, safe, type ToolEnv, text } from "./util.js";
 
 const chartId = z.string().regex(/^[A-Za-z0-9]{5}$/, "Chart ids are 5 characters, e.g. 'aBc12'.");
 const userConfirmed = z
   .boolean()
   .optional()
   .describe(
-    "Confirmation flag for clients without a confirmation dialog: true means the user approved this exact action in the conversation. Ignored when the client shows its own dialog.",
+    "true means the user explicitly approved this exact action in the conversation; it then counts as the confirmation and no client dialog is shown. Without it, clients with elicitation show a confirmation dialog.",
   );
 
 /** Pre-publish checklist: things readers notice. */
@@ -71,7 +71,8 @@ export function registerPublishTools({ server, client, config }: ToolEnv) {
           { isError: true },
         );
       }
-      if (conf.status === "declined") return text("Publishing cancelled by the user.", { isError: true });
+      if (conf.status === "declined")
+        return text(declinedText("Not published.", config.requireElicitation), { isError: true });
       if (conf.status === "needs_arg") {
         return text(
           `Not published. Ask the user to confirm publishing "${chart.title || chart_id}" publicly, then call publish_chart again with user_confirmed: true.${issues.length ? `\nBefore publishing consider:\n${bullet(issues)}` : ""}`,
@@ -300,7 +301,7 @@ export function registerPublishTools({ server, client, config }: ToolEnv) {
       if (conf.status !== "confirmed") {
         return text(
           conf.status === "declined"
-            ? "Cancelled by the user."
+            ? declinedText("Not unpublished.", config.requireElicitation)
             : "Not unpublished. Ask the user to confirm, then call again with user_confirmed: true.",
           {
             isError: true,
@@ -480,7 +481,7 @@ export function registerPublishTools({ server, client, config }: ToolEnv) {
       if (conf.status !== "confirmed") {
         return text(
           conf.status === "declined"
-            ? "Deletion cancelled by the user."
+            ? declinedText("Not deleted.", config.requireElicitation)
             : `Not deleted. Show the user ${what} and ask for confirmation, then call again with user_confirmed: true.`,
           { isError: true },
         );

@@ -4,7 +4,7 @@ import * as z from "zod/v4";
 import type { DatawrapperClient } from "../dw/client.js";
 import type { ChartComment, Folder } from "../dw/types.js";
 import { plural } from "../lib/text.js";
-import { confirmAction, safe, type ToolEnv, text } from "./util.js";
+import { confirmAction, declinedText, safe, type ToolEnv, text } from "./util.js";
 
 const chartId = z.string().regex(/^[A-Za-z0-9]{5}$/, "Chart ids are 5 characters, e.g. 'aBc12'.");
 const folderId = z.number().int().positive();
@@ -12,7 +12,7 @@ const userConfirmed = z
   .boolean()
   .optional()
   .describe(
-    "Confirmation flag for clients without a confirmation dialog: true means the user approved this exact action in the conversation. Ignored when the client shows its own dialog.",
+    "true means the user explicitly approved this exact action in the conversation; it then counts as the confirmation and no client dialog is shown. Without it, clients with elicitation show a confirmation dialog.",
   );
 
 /** Subfolders and charts below a folder (recursive, capped to keep API calls bounded). */
@@ -200,7 +200,7 @@ export function registerOrganizeTools({ server, client, config }: ToolEnv) {
       const contents = moving ? ` Its ${moving} will move to ${target}.` : " It is empty.";
       const stop = notConfirmed(
         confirm(ctx, `Delete ${what}?${contents} The folder itself cannot be restored.`, user_confirmed),
-        "Deletion cancelled by the user.",
+        declinedText("Not deleted.", config.requireElicitation),
         `Not deleted. Ask the user to confirm deleting ${what}.${contents} Then call again with user_confirmed: true.`,
       );
       if (stop) return stop;
@@ -271,7 +271,7 @@ export function registerOrganizeTools({ server, client, config }: ToolEnv) {
       const preview = body.length > 200 ? `${body.slice(0, 200)}…` : body;
       const stop = notConfirmed(
         confirm(ctx, `Post this comment on chart ${chart_id} under your name?\n\n${preview}`, user_confirmed),
-        "Comment not posted (cancelled by the user).",
+        declinedText("Not posted.", config.requireElicitation),
         `Not posted. Show the user the comment text and ask for confirmation, then call again with user_confirmed: true.`,
       );
       if (stop) return stop;
