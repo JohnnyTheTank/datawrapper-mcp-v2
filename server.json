@@ -41,5 +41,11 @@
         }
       ]
     }
+  ],
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://datawrapper-mcp.alpacatools.org/mcp"
+    }
   ]
 }

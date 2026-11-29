@@ -14,7 +14,7 @@ import { DatawrapperClient } from "../dw/client.js";
 import { TtlCache } from "../lib/cache.js";
 import { type ClientError, redirectAllowed, resolveClient, validRedirectUri } from "./clients.js";
 import { seal, sha256, signClientId, type TokenKeys, unseal } from "./crypto.js";
-import { consentPage, errorPage } from "./pages.js";
+import { consentPage, errorPage, type LegalLinks } from "./pages.js";
 
 export const ACCESS_TTL = 60 * 60; // 1 hour
 export const REFRESH_TTL = 90 * 24 * 60 * 60; // 90 days
@@ -31,6 +31,7 @@ export interface OAuthOptions {
   /** Override for tests. */
   fetch?: typeof fetch;
   apiBaseUrl?: string;
+  legal?: LegalLinks;
 }
 
 export function authorizationServerMetadata(o: OAuthOptions): OAuthMetadata {
@@ -149,15 +150,15 @@ export function mountOAuth(app: Hono, o: OAuthOptions) {
   app.get("/authorize", async (c) => {
     const q = c.req.query();
     if (!q.client_id || !q.redirect_uri)
-      return c.html(errorPage("The request is missing client_id or redirect_uri."), 400);
+      return c.html(errorPage("The request is missing client_id or redirect_uri.", o.legal), 400);
     let client: Awaited<ReturnType<typeof resolveClient>>;
     try {
       client = await resolveClient(o.keys, q.client_id);
     } catch (e) {
-      return c.html(errorPage(`Unknown or invalid client: ${(e as ClientError).message}`), 400);
+      return c.html(errorPage(`Unknown or invalid client: ${(e as ClientError).message}`, o.legal), 400);
     }
     if (!redirectAllowed(client, q.redirect_uri))
-      return c.html(errorPage("The redirect_uri is not registered for this client."), 400);
+      return c.html(errorPage("The redirect_uri is not registered for this client.", o.legal), 400);
     // From here on errors go back to the client.
     if (q.response_type !== "code")
       return redirectWith(c, q.redirect_uri, { error: "unsupported_response_type", state: q.state }, iss);
@@ -188,6 +189,7 @@ export function mountOAuth(app: Hono, o: OAuthOptions) {
     const ticket = await seal(o.keys, "authreq", { req }, AUTHREQ_TTL);
     return c.html(
       consentPage({
+        legal: o.legal,
         clientName: client.name,
         redirectHost: new URL(q.redirect_uri).host,
         ticket,
@@ -211,7 +213,7 @@ export function mountOAuth(app: Hono, o: OAuthOptions) {
       req = (await unseal<{ req: AuthRequest }>(o.keys, "authreq", String(form.ticket ?? ""))).req;
     } catch {
       return c.html(
-        errorPage("This sign-in link has expired. Please start connecting again from your app."),
+        errorPage("This sign-in link has expired. Please start connecting again from your app.", o.legal),
         400,
       );
     }
@@ -223,6 +225,7 @@ export function mountOAuth(app: Hono, o: OAuthOptions) {
     if (!/^[A-Za-z0-9]{20,}$/.test(dwToken)) {
       return c.html(
         consentPage({
+          legal: o.legal,
           clientName: name,
           redirectHost: new URL(req.redirect_uri).host,
           ticket: String(form.ticket),
@@ -235,6 +238,7 @@ export function mountOAuth(app: Hono, o: OAuthOptions) {
     if (!check.ok) {
       return c.html(
         consentPage({
+          legal: o.legal,
           clientName: name,
           redirectHost: new URL(req.redirect_uri).host,
           ticket: String(form.ticket),

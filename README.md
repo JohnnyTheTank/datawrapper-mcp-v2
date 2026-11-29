@@ -12,6 +12,7 @@
   <p>
     <a href="#-quickstart">Quickstart</a> ·
     <a href="#-install-in-your-client">Install</a> ·
+    <a href="#-hosted-server">Hosted</a> ·
     <a href="#-tools">Tools</a> ·
     <a href="#-skills">Skills</a> ·
     <a href="#-chart-viewer">Chart viewer</a> ·
@@ -43,7 +44,7 @@
 > [!NOTE]
 > Community project — not affiliated with Datawrapper GmbH. You need a free [Datawrapper](https://www.datawrapper.de) account.
 >
-> There is **no public hosted instance**. The server runs locally via `npx` in desktop and IDE clients (Claude Desktop, Claude Code, Cursor, VS Code, Windsurf, Codex, Goose). Web clients such as claude.ai or ChatGPT need a public URL — [host your own instance](#-self-host-a-remote-server) for that.
+> **Two ways to use it:** add the hosted server `https://datawrapper-mcp.alpacatools.org/mcp` as a [custom connector](#-hosted-server) in claude.ai, ChatGPT and other web clients, or run it locally via `npx` in desktop and IDE clients (Claude Desktop, Claude Code, Cursor, VS Code, Windsurf, Codex, Goose).
 
 ## ✨ What you can do
 
@@ -52,12 +53,12 @@
 - **Styling that just works** — say `sort`, `highlight`, `y_range` or `number_format`; the server maps it to the option each chart type actually uses (learned from Datawrapper's own defaults and ~3,000 public charts).
 - **Maps without the pain** — search 4,700+ basemaps in any language (“Landkreise Bayern”, “US counties”), automatic region matching with spelling correction, markers for locator maps.
 - **Safe by design** — validates before calling the API (no wasted quota), dry-run diffs, publishing and deleting need a real confirmation, trash with restore.
-- **Built on the newest MCP** — spec 2026-07-28 (SDK v2), [skills over MCP](https://modelcontextprotocol.io/community/working-groups/skills-over-mcp), an [MCP App](https://github.com/modelcontextprotocol/ext-apps) chart viewer and a self-hostable OAuth 2.1 HTTP server.
+- **Built on the newest MCP** — spec 2026-07-28 (SDK v2), [skills over MCP](https://modelcontextprotocol.io/community/working-groups/skills-over-mcp), an [MCP App](https://github.com/modelcontextprotocol/ext-apps) chart viewer and a hosted (or self-hostable) OAuth 2.1 HTTP server.
 
 ## 🚀 Quickstart
 
 1. **Create a Datawrapper API token** at <https://app.datawrapper.de/account/api-tokens> with the scopes `chart:read` `chart:write` `folder:read` `folder:write` `auth:read` `auth:write` (+ `team:read` for team folders).
-2. **Add the server** to your client — use a button above or one of the setups below.
+2. **Add the server** to your client — the [hosted URL](#-hosted-server) `https://datawrapper-mcp.alpacatools.org/mcp` for web clients, or a button above / one of the setups below for local use.
 3. **Ask for a chart:**
 
    > *Make a line chart of German and French unemployment since 2019 from this CSV, highlight Germany and shade the first lockdown.*
@@ -140,9 +141,9 @@ codex mcp add datawrapper --env DATAWRAPPER_API_KEY=your-token -- npx -y datawra
 </details>
 
 <details>
-<summary><b>Remote / self-hosted (OAuth)</b></summary>
+<summary><b>Remote (OAuth): hosted or self-hosted</b></summary>
 
-Run your own instance and add `https://<your-host>/mcp` as a custom connector — see [Self-host a remote server](#-self-host-a-remote-server).
+Add `https://datawrapper-mcp.alpacatools.org/mcp` as a custom connector — see [Hosted server](#-hosted-server) — or run your own instance: [Self-host a remote server](#-self-host-a-remote-server).
 </details>
 
 ## 🖼️ Gallery
@@ -306,7 +307,7 @@ The server ships expert guidance as [skills over MCP](https://modelcontextprotoc
 
 ## 🪟 Chart viewer
 
-In clients that support [MCP Apps](https://github.com/modelcontextprotocol/ext-apps), chart tools open an interactive viewer right in the conversation. Locally that includes Claude Desktop, VS Code and Goose; claude.ai and ChatGPT show it once you connect a [self-hosted instance](#-self-host-a-remote-server).
+In clients that support [MCP Apps](https://github.com/modelcontextprotocol/ext-apps), chart tools open an interactive viewer right in the conversation. Locally that includes Claude Desktop, VS Code and Goose; claude.ai and ChatGPT show it through the [hosted server](#-hosted-server).
 
 1. **Preview** — the rendered chart, with desktop/mobile and light/dark toggles.
 2. **Edit ↗** — opens the chart in the Datawrapper editor for fine-tuning by hand.
@@ -315,9 +316,19 @@ In clients that support [MCP Apps](https://github.com/modelcontextprotocol/ext-a
 
 Other clients get the same information as text plus a PNG preview.
 
+## ☁️ Hosted server
+
+A public instance runs at **`https://datawrapper-mcp.alpacatools.org/mcp`** (Fly.io, Frankfurt). Nothing to install:
+
+1. **claude.ai / Claude Desktop:** Settings → Connectors → **Add custom connector**, paste the URL. **ChatGPT:** add it as a connector (requires developer mode). Other clients: `{ "type": "http", "url": "https://datawrapper-mcp.alpacatools.org/mcp" }`.
+2. **Connect:** a sign-in page opens and asks for a Datawrapper API token (scopes as in the [Quickstart](#-quickstart)).
+3. **Ask for a chart.** The token is kept only inside encrypted connection tokens — the server stores nothing and the model never sees it. Revoke access any time by deleting the token in Datawrapper.
+
+Charts and quota belong to your own Datawrapper workspace. [Privacy policy](https://datawrapper-mcp.alpacatools.org/privacy). The hosted server is the current release from this repository; `export_chart` returns files inline (no `save_to`).
+
 ## 🌐 Self-host a remote server
 
-There is no public instance yet, so web clients (claude.ai, ChatGPT) and teams need their own deployment: run the server over Streamable HTTP behind a public HTTPS URL. Users connect once through OAuth: the consent page asks for their own Datawrapper token, which is kept only inside encrypted, stateless access tokens — it never reaches the model and no database is needed.
+For your own domain, a team or a private deployment, run the server over Streamable HTTP behind a public HTTPS URL. Users connect once through OAuth: the consent page asks for their own Datawrapper token, which is kept only inside encrypted, stateless access tokens — it never reaches the model and no database is needed.
 
 ```bash
 docker build -t datawrapper-mcp .
@@ -351,7 +362,7 @@ npx -y datawrapper-mcp --http
 </tr>
 </table>
 
-Endpoints: `/mcp`, `/.well-known/oauth-protected-resource/mcp`, `/.well-known/oauth-authorization-server`, `/authorize`, `/token`, `/register`, `/server-card`, `/healthz`.
+Endpoints: `/mcp`, `/.well-known/oauth-protected-resource/mcp`, `/.well-known/oauth-authorization-server`, `/authorize`, `/token`, `/register`, `/server-card`, `/privacy`, `/healthz`. On Fly.io, [`fly.toml`](fly.toml) is a ready config (one always-on machine; `fly deploy --ha=false`).
 
 ## ⚙️ Configuration
 
@@ -369,6 +380,8 @@ Endpoints: `/mcp`, `/.well-known/oauth-protected-resource/mcp`, `/.well-known/oa
 | `RATE_LIMIT_PER_MINUTE`  | `240`                  | Requests per minute per token on `/mcp`                                                     |
 | `ALLOW_RAW_TOKENS`       | `false`                | Accept a Datawrapper token directly as `Bearer` — private deployments only                  |
 | `ALLOWED_HOSTS`          | —                      | Extra `Host` header names (reverse proxies)                                                 |
+| `IMPRINT_URL`            | —                      | Operator's imprint / legal notice, linked from every page (HTTP)                            |
+| `PRIVACY_URL`            | built-in `/privacy`    | Your own privacy policy; `/privacy` then redirects there (HTTP)                             |
 
 ## 🏗️ Architecture
 
@@ -398,7 +411,7 @@ The option catalog in `src/catalog/` comes from Datawrapper's own `defaultMetada
 It covers all 25 chart types (not 8), maps and tables, maps semantic styling to each type, adds annotations, basemap search, region matching, dry runs, a chart viewer, skills and a self-hostable OAuth server — and it is written in TypeScript on the MCP 2026-07-28 SDK.
 
 **Is there a hosted version I can add by URL?**
-Not yet. Use it locally with `npx -y datawrapper-mcp`, or [deploy your own instance](#-self-host-a-remote-server) to use it in claude.ai, ChatGPT or across a team.
+Yes: `https://datawrapper-mcp.alpacatools.org/mcp` — see [Hosted server](#-hosted-server). You can also [deploy your own instance](#-self-host-a-remote-server).
 
 **Does it cost anything?**
 The server is free (MIT). Datawrapper's API is free for 500 chart creations, 1,000 publishes and 3,000 exports per workspace and month; previews count as exports. The server validates before calling the API and caches previews, so failed calls cost nothing.
