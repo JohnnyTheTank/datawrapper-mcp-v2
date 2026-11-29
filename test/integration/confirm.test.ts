@@ -1,0 +1,105 @@
+/**
+ * Confirmations for consequential actions (delete_chart as the example; publish, unpublish,
+ * delete_folder and add_comment share confirmAction). Covers clients with and without a dialog,
+ * and clients that advertise elicitation but decline every dialog on their own (Claude desktop
+ * sessions that cannot show it).
+ */
+import { afterEach, describe, expect, it } from "vitest";
+import { connect, type Elicit, fakeApi, json } from "../helpers.js";
+
+let session: Awaited<ReturnType<typeof connect>> | undefined;
+afterEach(async () => {
+  await session?.close();
+  session = undefined;
+});
+
+const chart = { id: "Del12", type: "d3-lines", title: "temp chart", theme: "datawrapper", language: "en-US" };
+
+function api() {
+  return fakeApi([
+    ({ method, path }) => (method === "GET" && path === "/charts/Del12" ? json(chart) : undefined),
+    ({ method, path }) =>
+      method === "DELETE" && path === "/charts/Del12" ? new Response(null, { status: 204 }) : undefined,
+  ]);
+}
+const deletes = (a: ReturnType<typeof api>) => a.calls.filter((c) => c.method === "DELETE").length;
+
+describe("confirmations (delete_chart)", () => {
+  it("user_confirmed: true deletes even when the client auto-declines its dialog", async () => {
+    const a = api();
+    const dialogs: string[] = [];
+    const autoDecline: Elicit = (m) => {
+      dialogs.push(m);
+      return { action: "decline" };
+    };
+    session = await connect(a, {}, "t", autoDecline);
+    const res = await session.call("delete_chart", { chart_id: "Del12", user_confirmed: true });
+    expect(res.isError).toBeFalsy();
+    expect(res.text).toContain("Moved");
+    expect(deletes(a)).toBe(1);
+    expect(dialogs).toEqual([]);
+  });
+
+  it("without the flag, a declined dialog cancels and names the user_confirmed way out", async () => {
+    const a = api();
+    session = await connect(a, {}, "t", () => ({ action: "decline" }));
+    const res = await session.call("delete_chart", { chart_id: "Del12" });
+    expect(res.isError).toBe(true);
+    expect(res.text).toContain("Not deleted.");
+    expect(res.text).toContain("user_confirmed: true");
+    expect(deletes(a)).toBe(0);
+  });
+
+  it("without the flag, an accepted dialog deletes", async () => {
+    const a = api();
+    const dialogs: string[] = [];
+    session = await connect(a, {}, "t", (m) => {
+      dialogs.push(m);
+      return { action: "accept", content: { confirm: true } };
+    });
+    const res = await session.call("delete_chart", { chart_id: "Del12" });
+    expect(res.isError).toBeFalsy();
+    expect(dialogs).toHaveLength(1);
+    expect(dialogs[0]).toContain('"temp chart" (Del12)');
+    expect(deletes(a)).toBe(1);
+  });
+
+  it("an unticked dialog cancels", async () => {
+    const a = api();
+    session = await connect(a, {}, "t", () => ({ action: "accept", content: { confirm: false } }));
+    const res = await session.call("delete_chart", { chart_id: "Del12" });
+    expect(res.isError).toBe(true);
+    expect(deletes(a)).toBe(0);
+  });
+
+  it("clients without elicitation need the flag", async () => {
+    const a = api();
+    session = await connect(a, {}, "t");
+    const ask = await session.call("delete_chart", { chart_id: "Del12" });
+    expect(ask.isError).toBe(true);
+    expect(ask.text).toContain("call again with user_confirmed: true");
+    expect(deletes(a)).toBe(0);
+    const ok = await session.call("delete_chart", { chart_id: "Del12", user_confirmed: true });
+    expect(ok.isError).toBeFalsy();
+    expect(deletes(a)).toBe(1);
+  });
+
+  it("DW_REQUIRE_ELICITATION ignores the flag and only accepts the dialog", async () => {
+    const a = api();
+    session = await connect(a, { DW_REQUIRE_ELICITATION: "true" }, "t", () => ({ action: "decline" }));
+    const res = await session.call("delete_chart", { chart_id: "Del12", user_confirmed: true });
+    expect(res.isError).toBe(true);
+    expect(res.text).toContain("Not deleted. The confirmation dialog was declined.");
+    expect(res.text).not.toContain("user_confirmed");
+    expect(deletes(a)).toBe(0);
+  });
+
+  it("DW_REQUIRE_ELICITATION refuses clients without a dialog", async () => {
+    const a = api();
+    session = await connect(a, { DW_REQUIRE_ELICITATION: "true" }, "t");
+    const res = await session.call("delete_chart", { chart_id: "Del12", user_confirmed: true });
+    expect(res.isError).toBe(true);
+    expect(res.text).toContain("requires a confirmation dialog");
+    expect(deletes(a)).toBe(0);
+  });
+});

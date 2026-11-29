@@ -1,5 +1,11 @@
 # Changelog — Datawrapper MCP V2
 
+## Unreleased
+
+### Fixes
+
+- **`user_confirmed: true` works in clients that cannot show a confirmation dialog.** The Claude desktop app advertises elicitation but declines every dialog on its own in sessions that cannot display it, so `delete_chart`, `publish_chart`, `unpublish_chart`, `delete_folder` and `add_comment` were cancelled even after the user agreed in the chat. The flag now counts as the confirmation (the dialog is shown only without it), and a declined dialog says how to continue. `DW_REQUIRE_ELICITATION=true` still accepts only the dialog.
+
 ## 1.3.0 — 2026-11-29
 
 Aligned with all 254 pages of the Datawrapper user docs (datawrapper.de/docs). Every page was compared with the code, the option snapshots and the skills; behaviour the docs describe was checked against the live API with rendered previews before it was built. Where the API differs from the docs, the server follows the API.

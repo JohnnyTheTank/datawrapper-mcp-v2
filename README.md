@@ -387,7 +387,7 @@ The option catalog in `src/catalog/` comes from Datawrapper's own `defaultMetada
 > [!IMPORTANT]
 > Your Datawrapper token never appears in tool schemas, results or logs. On a remote server it exists only inside AES-256-GCM-encrypted tokens.
 
-- **Confirmation for consequential actions** — publish, unpublish and delete use the client's confirmation dialog (MCP elicitation), otherwise an explicit `user_confirmed` flag; deleting goes to the trash first.
+- **Confirmation for consequential actions** — publish, unpublish and delete need the user's OK: an explicit `user_confirmed` flag after they agreed in the chat, otherwise the client's confirmation dialog (MCP elicitation); `DW_REQUIRE_ELICITATION=true` allows the dialog only. Deleting goes to the trash first.
 - **OAuth 2.1** — PKCE (S256), single-use codes, audience-bound 1 h access tokens, refresh tokens re-checked against Datawrapper, Client ID Metadata Documents and dynamic registration.
 - **Hardening** — Host/Origin validation (DNS rebinding), per-token and per-IP rate limits (claude.ai's shared egress gets its own tier), strict CSP on the consent page, no token passthrough by default.
 - **Limits of the stateless design** — refresh-token reuse is not detected, and single-use codes are tracked per instance. Revoke access any time by deleting the token in Datawrapper.

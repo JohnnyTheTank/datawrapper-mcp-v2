@@ -42,7 +42,22 @@ export function fakeApi(routes: Route[]): FakeApi {
   return { fetch: f, calls };
 }
 
-export async function connect(api: FakeApi | null, env: Record<string, string> = {}, token = "test-token") {
+/** Answer of a fake client to a confirmation dialog (`elicitation/create`). */
+export type Elicit = (message: string) => {
+  action: "accept" | "decline" | "cancel";
+  content?: { confirm: boolean };
+};
+
+/**
+ * `elicit` makes the client declare elicitation support and answer every dialog with it (the
+ * client SDK fulfils `input_required` results through this handler and retries the call).
+ */
+export async function connect(
+  api: FakeApi | null,
+  env: Record<string, string> = {},
+  token = "test-token",
+  elicit?: Elicit,
+) {
   const config = { ...loadConfig({ ...process.env, DW_PREVIEW: "never", ...env }), token };
   const handler = createMcpHandler((ctx) =>
     createServer({ config, tokenFor: () => token, fetch: api?.fetch }, ctx),
@@ -50,7 +65,14 @@ export async function connect(api: FakeApi | null, env: Record<string, string> =
   const transport = new StreamableHTTPClientTransport(new URL("http://test.local/mcp"), {
     fetch: (url, init) => handler.fetch(new Request(url, init)),
   });
-  const client = new Client({ name: "test", version: "1.0.0" }, { versionNegotiation: { mode: "auto" } });
+  const client = new Client(
+    { name: "test", version: "1.0.0" },
+    {
+      versionNegotiation: { mode: "auto" },
+      ...(elicit ? { capabilities: { elicitation: { form: {} } } } : {}),
+    },
+  );
+  if (elicit) client.setRequestHandler("elicitation/create", async (req) => elicit(req.params.message));
   await client.connect(transport);
   return {
     client,

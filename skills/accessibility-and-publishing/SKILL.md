@@ -37,7 +37,7 @@ Do not repeat the title verbatim; do include the numbers the reader would otherw
 
 ## Publishing
 
-- `publish_chart(chart_id)` → the client asks the user for confirmation (or, without a confirmation dialog, the model must pass `user_confirmed: true` only after the user explicitly agreed).
+- `publish_chart(chart_id)` → the client asks the user for confirmation in a dialog. If the user has already explicitly agreed in the conversation, pass `user_confirmed: true` (no dialog); pass it only after that agreement. Some clients decline dialogs they cannot show — then ask in the chat and call again with the flag.
 - Returns the public URL (`https://datawrapper.dwcdn.net/<id>/<version>/`) and the responsive iframe embed code. Other variants and dark/plain versions: see Embedding.
 - **Republishing** updates every embed in place (same id; versioned URLs redirect to the latest). Edits are invisible until republished. Republish all charts of one article at about the same time.
 - `unpublish_chart` takes it offline: embeds break, auto-published images stop working and the chart leaves the River. `delete_chart` moves to trash (30 days, `restore_charts`).
