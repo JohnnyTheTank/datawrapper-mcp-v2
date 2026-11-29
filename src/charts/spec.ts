@@ -3,7 +3,7 @@ import * as z from "zod/v4";
 import { annotationSchema } from "../catalog/annotations.js";
 import { styleSchema } from "../catalog/style.js";
 import { dataInputSchema } from "../data/normalize.js";
-import { LOCATOR_LAYERS, markerSchema } from "../maps/markers.js";
+import { AREA_PATTERNS, LOCATOR_LAYERS, markerSchema } from "../maps/markers.js";
 
 export const describeFields = {
   title: z
@@ -116,6 +116,59 @@ export const mapFields = z
       })
       .optional()
       .describe("Choropleth/symbol maps: map labels."),
+    hemicycle: z
+      .object({
+        party_column: z.string().optional().describe("Column with party names (default: first text column)."),
+        seats_column: z
+          .string()
+          .optional()
+          .describe("Column with seat counts (default: first numeric column)."),
+        rows: z.number().int().min(1).max(40).optional().describe("Rows of seats (default: from the total)."),
+        hatch_column: z
+          .string()
+          .optional()
+          .describe("Numeric column: how many of each party's seats to hatch, e.g. seats gained."),
+        hatch_label: z
+          .string()
+          .optional()
+          .describe("Legend text of the hatched seats (default: hatch_column)."),
+      })
+      .optional()
+      .describe(
+        "Choropleth maps: a parliament seat chart. The data has one row per party with its seats in seating order (left to right); the server draws one dot per seat on a generated basemap. Color parties with style.series_colors.",
+      ),
+    patterns: z
+      .object({
+        column: z
+          .string()
+          .describe(
+            "Column whose values get a hatch pattern on top of the fill color (e.g. 'gain', 'no data').",
+          ),
+        values: z
+          .record(
+            z.string(),
+            z.object({
+              type: z
+                .enum(["diagonal-up", "diagonal-down", "horizontal", "vertical"])
+                .optional()
+                .describe("Default diagonal-up."),
+              label: z.string().optional().describe("Legend text (default: the value)."),
+              gap: z.number().min(1).max(10).optional().describe("Space between the lines in px."),
+            }),
+          )
+          .optional()
+          .describe("Patterns per value. Default: every non-empty value of the column, diagonal-up."),
+        opacity: z.number().min(0).max(100).optional().describe("Pattern opacity in % (default 50)."),
+        color: z
+          .enum(["auto-contrast", "background"])
+          .optional()
+          .describe("Line color: auto-contrast (default, dark or light by fill) or the background color."),
+        legend: z.boolean().optional().describe("Show the pattern legend (default true)."),
+      })
+      .optional()
+      .describe(
+        "Choropleth maps: hatch regions by a second column, e.g. seats that changed party or regions without reported data.",
+      ),
     symbols: z
       .object({
         shape: z
@@ -221,8 +274,23 @@ export const mapFields = z
             .array(
               z.object({
                 label: z.string(),
-                icon: z.string().optional().describe("Icon id like the point markers (default 'circle')."),
+                type: z
+                  .enum(["point", "line", "area"])
+                  .optional()
+                  .describe("Key symbol: point icon (default), line (routes, borders) or area (zones)."),
+                icon: z
+                  .string()
+                  .optional()
+                  .describe("Point: icon id like the point markers (default 'circle')."),
                 color: z.string().optional().describe("Hex color (default '#333333')."),
+                width: z.number().min(1).max(10).optional().describe("Line: stroke width in px (default 3)."),
+                dashed: z
+                  .union([z.boolean(), z.enum(["dashed", "dotted"])])
+                  .optional()
+                  .describe("Line: dashed."),
+                opacity: z.number().min(0).max(1).optional().describe("Area: fill opacity (default 0.4)."),
+                pattern: z.enum(AREA_PATTERNS).optional().describe("Area: hatch like the area marker."),
+                stroke: z.string().optional().describe("Area: outline color (default none)."),
               }),
             )
             .max(30)

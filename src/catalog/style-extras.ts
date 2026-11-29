@@ -86,10 +86,13 @@ export const extraStyleFields = {
           .string()
           .optional()
           .describe("Second color where `from` is above `to` (the difference to − from is negative)."),
-        interpolation: z.enum(["linear", "curved"]).optional(),
+        interpolation: z
+          .enum(["linear", "curved", "step-after", "step-before"])
+          .optional()
+          .describe("Match the lines' interpolation (step-after for step lines)."),
       }),
     )
-    .max(20)
+    .max(60)
     .optional()
     .describe("Line charts: fill the area between two lines or a line and zero."),
   band: z
@@ -101,6 +104,21 @@ export const extraStyleFields = {
     })
     .optional()
     .describe("Line charts: confidence band between two columns (fill + both bound lines hidden)."),
+  ridgeline: z
+    .object({
+      overlap: z
+        .number()
+        .min(0)
+        .max(0.9)
+        .optional()
+        .describe("How far each series reaches into the one above (0 = none, default 0.5)."),
+      color: z.string().optional().describe("Fill color of all ridges (default: the series colors)."),
+      opacity: z.number().min(0).max(1).optional().describe("Fill opacity (default 0.85)."),
+    })
+    .optional()
+    .describe(
+      "Line charts: ridgeline (joy) plot — each value column becomes a filled ridge stacked from top (first column) to bottom, for distributions over many years or groups. Datawrapper has no native type; the server adds offset base columns.",
+    ),
   series_styles: z
     .record(
       z.string(),
@@ -260,6 +278,53 @@ export const extraStyleFields = {
         .boolean()
         .optional()
         .describe("Merge columns with an empty header into the column to their left (double headers)."),
+      rows: z
+        .array(
+          z.object({
+            row: z
+              .union([z.string(), z.number().int().min(0)])
+              .describe("Row to style: its first-column label (HTML ignored) or 0-based index."),
+            pin: z
+              .enum(["top", "bottom"])
+              .optional()
+              .describe(
+                "Keep the row at the top/bottom when readers sort or page (totals, section headers).",
+              ),
+            bold: z.boolean().optional(),
+            italic: z.boolean().optional(),
+            color: z.string().optional().describe("Text color."),
+            background: z
+              .string()
+              .optional()
+              .describe("Row background, e.g. '#f1f1f1' for a section header."),
+            size: z.number().min(0.5).max(2).optional().describe("Font size factor (1 = normal)."),
+            border_top: z.enum(["none", "1px", "2px", "3px"]).optional(),
+            border_bottom: z.enum(["none", "1px", "2px", "3px"]).optional(),
+          }),
+        )
+        .max(200)
+        .optional()
+        .describe("Row styles: pinned rows, section headers, highlighted rows, separators."),
+      columns: z
+        .record(
+          z.string(),
+          z.object({
+            align: z.enum(["auto", "left", "center", "right"]).optional(),
+            width: z
+              .number()
+              .min(0.05)
+              .max(1)
+              .optional()
+              .describe("Fixed width as a share of the table width."),
+            bold: z.boolean().optional(),
+            italic: z.boolean().optional(),
+            sortable: z.boolean().optional().describe("Readers can sort by this column (default true)."),
+            border_left: z.enum(["none", "1px", "2px", "3px"]).optional(),
+            border_right: z.enum(["none", "1px", "2px", "3px"]).optional(),
+          }),
+        )
+        .optional()
+        .describe("Column styles: alignment, fixed width, bold, sorting, separators."),
     })
     .optional()
     .describe("Tables: mini bars, sparklines, flags, mobile columns, search and pagination."),
@@ -270,6 +335,15 @@ export const extraStyleFields = {
     .describe("Hide the title but keep it for search (e.g. when the article has a headline)."),
   share_buttons: z.boolean().optional().describe("Show social share buttons."),
 };
+
+/** Cell text without HTML tags and Markdown emphasis, for matching row labels. */
+function plain(cell: string): string {
+  return cell
+    .replace(/<[^>]*>/g, " ")
+    .replace(/\*\*|__/g, "")
+    .replace(/\s+/g, " ")
+    .trim();
+}
 
 type ExtraStyle = { [K in keyof typeof extraStyleFields]?: z.infer<(typeof extraStyleFields)[K]> };
 
@@ -456,6 +530,7 @@ export function applyExtraStyle(
   }
 
   // ---------------------------------------------------------------- lines
+  if (style.ridgeline && typeId !== "d3-lines") unsupported("ridgeline");
   if (style.area_fills || style.band) {
     if (typeId !== "d3-lines") unsupported(style.band ? "band" : "area_fills");
     else {
@@ -485,7 +560,12 @@ export function applyExtraStyle(
           opacity: f.opacity ?? 0.3,
           colorNegative: f.negative_color ?? f.color ?? "#cccccc",
           useMixedColors: !!f.negative_color,
-          interpolation: f.interpolation === "curved" ? "monotone-x" : "linear",
+          interpolation:
+            f.interpolation === "curved"
+              ? "monotone-x"
+              : f.interpolation === "step-after" || f.interpolation === "step-before"
+                ? f.interpolation
+                : "linear",
         })),
       ];
       if (style.band && ok.length) {
@@ -716,6 +796,59 @@ export function applyExtraStyle(
         v.perPage = t.per_page;
         v.pagination = h.objectWith("pagination", { enabled: true });
       }
+      if (t.rows?.length) {
+        const rows = { ...((current.rows as Record<string, Record<string, unknown>>) ?? {}) };
+        const labels = (data?.rows ?? []).map((r) => plain(r[0] ?? ""));
+        for (const r of t.rows) {
+          let idx = typeof r.row === "number" ? r.row : labels.indexOf(plain(r.row));
+          if (idx < 0 && typeof r.row === "string")
+            idx = labels.findIndex((l) => l.toLowerCase().startsWith(plain(String(r.row)).toLowerCase()));
+          if (idx < 0 || (data && idx >= labels.length)) {
+            warnings.push(
+              `style.table.rows: row ${JSON.stringify(r.row)} not found (first column: ${labels
+                .slice(0, 5)
+                .map((l) => `"${l.slice(0, 30)}"`)
+                .join(", ")}${labels.length > 5 ? ", …" : ""}).`,
+            );
+            continue;
+          }
+          const key = `row-${idx}`;
+          const cur = rows[key] ?? {};
+          const curStyle = (cur.style as Record<string, unknown>) ?? {};
+          rows[key] = {
+            ...cur,
+            style: {
+              ...curStyle,
+              ...(r.bold !== undefined ? { bold: r.bold } : {}),
+              ...(r.italic !== undefined ? { italic: r.italic } : {}),
+              ...(r.color ? { color: r.color } : {}),
+              ...(r.background ? { background: r.background } : {}),
+              ...(r.size !== undefined ? { fontSize: r.size } : {}),
+            },
+            ...(r.pin ? { moveTo: r.pin, moveRow: true } : {}),
+            ...(r.border_top ? { borderTop: r.border_top, borderTopColor: "#333333" } : {}),
+            ...(r.border_bottom ? { borderBottom: r.border_bottom, borderBottomColor: "#333333" } : {}),
+          };
+        }
+        v.rows = rows;
+      }
+      for (const [c, o] of Object.entries(t.columns ?? {})) {
+        if (!known("table.columns", [c]).length) continue;
+        const cc = column(c);
+        const st = { ...((cc.style as Record<string, unknown>) ?? {}) };
+        if (o.bold !== undefined) st.bold = o.bold;
+        if (o.italic !== undefined) st.italic = o.italic;
+        if (o.bold !== undefined || o.italic !== undefined) cc.style = st;
+        if (o.align) cc.alignment = o.align;
+        if (o.width !== undefined) {
+          cc.fixedWidth = true;
+          cc.width = o.width;
+        }
+        if (o.sortable !== undefined) cc.sortable = o.sortable;
+        if (o.border_left) cc.borderLeft = o.border_left;
+        if (o.border_right) cc.borderRight = o.border_right;
+      }
+      if (Object.keys(columns).length) v.columns = columns;
       if (t.sticky_first_column !== undefined) v.firstColumnIsSticky = t.sticky_first_column;
       if (t.merge_empty_headers !== undefined) v.mergeEmptyCells = t.merge_empty_headers;
     }

@@ -375,7 +375,11 @@ export async function matchRegions(
         corrections,
         perKey,
         sampleValues: keyValues.slice(0, 8),
-        unmatched: unmatched.map((value) => ({ value, suggestions: didYouMean(value, keyValues, 3) })),
+        // Codes (FIPS, ZIP, AGS) one digit apart are different regions, not typos.
+        unmatched: unmatched.map((value) => ({
+          value,
+          suggestions: /^\d+$/.test(value.trim()) ? [] : didYouMean(value, keyValues, 3),
+        })),
       };
     }
   }

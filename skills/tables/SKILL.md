@@ -43,6 +43,19 @@ Mini bars, sparklines, flags, search and pagination:
 - Markdown in cells (`**bold**`, `[link](url)`, `![img](url)`, `^small note^`, `~~~` line): `style.table.markdown: true` (detected automatically with a hint).
 - Double header: leave header cells empty right of a group title (`Results,,` over `2022,2023`) and set `style.table.merge_empty_headers: true` — empty headers stay empty for tables.
 
+Row and column styles (section headers, totals, separators):
+
+```json
+"style": {"table": {
+  "rows": [
+    {"row": "SPENDING", "bold": true, "background": "#f1f1f1", "color": "#555555", "size": 0.9},
+    {"row": "Total", "pin": "bottom", "bold": true, "border_top": "2px"}
+  ],
+  "columns": {"Change": {"align": "center", "bold": true, "border_left": "2px"}, "Item": {"width": 0.4}}
+}}
+```
+`row` is the first-column label (HTML ignored) or a 0-based index; `pin` keeps totals or headers at the top/bottom when readers sort or page.
+
 ## Per-column settings: `visualize.columns`
 
 Keyed by column name:
@@ -59,7 +72,7 @@ Useful keys: `format` (numeral format; default `0,0` = integers — the server k
 
 ## Table-wide settings
 
-`searchable` (exact matches; link to a pre-filled search with `?search=Berlin`), `sortTable` + `sortBy` + `sortDirection`, `showRank`, `striped`, `compactMode`, `firstColumnIsSticky`, `mobileFallback` (card layout below 450 px), `markdown`, `mergeEmptyCells`, `header: {style: {bold, fontSize}}`, `pagination`, `perPage`, `rows: {"row-0": {style: {bold: true, background: "#f1f1f1"}, sticky: true, borderBottom: "1px"}}` for highlighting rows (`style.highlight` does this for you).
+`searchable` (exact matches; link to a pre-filled search with `?search=Berlin`), `sortTable` + `sortBy` + `sortDirection`, `showRank`, `striped`, `compactMode`, `firstColumnIsSticky`, `mobileFallback` (card layout below 450 px), `markdown`, `mergeEmptyCells`, `header: {style: {bold, fontSize}}`, `pagination`, `perPage`, `rows: {"row-0": {style: {bold: true, background: "#f1f1f1"}, moveTo: "bottom", moveRow: true, borderBottom: "1px"}}` for styled or pinned rows (`style.table.rows` and `style.highlight` write this for you; `moveTo` needs `moveRow: true`).
 
 Custom sort order: write `display text@@sortkey` in a cell (`Low@@1`, `**300** (12 %)@@300`, `Today@@2021-03-04`) — readers see the text, sorting (and heatmaps) use the key.
 

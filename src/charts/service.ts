@@ -6,8 +6,15 @@ import { type AnnotationInput, buildAnnotations } from "../catalog/annotations.j
 import { checkVisualize } from "../catalog/options.js";
 import { type ChartTypeInfo, getChartType, resolveChartType } from "../catalog/registry.js";
 import { applyStyle, type Style } from "../catalog/style.js";
-import { type CanonicalResult, canonicalizeNumbers, checkDataForType, toCsv } from "../data/analyze.js";
 import {
+  type CanonicalResult,
+  canonicalizeNumbers,
+  checkDataForType,
+  GEO_KEY,
+  toCsv,
+} from "../data/analyze.js";
+import {
+  type ColumnProfile,
   DataError,
   type DataInput,
   isBareMonthOrWeekdayColumn,
@@ -19,6 +26,8 @@ import {
 import { DatawrapperApiError, type DatawrapperClient, EDITOR_BASE_URL } from "../dw/client.js";
 import type { Chart, ChartMetadata } from "../dw/types.js";
 import { listBasemaps, matchRegions, searchBasemaps } from "../maps/basemaps.js";
+import { BoundaryError, resolveBoundaries } from "../maps/boundaries.js";
+import { hemicycleGeoJson, hemicycleSeats } from "../maps/hemicycle.js";
 import { buildLegend, buildMarkers, fitView, type MarkerInput, MarkerLimitError } from "../maps/markers.js";
 import { prepareTopology, TopoJsonError } from "../maps/topojson.js";
 import {
@@ -260,6 +269,14 @@ export async function buildChart(
       throw new ChartInputError(
         "Locator maps take `markers`, not `data`. Pass points/lines/areas in `markers`.",
       );
+    if (input.markers?.some((mk) => mk.type === "boundary")) {
+      try {
+        input = { ...input, markers: await resolveBoundaries(input.markers, notes, { signal: opts.signal }) };
+      } catch (e) {
+        if (e instanceof BoundaryError) throw new ChartInputError(e.message);
+        throw e;
+      }
+    }
     if (input.markers) {
       try {
         upload = { markers: buildMarkers(input.markers, warnings) };
@@ -330,6 +347,47 @@ export async function buildChart(
         `The column headers were years, so the data was transposed: years are the x axis, the rows (${firstValues.join(", ")}${data.headers.length > 4 ? ", …" : ""}) are the lines. Pass transpose: false to keep the original orientation.`,
       );
     }
+    if (input.style?.ridgeline && type.id === "d3-lines" && data.kind === "inline") {
+      const r = ridgeline(data, input.style, warnings);
+      if (r) {
+        data = r.data;
+        input = {
+          ...input,
+          style: r.style,
+          annotations: [...r.labels, ...(input.annotations ?? [])],
+          visualize: {
+            "y-grid-labels": "off",
+            "y-grid": "off",
+            "show-tooltips": false,
+            ...(input.visualize ?? {}),
+          },
+        };
+        notes.push(r.note);
+      }
+    }
+    if (input.map?.hemicycle) {
+      if (type.id !== "d3-maps-choropleth")
+        throw new ChartInputError("map.hemicycle works with d3-maps-choropleth only.");
+      if (data.kind !== "inline")
+        throw new ChartInputError("map.hemicycle needs inline data (party, seats).");
+      const h = hemicycle(data, input.map.hemicycle, notes);
+      data = h.data;
+      input = {
+        ...input,
+        map: {
+          ...input.map,
+          topojson: h.geojson,
+          key_attr: "seat",
+          region_column: "Seat",
+          value_column: "Party",
+          ...(h.patterns ? { patterns: h.patterns } : {}),
+        },
+        visualize: {
+          tooltip: { enabled: true, title: "{{ party }}", body: "", sticky: false },
+          ...(input.visualize ?? {}),
+        },
+      };
+    }
     warnings.push(...data.warnings);
     if (data.kind === "inline") {
       upload = data.csv!;
@@ -388,6 +446,13 @@ export async function buildChart(
     isBareMonthOrWeekdayColumn(data.rows.map((r) => r[0] ?? ""))
   ) {
     meta.data!["column-format"] = { [data.headers[0]!]: { type: "text" } };
+  }
+  // Codes with leading zeros (FIPS "01001", ZIP "02134") would lose them as numbers in Datawrapper.
+  const codes = data?.kind === "inline" ? data.columns.filter((c) => c.code) : [];
+  if (codes.length) {
+    const cf = { ...((meta.data!["column-format"] as Record<string, unknown>) ?? {}) };
+    for (const c of codes) cf[c.name] = { type: "text" };
+    meta.data!["column-format"] = cf;
   }
 
   // ---------------------------------------------------------------- data settings
@@ -602,6 +667,62 @@ export async function buildChart(
   )
     meta.visualize!["x-grid-format"] = "YYYY";
 
+  // Scatter axes of years as dates get month or repeated year ticks ("Jan 2023, Apr …", "2022,
+  // 2022, …"; verified live): read them as numbers without thousands separator instead.
+  if (data?.kind === "inline" && type.family === "scatter") {
+    const numericOrDate = data.columns.filter((c) => c.type === "number" || c.type === "date");
+    const axes = meta.axes ?? {};
+    const pick = (k: "x" | "y", i: number) =>
+      data!.columns.find((c) => c.name === axes[k]) ?? (axes[k] === undefined ? numericOrDate[i] : undefined);
+    for (const [k, i, styleKey] of [
+      ["x", 0, "x_format"],
+      ["y", 1, "y_format"],
+    ] as const) {
+      const col = pick(k, i);
+      if (
+        col?.datePrecision === "year" &&
+        input.style?.[styleKey] === undefined &&
+        input.visualize?.[`${k}-format`] === undefined
+      ) {
+        meta.visualize![`${k}-format`] = "0";
+        // Whole years as ticks: few years would otherwise get ticks like 2022.2 shown as "2022".
+        const ticksKey = k === "x" ? "x_ticks" : "y_ticks";
+        const axisKey = `${k}-axis`;
+        const cur = meta.visualize![axisKey] as { ticks?: unknown[] } | undefined;
+        if (
+          col.min !== undefined &&
+          col.max !== undefined &&
+          input.style?.[ticksKey as "y_ticks"] === undefined &&
+          !cur?.ticks?.length
+        ) {
+          const span = col.max - col.min;
+          const step = span <= 10 ? 1 : span <= 20 ? 2 : span <= 50 ? 5 : 10;
+          const ticks: number[] = [];
+          for (let t = Math.ceil(col.min / step) * step; t <= col.max; t += step) ticks.push(t);
+          meta.visualize![axisKey] = { log: false, range: ["", ""], ...(cur ?? {}), ticks };
+        }
+        const cf = { ...((meta.data!["column-format"] as Record<string, Record<string, unknown>>) ?? {}) };
+        cf[col.name] = { ...(cf[col.name] ?? {}), type: "number" };
+        meta.data!["column-format"] = cf;
+      }
+    }
+  }
+
+  // Times within one day ("2025-01-01 02:00" … "07:00") label the axis with the hour.
+  if (
+    data?.kind === "inline" &&
+    type.family === "lines" &&
+    isSameDayTimes(data.rows.map((r) => r[0] ?? ""))
+  ) {
+    if (input.style?.x_format === undefined && input.visualize?.["x-grid-format"] === undefined)
+      meta.visualize!["x-grid-format"] = "H:mm";
+    if (input.visualize?.["tooltip-x-format"] === undefined) meta.visualize!["tooltip-x-format"] = "H:mm";
+  }
+
+  // Durations (h:mm:ss) are uploaded as seconds: show them as h:mm:ss again.
+  const durations = data?.kind === "inline" ? data.columns.filter((c) => c.duration).map((c) => c.name) : [];
+  if (durations.length) applyDurationFormats(type, durations, input, meta, data!);
+
   // Tables default every number column to '0,0' (integers). Keep the data's precision instead.
   if (type.id === "tables" && data?.kind === "inline") {
     const columns = (meta.visualize!.columns as Record<string, Record<string, unknown>>) ?? {};
@@ -643,6 +764,7 @@ export async function buildChart(
     const allAxes = { ...(opts.current?.axes ?? {}), ...meta.axes! } as Record<string, unknown>;
     const built = buildAnnotations(input.annotations, {
       family: type.family,
+      typeId: type.id,
       data: effectiveData,
       axes: {
         x: typeof allAxes.x === "string" ? allAxes.x : undefined,
@@ -838,6 +960,10 @@ function applyMapOptions(
     };
     if (l.allow_overlap !== undefined) v["avoid-label-overlap"] = !l.allow_overlap;
   }
+  if (m.patterns) {
+    if (symbols) warnings.push("map.patterns only applies to choropleth maps; ignored.");
+    else applyPatterns(m.patterns, data, meta, warnings);
+  }
   if (symbols && m.symbols) {
     const sy = m.symbols;
     if (sy.shape) v["symbol-shape"] = sy.shape;
@@ -880,6 +1006,73 @@ function applyMapOptions(
   }
 }
 
+/** Hatch patterns from a second column (verified live: only these four types are drawn). */
+function applyPatterns(
+  p: NonNullable<MapInput["patterns"]>,
+  data: NormalizedData | undefined,
+  meta: Record<string, Record<string, unknown>>,
+  warnings: string[],
+) {
+  const v = meta.visualize!;
+  let present: string[] | undefined;
+  if (data?.kind === "inline") {
+    const i = data.headers.indexOf(p.column);
+    if (i < 0)
+      throw new ChartInputError(
+        `map.patterns.column "${p.column}" is not a column. Columns: ${data.headers.map((h) => `"${h}"`).join(", ")}.`,
+      );
+    present = [...new Set(data.rows.map((r) => (r[i] ?? "").trim()).filter(Boolean))];
+  }
+  const wanted = p.values ? Object.keys(p.values) : (present ?? []);
+  if (!wanted.length)
+    throw new ChartInputError(
+      `map.patterns: no values to hatch. Pass map.patterns.values or fill "${p.column}" for the regions to hatch.`,
+    );
+  if (present) {
+    const missing = wanted.filter((w) => !present!.includes(w));
+    if (missing.length)
+      warnings.push(
+        `map.patterns: ${missing.map((x) => `"${x}"`).join(", ")} not found in "${p.column}" (values: ${present
+          .slice(0, 8)
+          .map((x) => `"${x}"`)
+          .join(", ")}).`,
+      );
+    if (!p.values && present.length > 4)
+      warnings.push(
+        `map.patterns: "${p.column}" has ${present.length} different values; patterns work best for 1–3. Leave the other cells empty.`,
+      );
+  }
+  const map: Record<string, Record<string, unknown>> = {};
+  for (const w of wanted) {
+    const o = p.values?.[w] ?? {};
+    map[w] = { type: o.type ?? "diagonal-up", label: o.label ?? w, ...(o.gap ? { gap: o.gap } : {}) };
+  }
+  meta.axes!.pattern = p.column;
+  v.patterns = {
+    enabled: true,
+    map,
+    order: wanted,
+    opacity: p.opacity ?? 50,
+    colorType: p.color ?? "auto-contrast",
+  };
+  const legends = { ...((v.legends as Record<string, unknown>) ?? {}) };
+  legends.pattern = {
+    enabled: p.legend !== false,
+    title: "",
+    titleEnabled: false,
+    interactive: false,
+    size: 170,
+    orientation: "horizontal",
+    position: "above",
+    useColorLegendPosition: true,
+    offsetX: 0,
+    offsetY: 0,
+    ...((legends.pattern as Record<string, unknown>) ?? {}),
+    ...(p.legend !== undefined ? { enabled: p.legend } : {}),
+  };
+  v.legends = legends;
+}
+
 /** Choropleth on an uploaded TopoJSON: validate locally, bind columns, report unmatched regions. */
 function applyCustomMap(
   input: ChartContentInput,
@@ -917,6 +1110,11 @@ function applyCustomMap(
   if (!regionCol || !valueCol)
     throw new ChartInputError("The data needs a region column and a numeric value column.");
   if (!input.axes) Object.assign(meta.axes!, { keys: regionCol.name, values: valueCol.name });
+  if (regionCol.type === "number" || regionCol.code) {
+    const cf = { ...((meta.data!["column-format"] as Record<string, Record<string, unknown>>) ?? {}) };
+    cf[regionCol.name] = { ...(cf[regionCol.name] ?? {}), type: "text" };
+    meta.data!["column-format"] = cf;
+  }
   const keys = new Set(prepared.keys);
   const idx = effectiveData.headers.indexOf(regionCol.name);
   const values = effectiveData.rows.map((r) => String(r[idx] ?? ""));
@@ -984,17 +1182,54 @@ async function applyMap(
     return;
   }
 
-  const regionCol =
+  let regionCol: ColumnProfile | undefined =
     (m.region_column && effectiveData.columns.find((c) => c.name === m.region_column)) ||
     effectiveData.columns.find((c) => c.type === "text") ||
     effectiveData.columns[0];
   if (!regionCol) return;
-  const valueCol =
-    (m.value_column && effectiveData.columns.find((c) => c.name === m.value_column)) ||
-    effectiveData.columns.find((c) => c.type === "number" && c !== regionCol) ||
-    effectiveData.columns.find((c) => c !== regionCol);
+  const firstGuess: ColumnProfile = regionCol;
   if (m.region_column && regionCol.name !== m.region_column)
     throw new ChartInputError(`map.region_column "${m.region_column}" is not a column.`);
+  // Without map.region_column, try the columns that can hold region names or codes and keep the
+  // one that matches the basemap best (the first text column is often a state or party).
+  if (!m.region_column) {
+    const candidates = effectiveData.columns
+      .filter(
+        (c) =>
+          (c.type === "text" && c.distinct > 1) ||
+          c.code ||
+          (c.type === "number" && GEO_KEY.test(c.name) && Number.isInteger(c.min) && Number.isInteger(c.max)),
+      )
+      .filter((c) => !m.value_column || c.name !== m.value_column)
+      .slice(0, 4);
+    if (candidates.length > 1) {
+      let best: { col: ColumnProfile; matched: number } | undefined;
+      for (const col of candidates) {
+        const i = effectiveData.headers.indexOf(col.name);
+        const r = await matchRegions(
+          client,
+          basemapId,
+          effectiveData.rows.map((row) => row[i] ?? ""),
+          m.key,
+          signal,
+        ).catch(() => undefined);
+        if (r && (!best || r.matched > best.matched)) best = { col, matched: r.matched };
+      }
+      if (best && best.matched > 0 && best.col !== firstGuess) {
+        notes.push(
+          `Region column: "${best.col.name}" matches ${basemapId} best (pass map.region_column to choose another).`,
+        );
+        regionCol = best.col;
+      }
+    }
+  }
+  const valueCol =
+    (m.value_column && effectiveData.columns.find((c) => c.name === m.value_column)) ||
+    effectiveData.columns.find(
+      (c) => c.type === "number" && c !== regionCol && !c.code && !GEO_KEY.test(c.name),
+    ) ||
+    effectiveData.columns.find((c) => c.type === "number" && c !== regionCol) ||
+    effectiveData.columns.find((c) => c !== regionCol);
 
   const idx = effectiveData.headers.indexOf(regionCol.name);
   const values = effectiveData.rows.map((r) => r[idx] ?? "");
@@ -1037,6 +1272,13 @@ async function applyMap(
     );
   }
   meta.visualize!["map-key-attr"] = match.key;
+  // Numeric codes (IBGE, FIPS, ZIP) only match the basemap's string keys as text: as numbers the
+  // map stays grey (verified live).
+  if (regionCol.type === "number" || regionCol.code) {
+    const cf = { ...((meta.data!["column-format"] as Record<string, Record<string, unknown>>) ?? {}) };
+    cf[regionCol.name] = { ...(cf[regionCol.name] ?? {}), type: "text" };
+    meta.data!["column-format"] = cf;
+  }
   if (type.id === "d3-maps-choropleth") {
     meta.axes!.keys = regionCol.name;
     if (valueCol) meta.axes!.values = valueCol.name;
@@ -1071,6 +1313,240 @@ async function applyMap(
     );
   }
   notes.push(`Map: ${basemapId}, key ${match.key}, ${match.matched}/${match.total} regions matched.`);
+}
+
+/**
+ * Ridgeline plot on a line chart: every value column is lifted onto its own baseline (first
+ * column on top) and filled down to a "base <name>" column. Datawrapper has no ridgeline type;
+ * this is how River charts build one (YvOHL: step lines + custom area fills).
+ */
+function ridgeline(
+  data: CanonicalResult,
+  style: Style,
+  warnings: string[],
+): { data: CanonicalResult; style: Style; note: string; labels: AnnotationInput[] } | undefined {
+  const rl = style.ridgeline!;
+  const series = data.columns.map((c, i) => ({ c, i })).filter(({ c, i }) => i > 0 && c.type === "number");
+  if (series.length < 2) {
+    warnings.push("style.ridgeline needs at least two value columns (one ridge each); ignored.");
+    return undefined;
+  }
+  const values = data.rows
+    .flatMap((r) => series.map(({ i }) => Number.parseFloat(r[i] ?? "")))
+    .filter(Number.isFinite);
+  const max = Math.max(...values, 0);
+  if (Math.min(...values) < 0) warnings.push("style.ridgeline: negative values reach into the ridge below.");
+  // Datawrapper's area fills hang the renderer with values of 3+ decimals (verified live): scale
+  // the ridges to at least 100 and keep two decimals. The y axis and tooltips are off anyway.
+  const scale = max > 0 && max < 100 ? 10 ** Math.ceil(Math.log10(100 / max)) : 1;
+  const step = max * scale * (1 - (rl.overlap ?? 0.5)) || 1;
+  const k = series.length;
+  if (k > 15)
+    warnings.push(
+      `style.ridgeline: ${k} ridges may not render — Datawrapper drew 12 ridges × 300 points but timed out at 25 (verified live). Show fewer ridges (e.g. every second year) or fewer points.`,
+    );
+  const round = (n: number) => String(Math.round(n * 100) / 100);
+  const headers = [data.headers[0]!, ...series.flatMap(({ c }) => [c.name, `base ${c.name}`])];
+  const rows = data.rows.map((r) => [
+    r[0] ?? "",
+    ...series.flatMap(({ i }, j) => {
+      const base = (k - 1 - j) * step;
+      const v = Number.parseFloat(r[i] ?? "");
+      return [round(Number.isFinite(v) ? base + v * scale : base), round(base)];
+    }),
+  ]);
+  const next = canonicalizeNumbers(normalizeData({ csv: toCsv(headers, rows) }));
+  const interp = style.interpolation;
+  const fillInterp: "step-after" | "step-before" | "curved" | "linear" =
+    interp === "step-after" || interp === "step-before" ? interp : interp === "curved" ? "curved" : "linear";
+  const color = (name: string) => rl.color ?? style.series_colors?.[name] ?? "#15607a";
+  const out: Style = {
+    ...style,
+    area_fills: [
+      ...(style.area_fills ?? []),
+      ...series.map(({ c }) => ({
+        from: `base ${c.name}`,
+        to: c.name,
+        color: color(c.name),
+        opacity: rl.opacity ?? 0.85,
+        interpolation: fillInterp,
+      })),
+    ],
+    series_styles: {
+      ...Object.fromEntries(
+        series.flatMap(({ c }) => [
+          [`base ${c.name}`, { width: "invisible" as const, label: "none" as const }],
+          // Direct labels on many lines time out Datawrapper's renderer (verified live): the
+          // ridges are named by text annotations instead.
+          [c.name, { width: "thin" as const, label: "none" as const }],
+        ]),
+      ),
+      ...(style.series_styles ?? {}),
+    },
+    series_colors: {
+      ...Object.fromEntries(series.map(({ c }) => [c.name, color(c.name)])),
+      ...(style.series_colors ?? {}),
+    },
+  };
+  const firstX = data.rows[0]?.[0] ?? "";
+  const labels: AnnotationInput[] = series.map(({ c }, j) => ({
+    type: "text",
+    text: c.name,
+    x: firstX,
+    y: Math.round((k - 1 - j) * step * 100) / 100,
+    align: "bl",
+    dx: 2,
+    size: 11,
+    color: "#888888",
+    mobile: "show",
+  }));
+  return {
+    data: {
+      ...next,
+      warnings: [...data.warnings, ...next.warnings.filter((w) => !data.warnings.includes(w))],
+    },
+    style: out,
+    labels,
+    note: `Ridgeline: ${k} ridges, ${round(step)} apart (overlap ${rl.overlap ?? 0.5}); the y axis is hidden because values are shifted. Ridges are named by text annotations; tooltips are off (they would show shifted values).`,
+  };
+}
+
+/** Party/seat rows → one row per seat plus a generated seat basemap (see maps/hemicycle.ts). */
+function hemicycle(
+  data: CanonicalResult,
+  h: NonNullable<MapInput["hemicycle"]>,
+  notes: string[],
+): { data: CanonicalResult; geojson: Record<string, unknown>; patterns?: NonNullable<MapInput["patterns"]> } {
+  const col = (name: string | undefined, pred: (c: ColumnProfile) => boolean, what: string) => {
+    const c = name ? data.columns.find((x) => x.name === name) : data.columns.find(pred);
+    if (!c)
+      throw new ChartInputError(
+        `map.hemicycle: ${name ? `"${name}" is not a column` : `no ${what} column found`}. Columns: ${data.headers.join(", ")}.`,
+      );
+    return data.headers.indexOf(c.name);
+  };
+  const pi = col(h.party_column, (c) => c.type === "text", "party (text)");
+  const si = col(h.seats_column, (c) => c.type === "number", "seats (numeric)");
+  const hi = h.hatch_column ? col(h.hatch_column, () => false, "hatch") : -1;
+  const parties = data.rows.map((r) => ({
+    party: (r[pi] ?? "").trim(),
+    seats: Math.round(Number.parseFloat(r[si] ?? "") || 0),
+    hatch: hi >= 0 ? Math.round(Number.parseFloat(r[hi] ?? "") || 0) : 0,
+  }));
+  const bad = parties.filter((p) => p.seats < 0 || !p.party);
+  if (bad.length)
+    throw new ChartInputError("map.hemicycle: every row needs a party name and a seat count ≥ 0.");
+  const total = parties.reduce((a, p) => a + p.seats, 0);
+  if (total < 2 || total > 2000)
+    throw new ChartInputError(`map.hemicycle: ${total} seats; between 2 and 2,000 are supported.`);
+  const { seats, radius } = hemicycleSeats(total, { rows: h.rows });
+  const label = h.hatch_label ?? h.hatch_column ?? "";
+  const rows: string[][] = [];
+  let n = 0;
+  for (const p of parties)
+    for (let i = 0; i < p.seats; i++) rows.push([seats[n++]!.id, p.party, i < p.hatch ? label : ""]);
+  const headers = ["Seat", "Party", ...(hi >= 0 ? ["Hatch"] : [])];
+  const next = canonicalizeNumbers(
+    normalizeData({
+      csv: toCsv(
+        headers,
+        rows.map((r) => r.slice(0, headers.length)),
+      ),
+    }),
+  );
+  notes.push(
+    `Hemicycle: ${total} seats in ${new Set(seats.map((s) => Math.hypot(s.x, s.y).toFixed(3))).size} rows, parties left to right in data order (${parties.map((p) => `${p.party} ${p.seats}`).join(", ")}).`,
+  );
+  return {
+    data: next,
+    geojson: hemicycleGeoJson(seats, radius),
+    ...(hi >= 0 && label
+      ? { patterns: { column: "Hatch", values: { [label]: { type: "diagonal-up" as const } } } }
+      : {}),
+  };
+}
+
+const DAY_TIME = /^(\d{4}-\d{2}-\d{2})[ T]\d{1,2}:\d{2}/;
+
+/** All values are times of one and the same day. */
+export function isSameDayTimes(values: string[]): boolean {
+  const days = new Set<string>();
+  for (const v of values) {
+    if (!v.trim()) continue;
+    const m = v.trim().match(DAY_TIME);
+    if (!m) return false;
+    days.add(m[1]!);
+  }
+  return days.size === 1;
+}
+
+const DURATION_FORMAT = "00:00:00";
+
+/** Ticks on whole minutes/hours (Datawrapper picks steps like 100 s → "2:11:40"). */
+export function durationTicks(min: number, max: number): number[] {
+  const span = max - min;
+  const steps = [60, 120, 300, 600, 900, 1800, 3600, 7200, 10800, 21600, 43200, 86400];
+  const step = steps.find((st) => span / st <= 8) ?? 86400;
+  const ticks: number[] = [];
+  for (let t = Math.floor(min / step) * step; t <= Math.ceil(max / step) * step; t += step) ticks.push(t);
+  return ticks;
+}
+
+function applyDurationFormats(
+  type: ChartTypeInfo,
+  durations: string[],
+  input: ChartContentInput,
+  meta: Record<string, Record<string, unknown>>,
+  data: NormalizedData,
+) {
+  const cf = { ...((meta.data!["column-format"] as Record<string, Record<string, unknown>>) ?? {}) };
+  for (const c of durations) cf[c] = { type: "number", "number-format": DURATION_FORMAT, ...(cf[c] ?? {}) };
+  meta.data!["column-format"] = cf;
+  const v = meta.visualize!;
+  const free = (k: string) => input.visualize?.[k] === undefined;
+  const isDur = (c: unknown) => typeof c === "string" && durations.includes(c);
+  const numeric = data.columns.filter((c) => c.type === "number");
+  const allValues = numeric.length > 0 && numeric.every((c) => c.duration);
+  const range = (cols: string[]) => {
+    const ps = data.columns.filter((c) => cols.includes(c.name));
+    return [Math.min(...ps.map((c) => c.min ?? 0)), Math.max(...ps.map((c) => c.max ?? 0))] as const;
+  };
+  if (type.family === "scatter") {
+    const axes = meta.axes ?? {};
+    const x = axes.x ?? numeric[0]?.name;
+    const y = axes.y ?? numeric[1]?.name;
+    for (const [k, col, styleKey] of [
+      ["x", x, "x_format"],
+      ["y", y, "y_format"],
+    ] as const) {
+      if (!isDur(col) || input.style?.[styleKey] !== undefined || !free(`${k}-format`)) continue;
+      v[`${k}-format`] = DURATION_FORMAT;
+      const cur = v[`${k}-axis`] as { ticks?: unknown[] } | undefined;
+      if (!cur?.ticks?.length && input.style?.[`${k}_ticks` as "y_ticks"] === undefined)
+        v[`${k}-axis`] = {
+          log: false,
+          range: ["", ""],
+          ...(cur ?? {}),
+          ticks: durationTicks(...range([col as string])),
+        };
+    }
+  } else if (allValues && input.style?.number_format === undefined) {
+    if (type.family === "lines" && free("y-grid-format")) {
+      v["y-grid-format"] = DURATION_FORMAT;
+      if (free("custom-ticks-y") && input.style?.y_ticks === undefined)
+        v["custom-ticks-y"] = durationTicks(...range(durations)).join(",");
+    }
+    if (type.family === "columns" && free("y-grid-format")) v["y-grid-format"] = DURATION_FORMAT;
+    if (["bars", "columns", "dots"].includes(type.family ?? "") && free("value-label-format"))
+      v["value-label-format"] = DURATION_FORMAT;
+    if (type.family === "lines" && free("tooltip-number-format"))
+      v["tooltip-number-format"] = DURATION_FORMAT;
+  }
+  if (type.id === "tables") {
+    const columns = (v.columns as Record<string, Record<string, unknown>>) ?? {};
+    for (const c of durations) (columns[c] ??= {}).format ??= DURATION_FORMAT;
+    v.columns = columns;
+  }
 }
 
 function dedupe(list: string[]): string[] {

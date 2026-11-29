@@ -3,7 +3,7 @@
  * chart-choice guidance (bars for comparisons, lines for time, pies only for few parts, …).
  */
 import { type ChartTypeInfo, getChartType } from "../catalog/registry.js";
-import { type ColumnProfile, type NormalizedData, parseNumber } from "./normalize.js";
+import { type ColumnProfile, durationSeconds, type NormalizedData, parseNumber } from "./normalize.js";
 
 export interface Recommendation {
   type: string;
@@ -11,8 +11,9 @@ export interface Recommendation {
   axes?: Record<string, string | string[]>;
 }
 
-const GEO_KEY =
-  /^(iso|iso2|iso3|iso_?a[23]|country ?code|ags|rs|fips|nuts|kreis|gemeinde|code|id|geo|key|state|bundesland|county|land|country|region)$/i;
+/** Column names of region identifiers (names or codes) that a map can be keyed by. */
+export const GEO_KEY =
+  /^(iso|iso2|iso3|iso_?a[23]|country ?code|ags|rs|fips|county_?fips|geoid|nuts(_?id)?|kreis|gemeinde|code|id|geo|key|state|bundesland|county|land|country|region|zip|zip_?code|zcta|postal|post_?code|postcode|plz|subdivision|ward|district|municipality|municipio|entidad|provinc[ei]a?|departamento|commune|cd_\w+|\w+_(code|id|fips|geoid))$/i;
 const LAT = /^(lat|latitude|breite|y)$/i;
 const LON = /^(lon|lng|long|longitude|länge|laenge|x)$/i;
 
@@ -50,19 +51,26 @@ export function recommendCharts(data: NormalizedData): Recommendation[] {
       });
   }
 
+  // Region names or codes; numeric codes (ZIP, FIPS, GEOID) count when the header says so.
+  const isCodeLike = (c: ColumnProfile) =>
+    c.type === "text" ||
+    (c.type === "number" && !c.duration && Number.isInteger(c.min) && Number.isInteger(c.max));
   const geo =
-    texts.find((c) => GEO_KEY.test(c.name)) ??
+    cols.find((c) => isCodeLike(c) && GEO_KEY.test(c.name)) ??
     texts.find((c) => c.samples.every((s) => /^[A-Z]{2,3}$/.test(s)));
-  if (geo && numeric.length >= 1 && n >= 5 && !(lat && lon)) {
+  const geoValue = numeric.find((c) => c !== geo);
+  if (geo && geoValue && n >= 5 && !(lat && lon)) {
     recs.push({
       type: "d3-maps-choropleth",
-      reason: `"${geo.name}" looks like region identifiers — a choropleth map colors each region by "${numeric[0]!.name}". Use find_basemap + match_regions first.`,
-      axes: { keys: geo.name, values: numeric[0]!.name },
+      reason: `"${geo.name}" looks like region identifiers — a choropleth map colors each region by "${geoValue.name}". Use find_basemap + match_regions first.`,
+      axes: { keys: geo.name, values: geoValue.name },
     });
   }
 
   const xCol =
-    first && (first.type === "date" || (first.type === "number" && numeric.length > 1)) ? first : dates[0];
+    first && first !== geo && (first.type === "date" || (first.type === "number" && numeric.length > 1))
+      ? first
+      : dates[0];
   if (xCol) {
     const series = numeric.filter((c) => c !== xCol);
     if (series.length >= 1) {
@@ -284,7 +292,15 @@ export function canonicalizeNumbers(data: NormalizedData): CanonicalResult {
   const rewrite = new Map<number, (cell: string) => string>();
 
   data.columns.forEach((c, i) => {
-    if (c.type === "number") {
+    if (c.duration) {
+      rewrite.set(i, (cell) => {
+        const n = durationSeconds(cell);
+        return n === undefined ? cell : String(n);
+      });
+      warnings.push(
+        `Column "${c.name}": durations (h:mm:ss) uploaded as seconds and shown as h:mm:ss (number format "00:00:00").`,
+      );
+    } else if (c.type === "number") {
       const style = c.numberStyle === "de" ? "de" : "en";
       const invalid = new Set(c.invalid ?? []);
       rewrite.set(i, (cell) => {

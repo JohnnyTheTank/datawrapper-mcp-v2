@@ -94,6 +94,10 @@ export interface ColumnProfile {
   approx?: string[];
   /** Integers 1500–2099 in a value column: kept as numbers, not years. */
   yearLike?: boolean;
+  /** Digit-only codes with leading zeros (FIPS, ZIP, AGS): text so the zeros survive. */
+  code?: boolean;
+  /** h:mm:ss durations: uploaded as seconds and shown with the number format "00:00:00". */
+  duration?: boolean;
 }
 
 export interface NormalizedData {
@@ -193,6 +197,28 @@ const DATE_PATTERNS: [RegExp, ColumnProfile["datePrecision"]][] = [
   ],
 ];
 
+/** Decades ("1920s", "’90s", "80s", "1990er") are labels, not numbers with a unit. */
+const DECADE = /^((1[5-9]|20)?\d0|['’]\d0)(s|er)$/i;
+
+/**
+ * Digit-only codes with a leading zero (FIPS "01001", ZIP "02134", AGS "01001") lose the zero as
+ * numbers, so such columns stay text.
+ */
+export function isZeroPaddedCodeColumn(values: string[]): boolean {
+  const filled = values.map((v) => v.trim()).filter((v) => v && !EMPTY.test(v));
+  return filled.length > 0 && filled.every((v) => /^\d+$/.test(v)) && filled.some((v) => /^0\d+$/.test(v));
+}
+
+/** Durations written as h:mm:ss ("2:21:33", "12:05:09.4"), e.g. race or travel times. */
+const DURATION = /^(\d{1,3}):([0-5]\d):([0-5]\d(\.\d+)?)$/;
+
+/** Seconds of an h:mm:ss duration, or undefined. */
+export function durationSeconds(raw: string): number | undefined {
+  const m = raw.trim().match(DURATION);
+  if (!m) return undefined;
+  return Number(m[1]) * 3600 + Number(m[2]) * 60 + Number(m[3]);
+}
+
 const BARE_MONTH_OR_DAY =
   /^(jan|feb|m[aä]r|apr|ma[iy]|jun|jul|aug|sep|o[ck]t|nov|de[cz])[a-zäéû]*\.?$|^(mon|tue|wed|thu|fri|sat|sun|mo|di|mi|do|fr|sa|so)[a-z]*\.?$/i;
 
@@ -249,6 +275,21 @@ export function profileColumn(name: string, raw: string[], opts: { first?: boole
     distinct,
     samples,
   };
+
+  if (filledValues.length && filledValues.every((v) => DECADE.test(v))) return { ...base, type: "text" };
+  if (isZeroPaddedCodeColumn(filledValues)) return { ...base, type: "text", code: true };
+  if (filledValues.length && filledValues.every((v) => DURATION.test(v))) {
+    const secs = filledValues.map((v) => durationSeconds(v)!);
+    return {
+      ...base,
+      type: "number",
+      duration: true,
+      min: Math.min(...secs),
+      max: Math.max(...secs),
+      allPositive: true,
+      numberStyle: "plain",
+    };
+  }
 
   const datePrecision = detectDate(filledValues);
   // Plain 4-digit years are numbers too; treat as dates only for typical year ranges.

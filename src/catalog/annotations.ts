@@ -19,6 +19,18 @@ export const annotationSchema = z.discriminatedUnion("type", [
       y: pos
         .optional()
         .describe("Y position in data units (number). Bar charts: the category label (row) to attach to."),
+      lon: z
+        .number()
+        .min(-180)
+        .max(180)
+        .optional()
+        .describe("Choropleth/symbol maps: longitude of the anchor point (instead of x)."),
+      lat: z
+        .number()
+        .min(-90)
+        .max(90)
+        .optional()
+        .describe("Choropleth/symbol maps: latitude of the anchor point (instead of y)."),
       align: z
         .enum(["tl", "tc", "tr", "ml", "mc", "mr", "bl", "bc", "br"])
         .optional()
@@ -136,8 +148,10 @@ export function annotationId(): string {
 export function toDatePosition(value: string | number, isDateAxis: boolean): string {
   const s = String(value).trim();
   if (!isDateAxis) return s;
-  let m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
-  if (m) return `${m[1]}/${m[2]!.padStart(2, "0")}/${m[3]!.padStart(2, "0")}`;
+  let m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})(?:[ T](\d{1,2}):(\d{2}))?/);
+  // Times of day are kept ("2025/01/01 06:43"), so annotations on hour axes land on the minute.
+  if (m)
+    return `${m[1]}/${m[2]!.padStart(2, "0")}/${m[3]!.padStart(2, "0")}${m[4] ? ` ${m[4].padStart(2, "0")}:${m[5]}` : ""}`;
   m = s.match(/^(\d{4})-(\d{1,2})$/);
   if (m) return `${m[1]}/${m[2]!.padStart(2, "0")}/01`;
   m = s.match(/^(\d{4})$/);
@@ -156,6 +170,8 @@ interface Context {
   stacked?: boolean;
   /** Scatter plots: the columns on the x and y axis (axes.x / axes.y). */
   axes?: { x?: string; y?: string };
+  /** Chart type id (maps place text by longitude/latitude). */
+  typeId?: string;
 }
 
 export function buildAnnotations(inputs: AnnotationInput[], ctx: Context): BuiltAnnotations {
@@ -189,20 +205,36 @@ export function buildAnnotations(inputs: AnnotationInput[], ctx: Context): Built
     return String(value);
   };
 
+  const isMap = ctx.family === "maps";
   const textObj = (t: Extract<AnnotationInput, { type: "text" }>): Record<string, unknown> => {
     const position: Record<string, unknown> = { yAxis: "y" };
     const name = `Annotation "${t.text.slice(0, 30)}"`;
+    if (isMap) {
+      // Choropleth/symbol maps store the anchor as {x: longitude, y: latitude} (as the editor does).
+      const lon = t.lon ?? (t.x !== undefined ? Number(t.x) : Number.NaN);
+      const lat = t.lat ?? (t.y !== undefined ? Number(t.y) : Number.NaN);
+      if (!Number.isFinite(lon) || !Number.isFinite(lat) || Math.abs(lon) > 180 || Math.abs(lat) > 90)
+        warnings.push(
+          `${name}: maps place text by lon/lat (degrees); got x=${t.x ?? t.lon}, y=${t.y ?? t.lat}.`,
+        );
+      else {
+        position.x = lon;
+        position.y = lat;
+      }
+    }
     const arrow = typeof t.arrow === "object" ? t.arrow : {};
     if (t.arrow && Math.hypot(t.dx ?? 0, t.dy ?? 0) < 30)
       warnings.push(
         `${name}: the arrow is hidden under the text with an offset under ~30 px; set dx/dy (e.g. dy: -60) to move the text away from the point.`,
       );
-    const y = typeof t.y === "number" ? t.y : Number.NaN;
+    const y = typeof t.y === "number" && !isMap ? t.y : Number.NaN;
     if (!isBars && Number.isFinite(y) && plotTop !== undefined && y > plotTop)
       warnings.push(
         `${name}: y=${y} is above the plot (top ≈ ${Number(plotTop.toPrecision(6))}), so the text is drawn over the header. Lower y or raise style.y_range.`,
       );
-    if (isBars) {
+    if (isMap) {
+      // placed above
+    } else if (isBars) {
       // Bars: x is the value axis, the row is addressed by index.
       if (t.x !== undefined) position.x = String(t.x);
       if (t.y !== undefined) {
@@ -218,7 +250,7 @@ export function buildAnnotations(inputs: AnnotationInput[], ctx: Context): Built
       if (t.y !== undefined) position.y = String(t.y);
     }
     if (t.plot) position.plot = t.plot;
-    if (t.x === undefined && t.y === undefined)
+    if (t.x === undefined && t.y === undefined && t.lon === undefined && t.lat === undefined)
       warnings.push(
         `Text annotation "${t.text.slice(0, 30)}" has no x/y position; it will sit at the origin.`,
       );
@@ -358,6 +390,14 @@ export function buildAnnotations(inputs: AnnotationInput[], ctx: Context): Built
   };
 
   for (const a of inputs) {
+    if (ctx.typeId === "locator-map") {
+      warnings.push("Locator maps have no annotations; use markers (points with labels, lines, areas).");
+      break;
+    }
+    if (isMap && a.type !== "text") {
+      warnings.push(`Maps only take text annotations (lon/lat); the ${a.type} annotation was skipped.`);
+      continue;
+    }
     if (a.type === "text") text.push(textObj(a));
     else if (a.type === "range") {
       range.push(

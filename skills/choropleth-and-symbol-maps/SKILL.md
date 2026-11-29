@@ -29,7 +29,7 @@ description: Build Datawrapper choropleth (colored regions) and symbol maps (siz
 
 ### Codes beat names
 
-ISO codes (`DEU`, `DE`), AGS/RS (German districts), FIPS (US), NUTS ids match unambiguously. Names need exact spelling per basemap. Leading zeros in numeric codes (`01001`) are restored automatically.
+ISO codes (`DEU`, `DE`), AGS/RS (German districts), FIPS (US), NUTS ids match unambiguously. Names need exact spelling per basemap. Leading zeros in numeric codes (`01001`) are kept, and code columns are sent to Datawrapper as text (numeric keys would leave the map grey). Without `map.region_column` the server tries the text and code columns and keys the map by the one that matches the basemap best.
 
 World map (`world-2019`) keys: `DW_STATE_CODE` = ISO 3166 alpha-3, `ISO_2` alpha-2, `DW_NAME` English name.
 
@@ -48,6 +48,12 @@ Preparing files in mapshaper: `-simplify 5% keep-shapes` (size), `-dissolve <id>
 - **Legend**: `style.legend: {title: "Unemployment in %", position: "inside-left-bottom", custom_labels: ["low", "high"]}`; its labels follow `number_format`. A heatmap or map without a legend title leaves readers guessing the unit.
 - **Categorical** values (party, category): text value column + `series_colors: {"SPD": "#e3000f", "CDU": "#000000"}`.
 - Use `color_scale.palette` (index) to reuse a theme gradient (see `list_themes(theme_id)`).
+
+### Hatching, annotations and seat charts
+
+- **Patterns** on top of the fill mark a second dimension: `map.patterns: {column: "Note", values: {"no data": {label: "No cases reported"}, "gain": {type: "horizontal"}}}` — types `diagonal-up` (default), `diagonal-down`, `horizontal`, `vertical`; the pattern gets its own legend. Use it for 1–3 values (gains, provisional or missing data); leave the other cells empty.
+- **Text annotations** on maps are placed by `lon`/`lat`: `{type: "text", text: "<b>Mexico City</b>", lon: -99.13, lat: 19.43, dx: 60, dy: 40, arrow: {circle: true}}`. Range and line annotations do not exist on maps.
+- **Parliament seats (hemicycle)**: one row per party with its seats in seating order, `map.hemicycle: {}` (+ `hatch_column: "Gains"`, `hatch_label: "Gain"` to hatch some seats) and `style.series_colors` per party. The server draws one dot per seat on a generated basemap; no `map.basemap` is needed.
 
 ## What to map
 

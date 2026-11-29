@@ -90,6 +90,10 @@ The server handles annotations for you: `annotations` are **appended** to existi
 - **Dots only**: `series_styles: {X: {width: "invisible", symbols: "every"}}` (many measurements, rolling average as a line).
 - **Population pyramid**: `d3-bars-split` + `mirror: true`, `number_format: "|0|"` hides the minus sign.
 - **Gains vs. losses on bars**: bar charts have no negative color — add a `Direction` column and `color_by: "Direction"`, or use a column chart with `negative_color`.
+- **Ridgeline (joy plot)**: distributions over many years or groups on a line chart — one value column per ridge, first column on top, `style.ridgeline: {overlap: 0.5, color: "#c2185b"}` (+ `interpolation: "step-after"` for binned data). The server lifts each series onto its own baseline, fills it, names the ridges with text annotations and hides the y axis and tooltips. Keep it to ~12 ridges of ~300 points; more can time out Datawrapper's renderer.
+- **Durations** (race or travel times) as `h:mm:ss` cells are uploaded as seconds and shown as `2:21:33` (number format `00:00:00`) on axes, bar labels and tooltips; ticks fall on whole minutes.
+- **Times of day**: a line chart over one day (`2025-01-01 06:00` …) gets an hour axis (`H:mm`); annotations keep the time.
+- **Calendar / strip of days**: scatter plot with a date `x`, the value as `y` and a category column as `color` (weekday, holiday) — every day is a dot; `trend_line: "quadratic"` shows the seasonal curve.
 - **Missing data**: empty cells leave gaps in lines; `step-after` interpolation or symbols show where real data points are. Connecting gaps suggests data that does not exist.
 
 ## Writing extras

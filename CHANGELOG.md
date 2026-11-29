@@ -1,10 +1,57 @@
 # Changelog — Datawrapper MCP V2
 
-## Unreleased
+## 1.4.0 — 2026-11-29
 
-### Fixes
+Most of this release comes from rebuilding 51 complex charts of the Datawrapper River (the 48 "Our favorites" on page 1 plus 8VHD9, LymRc and cErgH). Their metadata and published data were run through the server's data pipeline and option checks; every gap was rebuilt live and checked with rendered previews. `npm run river-benchmark` repeats the analysis (51 charts: 28 findings before, 18 after, none new).
+
+### Fixes (verified live)
+
+- **Decades stay labels.** `1920s`, `’90s`, `1990er` were read as numbers with the unit " s" (the labels became 1920, 1930 …), and stacked bars refused the data.
+- **Codes keep leading zeros.** FIPS/ZIP/AGS columns such as `01001` stay text (they were uploaded as `1001`).
+- **Numeric region keys color the map.** Choropleths keyed by numeric codes (IBGE, ZIP `10001`, seat numbers) stayed grey; the key column is now sent as text, also for custom basemaps.
+- **The region column is matched, not guessed.** Without `map.region_column`, text and code columns are tried against the basemap and the best match is used (the first text column was often a state or party).
+- **Scatter year axes** showed months or repeated years ("Jan 2023", "2022 2022"); years are numbers with whole-year ticks now.
+- Annotations on time-of-day axes keep the time (`2025/01/01 06:43`, the time was dropped).
+- Table rows only moved to the top/bottom with `moveRow: true` (documented in the option docs).
+- Unmatched numeric codes no longer get "did you mean" suggestions one digit apart.
+
+### Confirmations
 
 - **`user_confirmed: true` works in clients that cannot show a confirmation dialog.** The Claude desktop app advertises elicitation but declines every dialog on its own in sessions that cannot display it, so `delete_chart`, `publish_chart`, `unpublish_chart`, `delete_folder` and `add_comment` were cancelled even after the user agreed in the chat. The flag now counts as the confirmation (the dialog is shown only without it), and a declined dialog says how to continue. `DW_REQUIRE_ELICITATION=true` still accepts only the dialog.
+
+### Data
+
+- **Durations** (`2:21:33`) are uploaded as seconds and shown as `h:mm:ss` (`00:00:00`) on scatter axes, bar labels, line axes, tooltips and tables, with ticks on whole minutes.
+- **Times of day**: line charts within one day get an hour axis and tooltips (`H:mm`).
+- Chart recommendations recognise ZIP, GEOID, FIPS, municipality and district columns (numeric codes included) as map keys.
+
+### Maps
+
+- `map.patterns`: hatch choropleth regions by a second column (`diagonal-up`, `diagonal-down`, `horizontal`, `vertical` — the only types Datawrapper draws), with their own legend.
+- Text annotations on choropleth and symbol maps by `lon`/`lat` (with arrows and circles); range/line annotations on maps are reported and skipped.
+- `map.hemicycle`: parliament seat charts — party/seat rows become one dot per seat on a generated basemap, optionally hatching some seats (gains).
+- Locator maps: `boundary` markers outline administrative regions by name (OpenStreetMap Nominatim, max. 1 request/s, cached; the note names the OSM object), `pattern` on areas/circles/boundaries/GeoJSON, `show_on: "desktop"|"mobile"` on every marker, `label_style: "box"`, and legend items for lines (`width`, `dashed`) and areas (`opacity`, `pattern`, `stroke`).
+- The editor's region inset (city outline) cannot be set through the API (it is built in the editor); the skill says so.
+
+### Charts and tables
+
+- `style.ridgeline`: ridgeline (joy) plots on line charts — offset base columns, fills, invisible base lines and ridge labels. Values are scaled to two decimals because Datawrapper's area fills hang the renderer with more (verified); more than 15 ridges warn (25 × 300 points timed out).
+- `style.area_fills`: `step-after`/`step-before` interpolation and up to 60 fills.
+- `style.table.rows` (pin to top/bottom, bold, italic, color, background, size, borders) and `style.table.columns` (alignment, fixed width, bold, sorting, borders).
+
+### Chart viewer (MCP App)
+
+- **"Chart only"**: a toggle next to Light/Dark hides title, description and footer; it carries over to width/theme switches and the PNG export. `preview_chart` takes `plain: true` for the same export without header and footer; plain and full previews are cached separately.
+
+### Skills
+
+Recipes for ridgelines, durations, time-of-day axes, calendar strips, hatching, map annotations, seat charts, boundaries, per-screen markers and table row styles.
+
+### README and tooling
+
+- **Gallery**: 12 showcase charts from real, sourced data (NASA, OMB/FRED, Eurostat, Our World in Data, Destatis via Wikidata, OpenStreetMap), each one `create_chart` call combining several features — reference lines, arrow annotations, area fills, small multiples from pivoted long data, overlays, flags, a population pyramid, stacked totals, a bubble scatter with trend line, a range plot, a table with sparklines/bars/heatmap, a choropleth matched from German country names, a spike map and a tilted 3D locator map. `scripts/gen-readme-gallery.ts` also rewrites the README gallery table (`--readme` does only that) and takes per-chart export options; the data lives in `scripts/gallery-data/`.
+- The MCP App screenshot shows a wide line chart (Mauna Loa CO₂ record) in "Chart only" mode, light and dark.
+- `scripts/river-benchmark.ts` (`npm run river-benchmark`): runs the local checks on the River charts in `scripts/river-benchmark.ids.txt`; downloads are cached in `.river-cache/` (gitignored), only ids are committed.
 
 ## 1.3.0 — 2026-11-29
 

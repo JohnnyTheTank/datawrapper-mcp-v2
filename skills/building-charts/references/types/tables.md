@@ -40,7 +40,7 @@ Defaults are Datawrapper's own; "Values" lists valid or commonly used values. Pr
 | `mobileFallback` | boolean | `false` |  | Show a stacked card layout below 450 px width. |
 | `overlays` | array |  |  | Bar/column overlays: [{id, type: 'value' (one column, e.g. a target) \| 'range' (from/to columns, e.g. a confidence interval), from: '<column>', to: '<column>' (range only; value overlays use `to`), title, color, opacity (0–1), pattern: 'solid'\|'diagonal-up'\|'diagonal-down', labelDirectly, showInColorKey}]. Prefer style.overlays. |
 | `range-annotations` | array |  |  | Highlighted x/y ranges or reference lines. Prefer the `annotations` helper. Range annotations carry no text — pair them with a text annotation. |
-| `rows` | object | `{}` |  | Per-row styling keyed 'row-<index>' (0-based data row): {'row-0': {style: {bold, italic, color, background, fontSize}, sticky, stickTo: 'top', moveRow, moveTo, borderTop, borderBottom, borderTopColor, borderBottomColor, format, overrideFormat}}. |
+| `rows` | object | `{}` |  | Per-row styling keyed 'row-<index>' (0-based data row): {'row-0': {style: {bold, italic, color, background, fontSize}, sticky, stickTo: 'top', moveRow, moveTo, borderTop, borderBottom, borderTopColor, borderBottomColor, format, overrideFormat}}. moveTo ('top'\|'bottom') only moves the row with moveRow: true (verified live). Prefer style.table.rows. |
 | `showRank` | boolean | `false` |  | Show a rank number column. |
 | `sortDirection` | string | `"desc"` | `asc`, `desc` | Initial sort direction. |
 | `text-annotations` | array |  |  | Text labels placed on the chart. Prefer the create/update `annotations` helper — it fills required defaults. Arrays are replaced as a whole on PATCH. |

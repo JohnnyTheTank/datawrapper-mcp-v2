@@ -47,9 +47,12 @@ Locator maps (`type: "locator-map"`) take **markers** instead of a data table.
 - **point**: `title`, `lat`, `lon`, `icon` (ids: circle, circle-sm, city, flag, locator, alert, droplet, construction, cafe, restaurant, fire, none …; unknown ids fall back to a circle with a warning), `color`, `size` (scale up to 12), `label` (right/left/top/bottom/top-left/top-right/bottom-left/bottom-right/none), `offset: [dx, dy]` (moves the label away, a thin line connects it), `icon_text` (a number or letter inside circle/square icons — numbered maps with a key), `bold`, `italic`, `uppercase`, `font_size`, `tooltip` (HTML such as `<img src="https://…" width="100%">` works).
 - **line**: `coordinates` as `[[lon, lat], …]` (note: **lon first**, GeoJSON order) or several parts `[[[lon, lat], …], …]`, `color`, `width` (up to 20), `opacity`, `dashed` (`true`/`"dotted"`). Lines are drawn as great circles: long routes curve, and Tokyo–San Francisco crosses the Pacific (the fitted view handles the antimeridian). Add intermediate points to force a path.
 - **area**: polygon rings `[[[lon, lat], …]]` or several polygons `[[[[lon, lat], …]], …]`, `fill`, `opacity` (0–1), `stroke`, `stroke_width`, `dashed`, `outline_only: true` (borders/zones without fill), `exact_shape: true` (Datawrapper simplifies shapes otherwise; small islands vanish).
+- **boundary**: `name` of an administrative region (`"South Ossetia"`, `"Bavaria, Germany"`, `"Kreuzberg, Berlin"`), optional `country` (ISO alpha-2, e.g. `us` for Georgia the state) and `detail` (`low` countries, `medium` default, `high` districts) plus the area styling. The outline comes from OpenStreetMap (Nominatim) — the same boundaries Datawrapper's editor offers; the note names the matched OSM object, so check it.
 - **circle**: `lat`, `lon`, `radius_km` → a geodesic circle area ("within 30 km", evacuation zones).
 - **geojson**: `geometry` (GeoJSON Point, LineString, MultiLineString, Polygon, MultiPolygon or a Feature in WGS84) → the matching marker; `color`, `opacity`. GPX/KML routes: convert to GeoJSON first (geojson.io, mapshaper, QGIS) and simplify long tracks.
 - **arrow**: `from` and `to` as `[lon, lat]`, `style` (`line` thin arrow, or `flow` thick tapered band for movements such as commuters or migration), `color`, `opacity`, `width` (line 2–5 px, flow weight 1–50), `curve` (0 straight, 0.3 slight, 0.5 gentle, 1 strong; positive bends to the right of the travel direction, negative to the left), `head` (`lines`/`triangle`, flow is always triangle), `bidirectional` (line only), `gradient` (flow only, fades from tail to tip). Curved arrows are included in the fitted view.
+
+On all markers: `show_on: "desktop"|"mobile"` shows a marker on one screen size only (pair a long desktop label with a short mobile one). Areas, circles, boundaries and GeoJSON polygons take `pattern` (`diagonal-up`, `diagonal-down`, `horizontal`, `vertical`) for disputed or special territory. Points take `label_style: "box"` (text on a white box) for busy maps.
 
 Coordinates: get them from the user, a geocoder or known landmarks — never guess. Lat/lon order is a classic bug: Berlin is lat 52.5, lon 13.4.
 
@@ -67,9 +70,9 @@ All under `map`:
 
 - `style`: `dw-light` (default, "Light"), `dw-earth` (terrain, "Earth"), `dw-white` (minimal grey), `dw-white-invert` (blue water).
 - `layers`: show/hide `roads`, `water`, `green`, `urban`, `building` (zoom ≥ 13), `building3d` (zoom ≥ 14), `glaciers`, `mountains` (relief, zoom 3–12, hidden when tilted), `boundary_country`, `boundary_state`, e.g. `{roads: false, boundary_state: true}`. Disputed or custom borders: `boundary_country: false` plus your own line/area markers.
-- `mini_map: true` or `{position, size}`: inset globe.
+- `mini_map: true` or `{position, size}`: inset globe. The editor's region inset (a city or state outline) is built when publishing from the editor and cannot be set through the API.
 - `scale_unit`: `metric`/`imperial`; `place_labels`: basemap place names on/off.
-- `legend`: `{title, items: [{label, icon, color}], position: "bottom"|"top", layout: "list"|"grid"}` explains marker colors/icons; `false` removes it. Use the same icon and color as the markers it explains.
+- `legend`: `{title, items: [{label, icon, color}], position: "bottom"|"top", layout: "list"|"grid"}` explains marker colors/icons; items with `type: "line"` (`width`, `dashed`) or `type: "area"` (`opacity`, `pattern`, `stroke`) explain routes and zones; `false` removes it. Use the same icon and color as the markers it explains.
 - `compass`, `scale_bar`: booleans.
 
 

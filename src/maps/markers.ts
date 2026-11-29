@@ -24,9 +24,21 @@ export const LOCATOR_LAYERS = [
   "water",
 ] as const;
 
+export interface LegendItemInput {
+  label: string;
+  type?: "point" | "line" | "area";
+  icon?: string;
+  color?: string;
+  width?: number;
+  dashed?: boolean | "dashed" | "dotted";
+  opacity?: number;
+  pattern?: (typeof AREA_PATTERNS)[number];
+  stroke?: string;
+}
+
 export interface LegendInput {
   title?: string;
-  items?: { label: string; icon?: string; color?: string }[];
+  items?: LegendItemInput[];
   position?: "top" | "bottom";
   layout?: "list" | "grid";
 }
@@ -40,6 +52,38 @@ export function buildLegend(legend: LegendInput | false, warnings: string[]): Re
     position: legend.position ?? "bottom",
     style: legend.layout ?? "list",
     items: (legend.items ?? []).map((it) => {
+      const color = it.color ?? "#333333";
+      // Line and area keys, in the shape the editor stores (from published River maps).
+      if (it.type === "line")
+        return {
+          id: annotationId(),
+          type: "line",
+          text: it.label,
+          markerColor: color,
+          strokeWidth: it.width ?? 3,
+          strokeDasharray: DASH[it.dashed === true ? "dashed" : it.dashed || "none"],
+          stroke: "none",
+          highlight: false,
+          fillOpacity: it.opacity ?? 1,
+          markerSymbol: "",
+          markerPattern: false,
+        };
+      if (it.type === "area")
+        return {
+          id: annotationId(),
+          type: "area",
+          text: it.label,
+          markerColor: color,
+          fillOpacity: it.opacity ?? 0.4,
+          markerPattern: it.pattern ?? "solid",
+          stroke: it.stroke ?? "none",
+          highlight: false,
+          markerSymbol: "",
+        };
+      if (it.width !== undefined || it.dashed !== undefined || it.pattern !== undefined)
+        warnings.push(
+          `Legend item "${it.label}": width/dashed/pattern apply to type 'line' or 'area'; ignored.`,
+        );
       let iconId = it.icon ?? "circle";
       if (!ICONS[iconId]) {
         warnings.push(`Unknown legend icon "${iconId}"; using "circle".`);
@@ -59,7 +103,7 @@ export function buildLegend(legend: LegendInput | false, warnings: string[]): Re
           scale: 1,
           text: { enabled: false },
         },
-        markerColor: it.color ?? "#333333",
+        markerColor: color,
         stroke: "none",
         iconText: "",
         highlight: false,
@@ -74,6 +118,19 @@ export function buildLegend(legend: LegendInput | false, warnings: string[]): Re
 }
 
 const lonLat = z.tuple([z.number().min(-180).max(180), z.number().min(-90).max(90)]);
+
+/** Fill patterns of locator-map areas (verified live). */
+export const AREA_PATTERNS = ["solid", "diagonal-up", "diagonal-down", "horizontal", "vertical"] as const;
+const showOn = z
+  .enum(["all", "desktop", "mobile"])
+  .optional()
+  .describe(
+    "Show the marker on all screens (default), only on desktop or only on mobile (e.g. a shorter label).",
+  );
+const pattern = z
+  .enum(AREA_PATTERNS)
+  .optional()
+  .describe("Hatch the fill (e.g. disputed or partially recognized territory). Default solid.");
 
 export const markerSchema = z.discriminatedUnion("type", [
   z.object({
@@ -117,6 +174,11 @@ export const markerSchema = z.discriminatedUnion("type", [
     italic: z.boolean().optional(),
     uppercase: z.boolean().optional(),
     font_size: z.number().min(8).max(40).optional().describe("Label size in px (default 14)."),
+    label_style: z
+      .enum(["plain", "box"])
+      .optional()
+      .describe("plain (default, text with a halo) or box (text on a white box, stands out on busy maps)."),
+    show_on: showOn,
   }),
   z.object({
     type: z.literal("line"),
@@ -134,6 +196,7 @@ export const markerSchema = z.discriminatedUnion("type", [
       .optional()
       .describe("true/'dashed' for a dashed line, 'dotted' for dots."),
     tooltip: z.string().optional(),
+    show_on: showOn,
   }),
   z.object({
     type: z.literal("area"),
@@ -153,7 +216,9 @@ export const markerSchema = z.discriminatedUnion("type", [
       .boolean()
       .optional()
       .describe("Keep every vertex (Datawrapper simplifies shapes otherwise, so small islands can vanish)."),
+    pattern,
     tooltip: z.string().optional(),
+    show_on: showOn,
   }),
   z.object({
     type: z.literal("circle"),
@@ -165,7 +230,35 @@ export const markerSchema = z.discriminatedUnion("type", [
     opacity: z.number().min(0).max(1).optional(),
     stroke: z.string().optional(),
     dashed: z.union([z.boolean(), z.enum(["dashed", "dotted"])]).optional(),
+    pattern,
     tooltip: z.string().optional(),
+    show_on: showOn,
+  }),
+  z.object({
+    type: z.literal("boundary"),
+    name: z
+      .string()
+      .min(2)
+      .describe("Region to outline, e.g. 'South Ossetia', 'Bavaria, Germany', 'Kreuzberg, Berlin'."),
+    country: z
+      .string()
+      .length(2)
+      .optional()
+      .describe("ISO 3166-1 alpha-2 code to disambiguate (e.g. 'us' for Georgia the state)."),
+    detail: z
+      .enum(["low", "medium", "high"])
+      .optional()
+      .describe("Outline detail: low for countries, medium (default) for states, high for districts."),
+    title: z.string().optional().describe("Name in the editor's marker list (default: name)."),
+    fill: z.string().optional().describe("Fill color (default '#c71e1d')."),
+    opacity: z.number().min(0).max(1).optional().describe("Fill opacity 0–1 (default 0.2)."),
+    outline_only: z.boolean().optional(),
+    stroke: z.string().optional(),
+    stroke_width: z.number().min(0).max(10).optional(),
+    dashed: z.union([z.boolean(), z.enum(["dashed", "dotted"])]).optional(),
+    pattern,
+    tooltip: z.string().optional(),
+    show_on: showOn,
   }),
   z.object({
     type: z.literal("geojson"),
@@ -177,7 +270,9 @@ export const markerSchema = z.discriminatedUnion("type", [
       ),
     color: z.string().optional().describe("Line/fill color."),
     opacity: z.number().min(0).max(1).optional(),
+    pattern,
     tooltip: z.string().optional(),
+    show_on: showOn,
   }),
   z.object({
     type: z.literal("arrow"),
@@ -207,6 +302,7 @@ export const markerSchema = z.discriminatedUnion("type", [
     head: z.enum(["triangle", "lines"]).optional().describe("Arrow head. Flow arrows only have 'triangle'."),
     bidirectional: z.boolean().optional().describe("line style only: heads on both ends."),
     gradient: z.boolean().optional().describe("flow style only: fade from tail to tip."),
+    show_on: showOn,
   }),
 ]);
 
@@ -261,15 +357,22 @@ export function expandMarkers(inputs: MarkerInput[], warnings: string[]): Basic[
           opacity: m.opacity,
           stroke: m.stroke,
           dashed: m.dashed,
+          pattern: m.pattern,
           tooltip: m.tooltip,
+          show_on: m.show_on,
         },
       ];
+    // Boundaries are looked up (resolveBoundaries) before markers are built.
+    if (m.type === "boundary") {
+      warnings.push(`boundary "${m.name}" was not looked up; skipped.`);
+      return [];
+    }
     if (m.type !== "geojson") return [m];
     const g = (m.geometry.type === "Feature" ? m.geometry.geometry : m.geometry) as
       | { type?: string; coordinates?: unknown }
       | undefined;
     const c = g?.coordinates as never;
-    const base = { title: m.title, tooltip: m.tooltip };
+    const base = { title: m.title, tooltip: m.tooltip, show_on: m.show_on };
     switch (g?.type) {
       case "Point":
         return [
@@ -287,13 +390,20 @@ export function expandMarkers(inputs: MarkerInput[], warnings: string[]): Basic[
         return [{ type: "line", ...base, coordinates: c, color: m.color, opacity: m.opacity }];
       case "Polygon":
       case "MultiPolygon":
-        return [{ type: "area", ...base, coordinates: c, fill: m.color, opacity: m.opacity }];
+        return [
+          { type: "area", ...base, coordinates: c, fill: m.color, opacity: m.opacity, pattern: m.pattern },
+        ];
       default:
         warnings.push(`geojson marker "${m.title ?? ""}": unsupported geometry type "${g?.type}"; skipped.`);
         return [];
     }
   });
 }
+
+const visibility = (m: { show_on?: "all" | "desktop" | "mobile" }) => ({
+  enabled: true,
+  viewport: m.show_on && m.show_on !== "all" ? m.show_on : false,
+});
 
 export function buildMarkers(raw: MarkerInput[], warnings: string[]): Record<string, unknown>[] {
   const inputs = expandMarkers(raw, warnings);
@@ -339,7 +449,7 @@ export function buildMarkers(raw: MarkerInput[], warnings: string[]): Record<str
         anchor: ANCHOR[m.label ?? "right"],
         offsetX: m.offset?.[0] ?? 0,
         offsetY: m.offset?.[1] ?? 0,
-        labelStyle: "plain",
+        labelStyle: m.label_style ?? "plain",
         rotate: 0,
         class: "",
         preset: "-",
@@ -354,7 +464,7 @@ export function buildMarkers(raw: MarkerInput[], warnings: string[]): Record<str
           fontSize: m.font_size ?? 14,
           halo: "#f2f3f0",
         },
-        visibility: { enabled: true, viewport: false },
+        visibility: visibility(m),
         tooltip: { enabled: !!m.tooltip, text: m.tooltip ?? "" },
         connectorLine: {
           enabled: !!m.offset && Math.hypot(m.offset[0], m.offset[1]) > 15,
@@ -371,7 +481,7 @@ export function buildMarkers(raw: MarkerInput[], warnings: string[]): Record<str
         id: annotationId(),
         type: "line",
         title: m.title ?? "",
-        visibility: { enabled: true },
+        visibility: visibility(m),
         exactShape: false,
         properties: {
           stroke: m.color ?? "#c71e1d",
@@ -405,7 +515,7 @@ export function buildMarkers(raw: MarkerInput[], warnings: string[]): Record<str
       id: annotationId(),
       type: "area",
       title: m.title ?? "",
-      visibility: { enabled: true },
+      visibility: visibility(m),
       fill: !m.outline_only,
       stroke: true,
       exactShape: m.exact_shape ?? false,
@@ -417,9 +527,9 @@ export function buildMarkers(raw: MarkerInput[], warnings: string[]): Record<str
         "stroke-width": m.stroke_width ?? (m.outline_only ? 2 : 1),
         "stroke-opacity": 1,
         "stroke-dasharray": DASH[m.dashed === true ? "dashed" : m.dashed || "none"],
-        pattern: "solid",
-        "pattern-line-width": 2,
-        "pattern-line-gap": 2,
+        pattern: m.pattern ?? "solid",
+        "pattern-line-width": 3,
+        "pattern-line-gap": 3,
       },
       tooltip: { enabled: !!m.tooltip, text: m.tooltip ?? "" },
       feature: {
@@ -492,7 +602,7 @@ function buildArrow(m: Extract<MarkerInput, { type: "arrow" }>, warnings: string
     color: m.color ?? "#333333",
     opacity: m.opacity ?? 1,
     curve: { angle: curveAngle(m.curve), offset: 0.5 },
-    visibility: { enabled: true },
+    visibility: visibility(m),
   };
   if (flow) {
     if (m.head === "lines") warnings.push("Flow arrows only have a 'triangle' head; used triangle.");

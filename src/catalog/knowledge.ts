@@ -391,7 +391,7 @@ export const KEY_DOCS: Record<string, KeyDoc> = {
   },
   rows: {
     description:
-      "Per-row styling keyed 'row-<index>' (0-based data row): {'row-0': {style: {bold, italic, color, background, fontSize}, sticky, stickTo: 'top', moveRow, moveTo, borderTop, borderBottom, borderTopColor, borderBottomColor, format, overrideFormat}}.",
+      "Per-row styling keyed 'row-<index>' (0-based data row): {'row-0': {style: {bold, italic, color, background, fontSize}, sticky, stickTo: 'top', moveRow, moveTo, borderTop, borderBottom, borderTopColor, borderBottomColor, format, overrideFormat}}. moveTo ('top'|'bottom') only moves the row with moveRow: true (verified live). Prefer style.table.rows.",
   },
   heatmap: {
     description:
