@@ -1,0 +1,20 @@
+# datawrapper-mcp — notes for coding agents
+
+MCP server for Datawrapper on `@modelcontextprotocol/server` v2 (spec 2026-07-28), Zod 4 (`import * as z from "zod/v4"`), Node ≥ 22, ESM.
+
+## Commands
+- `npm test` — unit + in-process integration tests (fake Datawrapper API via `test/helpers.ts`)
+- `npm run e2e` — live API tests (reads `.env`), creates and permanently deletes ~6 charts
+- `npm run typecheck`, `npm run lint`, `npm run build`
+
+## Rules
+- SDK v2 APIs only: `registerTool/registerResource/registerPrompt`, `createMcpHandler`, `serveStdio`, `inputRequired(...)` for confirmations (no `elicitInput`).
+- Tools without arguments still declare `inputSchema: z.object({})` (otherwise the handler receives `ctx` first).
+- Every tool: description starts with "Datawrapper:", has all four annotations, returns `isError` results with a fix hint (wrap handlers in `safe()`).
+- Validate locally before calling the API — failed calls must not cost quota (500 creates / 1,000 publishes / 3,000 exports per month).
+- Option keys differ per chart type. Never hard-code; use `optionsFor(type)` / `pick()` in `src/catalog/style.ts`. Source of truth: `src/catalog/defaults.snapshot.json` (Datawrapper `defaultMetadata`), refreshed by `scripts/harvest-catalog.ts`.
+- Datawrapper PATCH is a JSON merge patch: arrays replace, `null` deletes. Annotations are read-modify-write.
+- Bars/pies/columns only apply `color-category.map` with `color-by-column: true`; grouped/stacked column charts need `data.transpose: true`; tables default to `format: "0,0"` per column.
+- After changing skills or the option catalog run `npx tsx scripts/gen-skill-references.ts`.
+- Never log or return the Datawrapper token; the HTTP server keeps it only inside encrypted JWEs.
+- Verify visually: render previews of changed chart types (the API accepting a payload does not mean the chart looks right).

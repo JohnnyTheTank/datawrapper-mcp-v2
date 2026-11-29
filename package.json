@@ -1,0 +1,70 @@
+{
+  "name": "datawrapper-mcp",
+  "version": "0.1.0",
+  "description": "The most capable MCP server for Datawrapper: all chart types, maps, tables, skills over MCP, interactive MCP App previews, OAuth.",
+  "type": "module",
+  "license": "MIT",
+  "author": "Jonathan Hornung",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/JohnnyTheTank/datawrapper-mcp-v2.git"
+  },
+  "homepage": "https://github.com/JohnnyTheTank/datawrapper-mcp-v2#readme",
+  "bugs": "https://github.com/JohnnyTheTank/datawrapper-mcp-v2/issues",
+  "keywords": [
+    "mcp",
+    "model-context-protocol",
+    "datawrapper",
+    "charts",
+    "maps",
+    "data-visualization",
+    "skills"
+  ],
+  "mcpName": "io.github.johnnythetank/datawrapper-mcp-v2",
+  "engines": {
+    "node": ">=22"
+  },
+  "bin": {
+    "datawrapper-mcp": "dist/index.js"
+  },
+  "files": [
+    "dist",
+    "skills",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "build": "npm run build:app && tsup",
+    "build:app": "vite build --config app/vite.config.ts",
+    "dev": "tsx src/index.ts",
+    "dev:http": "tsx src/index.ts --http",
+    "typecheck": "tsc --noEmit",
+    "lint": "biome check .",
+    "format": "biome format --write .",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "e2e": "vitest run --config vitest.e2e.config.ts",
+    "inspect": "npx @modelcontextprotocol/inspector node dist/index.js"
+  },
+  "dependencies": {
+    "@hono/node-server": "^2.1.11",
+    "@modelcontextprotocol/client": "^2.4.0",
+    "@modelcontextprotocol/ext-apps": "^2.0.4",
+    "@modelcontextprotocol/server": "^2.4.0",
+    "hono": "^4.13.23",
+    "jose": "^6.2.18",
+    "papaparse": "^5.7.1",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^2.6.9",
+    "@types/node": "^26.6.11",
+    "@types/papaparse": "^5.5.2",
+    "tsup": "^9.0.0",
+    "tsx": "^4.23.15",
+    "typescript": "^5.9.3",
+    "vite": "^8.4.0",
+    "vite-plugin-singlefile": "^2.3.4",
+    "vitest": "^5.1.2"
+  }
+}

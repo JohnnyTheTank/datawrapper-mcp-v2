@@ -1,0 +1,157 @@
+/**
+ * Harvests Datawrapper's own chart-type knowledge from public, forkable charts ("River"):
+ *
+ *  - `visualization.defaultMetadata` → the official default `metadata.visualize` per chart type
+ *  - observed `metadata.visualize` keys per type → which options real charts set, their JSON
+ *    types, frequency and common enum-like values (only values seen in ≥3 distinct charts,
+ *    so no individual chart content is stored).
+ *
+ * Output: src/catalog/defaults.snapshot.json, src/catalog/observed.snapshot.json
+ * Usage:  DATAWRAPPER_API_KEY=… npx tsx scripts/harvest-catalog.ts [maxCharts=2500]
+ *
+ * Read-only: it uses GET /v3/river (no quota) and the public CDN embed pages.
+ */
+import { writeFileSync } from "node:fs";
+
+const TOKEN = process.env.DATAWRAPPER_API_KEY;
+if (!TOKEN) throw new Error("DATAWRAPPER_API_KEY is required");
+const MAX = Number(process.argv[2] ?? 2500);
+const CONCURRENCY = 6;
+const TARGET_PER_TYPE = 60;
+
+type KeyStat = { count: number; types: Record<string, number>; values: Record<string, Set<string>> };
+const defaults: Record<string, { visualize: unknown; axes: unknown; title: unknown; samples: number }> = {};
+const observed: Record<string, Record<string, KeyStat>> = {};
+const perType: Record<string, number> = {};
+
+function jsonType(v: unknown): string {
+  if (v === null) return "null";
+  if (Array.isArray(v)) return "array";
+  return typeof v;
+}
+
+function record(type: string, path: string, value: unknown, chartId: string, depth = 0) {
+  const stats = (observed[type] ??= {});
+  const s = (stats[path] ??= { count: 0, types: {}, values: {} });
+  s.count++;
+  const t = jsonType(value);
+  s.types[t] = (s.types[t] ?? 0) + 1;
+  if ((t === "string" && (value as string).length <= 32) || t === "number" || t === "boolean") {
+    const key = String(value);
+    (s.values[key] ??= new Set()).add(chartId);
+  }
+  // Recurse into fixed-shape objects (not into maps keyed by user content such as `lines`, `columns`).
+  const userKeyed =
+    /^(lines|columns|color-category\.map|custom-colors|labels|category-labels|rows|series|markers)$/;
+  if (t === "object" && depth < 2 && !userKeyed.test(path) && !path.endsWith(".map")) {
+    for (const [k, v] of Object.entries(value as Record<string, unknown>))
+      record(type, `${path}.${k}`, v, chartId, depth + 1);
+  }
+}
+
+async function fetchEmbedJson(id: string): Promise<any | undefined> {
+  let url = `https://datawrapper.dwcdn.net/${id}/`;
+  for (let hop = 0; hop < 3; hop++) {
+    const res = await fetch(url);
+    if (!res.ok) return undefined;
+    const html = await res.text();
+    const redirect = html.match(/url=(https:\/\/datawrapper\.dwcdn\.net\/[A-Za-z0-9]{5}\/\d+\/)/);
+    if (redirect && html.length < 2000) {
+      url = redirect[1]!;
+      continue;
+    }
+    const m = html.match(/JSON\.parse\("((?:[^"\\]|\\.)*)"\)/);
+    if (!m) return undefined;
+    try {
+      return JSON.parse(JSON.parse(`"${m[1]}"`));
+    } catch {
+      return undefined;
+    }
+  }
+  return undefined;
+}
+
+async function riverPage(offset: number): Promise<{ id: string }[]> {
+  const res = await fetch(`https://api.datawrapper.de/v3/river?limit=100&offset=${offset}`, {
+    headers: { Authorization: `Bearer ${TOKEN}` },
+  });
+  if (!res.ok) throw new Error(`river ${res.status}`);
+  return ((await res.json()) as { list: { id: string }[] }).list;
+}
+
+async function main() {
+  let processed = 0;
+  let offset = 0;
+  while (processed < MAX) {
+    const page = await riverPage(offset);
+    if (page.length === 0) break;
+    offset += page.length;
+    const queue = [...page];
+    await Promise.all(
+      Array.from({ length: CONCURRENCY }, async () => {
+        for (let item = queue.shift(); item; item = queue.shift()) {
+          const doc = await fetchEmbedJson(item.id).catch(() => undefined);
+          processed++;
+          const chart = doc?.chart;
+          if (!chart?.type) continue;
+          const type = chart.type as string;
+          perType[type] = (perType[type] ?? 0) + 1;
+          const vis = doc.visualization;
+          if (vis?.defaultMetadata && !defaults[type]) {
+            defaults[type] = { visualize: vis.defaultMetadata, axes: vis.axes, title: vis.title, samples: 0 };
+          }
+          if (defaults[type]) defaults[type].samples++;
+          if (perType[type]! <= TARGET_PER_TYPE * 3) {
+            for (const [k, v] of Object.entries(chart.metadata?.visualize ?? {})) record(type, k, v, item.id);
+            for (const section of ["describe", "data", "publish", "annotate"]) {
+              for (const [k, v] of Object.entries(chart.metadata?.[section] ?? {})) {
+                record(`_${section}`, k, v, item.id, 1);
+              }
+            }
+          }
+        }
+      }),
+    );
+    process.stderr.write(`processed ${processed}, types: ${JSON.stringify(perType)}\n`);
+  }
+
+  // Only keep enum-like values (identifiers, numbers, colors, format strings) — never chart content.
+  const ENUM_LIKE =
+    /^[a-zA-Z][a-zA-Z0-9_:-]{0,30}$|^$|^#[0-9a-fA-F]{3,8}$|^-?\d+(\.\d+)?$|^[0-9a-z.,[\]$%#]{1,12}$/;
+  const CAPITALIZED_WORD = /^[A-Z][a-z]+$/;
+  const observedOut: Record<string, Record<string, unknown>> = {};
+  for (const [type, stats] of Object.entries(observed)) {
+    const sampled = type.startsWith("_") ? processed : Math.min(perType[type]!, TARGET_PER_TYPE * 3);
+    observedOut[type] = {};
+    for (const [path, s] of Object.entries(stats).sort((a, b) => b[1].count - a[1].count)) {
+      const share = Math.round((Math.min(s.count, sampled) / Math.max(sampled, 1)) * 100) / 100;
+      if (s.count < 2 || share < (type.startsWith("_") ? 0.02 : 0.05)) continue;
+      const common = Object.entries(s.values)
+        .filter(([v, ids]) => ids.size >= 3 && ENUM_LIKE.test(v) && !CAPITALIZED_WORD.test(v))
+        .sort((a, b) => b[1].size - a[1].size)
+        .slice(0, 8)
+        .map(([v]) => v);
+      observedOut[type]![path] = {
+        share,
+        types: Object.keys(s.types).sort((a, b) => s.types[b]! - s.types[a]!),
+        ...(common.length ? { common } : {}),
+      };
+    }
+  }
+  writeFileSync("src/catalog/defaults.snapshot.json", `${JSON.stringify(defaults, null, 1)}\n`);
+  writeFileSync(
+    "src/catalog/observed.snapshot.json",
+    JSON.stringify({
+      harvestedAt: new Date().toISOString().slice(0, 10),
+      charts: processed,
+      perType,
+      keys: observedOut,
+    }),
+  );
+  process.stderr.write(`done. types with defaults: ${Object.keys(defaults).sort().join(", ")}\n`);
+}
+
+main().catch((e) => {
+  console.error(e);
+  process.exit(1);
+});

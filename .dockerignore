@@ -1,0 +1,11 @@
+node_modules
+dist
+.env
+.env.*
+.git
+coverage
+exports
+app/harness
+test
+evals
+*.log

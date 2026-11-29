@@ -1,0 +1,17 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "app-harness",
+      "runtimeExecutable": "npx",
+      "runtimeArgs": ["vite", "--config", "app/harness/vite.config.ts"],
+      "port": 5199
+    },
+    {
+      "name": "http-oauth",
+      "runtimeExecutable": "env",
+      "runtimeArgs": ["PORT=3918", "HOST=127.0.0.1", "node", "dist/index.js", "--http"],
+      "port": 3918
+    }
+  ]
+}

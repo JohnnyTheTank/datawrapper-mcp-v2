@@ -1,0 +1,50 @@
+---
+name: choosing-a-chart
+description: Pick the right Datawrapper chart, map or table for a dataset and message. Use before create_chart whenever the chart type is not obvious, when the user asks "how should I show this", or when a draft chart is hard to read.
+---
+
+# Choosing a chart
+
+Start from the **message**, not the data. Write the sentence the reader should remember ("Unemployment fell to a 20-year low"), then pick the form that makes that sentence obvious. `analyze_data` gives data-driven suggestions; this guide decides between them.
+
+## Decision table
+
+| The reader should see…                       | Use                                           | Datawrapper type                  |
+| -------------------------------------------- | --------------------------------------------- | --------------------------------- |
+| How one value compares across categories     | Bars, sorted                                  | `d3-bars`                         |
+| A ranking                                    | Bars, sorted descending                       | `d3-bars`                         |
+| Change over time, many points                | Line                                          | `d3-lines`                        |
+| Change over time, few periods (≤ ~15)        | Columns                                       | `column-chart`                    |
+| Many series over time (> 6–8)                | Small multiples                               | `multiple-lines`                  |
+| Change between two points per category       | Arrows (direction) or range (gap)             | `d3-arrow-plot`, `d3-range-plot`  |
+| Two or more values per category on one scale | Dot plot                                      | `d3-dot-plot`                     |
+| Parts of a whole, 2–5 parts                  | Donut or pie                                  | `d3-donuts`, `d3-pies`            |
+| Parts of a whole across categories           | Stacked bars                                  | `d3-bars-stacked`                 |
+| Composition over time                        | Stacked columns (few periods) or stacked area | `stacked-column-chart`, `d3-area` |
+| Survey answers (agree…disagree)              | Stacked bars                                  | `d3-bars-stacked`                 |
+| Relationship between two numbers             | Scatter (bubbles for a 3rd number)            | `d3-scatter-plot`                 |
+| Actual vs. target                            | Bullet bars                                   | `d3-bars-bullet`                  |
+| Seats in a parliament                        | Election donut                                | `election-donut-chart`            |
+| Values per region                            | Choropleth map                                | `d3-maps-choropleth`              |
+| Values at locations                          | Symbol map                                    | `d3-maps-symbols`                 |
+| Where a few places / a route are             | Locator map                                   | `locator-map`                     |
+| Exact values, many columns, lookup           | Table (heatmap, mini bars, sparklines)        | `tables`                          |
+
+## Rules of thumb
+
+- **Bars beat everything** for comparisons. When in doubt between pie and bars, choose bars.
+- **Pies/donuts**: only with ≤ 5 slices that sum to 100 % and differ clearly. Never compare pies with each other.
+- **Lines need order** on the x axis (time, numbers). Categories without order → bars.
+- **Columns vs. bars**: columns for time; bars for categories (labels stay readable, also on mobile).
+- **Maps show geography, not importance.** A choropleth of raw totals mostly shows population — map rates (per capita, %) instead. If geography does not matter to the message, a sorted bar chart is clearer.
+- **Tables** when readers look up their own row (their country, their city) or need exact numbers.
+- **Readability limits**: ~25 bars, ~8 lines (highlight 1–3), ~6 stacked segments, ~5 pie slices.
+- **One message per chart.** Two messages → two charts (copy_chart makes variants cheap).
+
+## Mobile
+
+Most readers see embeds at 320–400 px. Prefer horizontal bars over columns with long labels, few lines, short titles. Check with `preview_chart(width: 360)`.
+
+## When the user insists on a weaker form
+
+Do it, but mention the trade-off once ("A pie with 9 slices will be hard to read; a sorted bar chart shows the ranking better — want both?").

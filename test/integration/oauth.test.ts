@@ -1,0 +1,220 @@
+import { createHash, randomBytes } from "node:crypto";
+import { Client, StreamableHTTPClientTransport } from "@modelcontextprotocol/client";
+import { describe, expect, it } from "vitest";
+import { loadConfig } from "../../src/config.js";
+import { createHttpApp } from "../../src/http/app.js";
+import { fakeApi, json } from "../helpers.js";
+
+const DW_TOKEN = "dwTokenABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
+const BASE = "https://mcp.example.com";
+const REDIRECT = "https://client.example.com/callback";
+
+function setup() {
+  const api = fakeApi([
+    ({ path, method }) =>
+      method === "GET" && path === "/me"
+        ? json({ id: 42, name: "Test User", role: "editor", workspaces: [] })
+        : undefined,
+    ({ path }) => (path === "/workspaces" ? json({ list: [], total: 0 }) : undefined),
+    ({ path }) => (path === "/teams" ? json({ list: [], total: 0 }) : undefined),
+    ({ path }) => (path === "/auth/tokens" ? json({ list: [], total: 0 }) : undefined),
+  ]);
+  const config = { ...loadConfig({ ...process.env, DW_PREVIEW: "never" }), token: undefined };
+  const { app } = createHttpApp(config, {
+    publicUrl: new URL(BASE),
+    oauthSecret: "x".repeat(40),
+    fetch: api.fetch,
+  });
+  const req = async (path: string, init?: RequestInit): Promise<Response> =>
+    app.fetch(new Request(`${BASE}${path}`, init));
+  return { app, req, api };
+}
+
+const pkce = () => {
+  const verifier = randomBytes(32).toString("base64url");
+  return { verifier, challenge: createHash("sha256").update(verifier).digest("base64url") };
+};
+
+async function authorize(
+  req: ReturnType<typeof setup>["req"],
+  clientId: string,
+  challenge: string,
+  token = DW_TOKEN,
+) {
+  const q = new URLSearchParams({
+    response_type: "code",
+    client_id: clientId,
+    redirect_uri: REDIRECT,
+    code_challenge: challenge,
+    code_challenge_method: "S256",
+    state: "xyz",
+    resource: `${BASE}/mcp`,
+  });
+  const page = await req(`/authorize?${q}`);
+  expect(page.status).toBe(200);
+  const html = await page.text();
+  expect(html).toContain("Connect Datawrapper");
+  const ticket = html.match(/name="ticket" value="([^"]+)"/)![1]!;
+  return req("/authorize", {
+    method: "POST",
+    headers: { "content-type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({ ticket, token, action: "allow" }),
+  });
+}
+
+describe("OAuth 2.1 authorization server", () => {
+  it("publishes protected resource and AS metadata", async () => {
+    const { req } = setup();
+    const prm = await (await req("/.well-known/oauth-protected-resource/mcp")).json();
+    expect(prm.resource).toBe(`${BASE}/mcp`);
+    expect(prm.authorization_servers).toEqual([BASE]);
+    const as = await (await req("/.well-known/oauth-authorization-server")).json();
+    expect(as.code_challenge_methods_supported).toEqual(["S256"]);
+    expect(as.client_id_metadata_document_supported).toBe(true);
+  });
+
+  it("challenges unauthenticated MCP requests", async () => {
+    const { req } = setup();
+    const res = await req("/mcp", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: "{}",
+    });
+    expect(res.status).toBe(401);
+    expect(res.headers.get("www-authenticate")).toContain("resource_metadata=");
+  });
+
+  it("runs the full DCR + PKCE + refresh flow and serves MCP", async () => {
+    const { req } = setup();
+    const reg = await req("/register", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ redirect_uris: [REDIRECT], client_name: "Test Client" }),
+    });
+    expect(reg.status).toBe(201);
+    const { client_id } = await reg.json();
+
+    const { verifier, challenge } = pkce();
+    const consent = await authorize(req, client_id, challenge);
+    expect(consent.status).toBe(302);
+    const loc = new URL(consent.headers.get("location")!);
+    expect(loc.searchParams.get("state")).toBe("xyz");
+    expect(loc.searchParams.get("iss")).toBe(BASE);
+    const code = loc.searchParams.get("code")!;
+
+    const bad = await req("/token", {
+      method: "POST",
+      body: new URLSearchParams({
+        grant_type: "authorization_code",
+        code,
+        redirect_uri: REDIRECT,
+        client_id,
+        code_verifier: "wrong",
+      }),
+    });
+    expect(bad.status).toBe(400);
+    expect((await bad.json()).error).toBe("invalid_grant");
+
+    const tok = await req("/token", {
+      method: "POST",
+      body: new URLSearchParams({
+        grant_type: "authorization_code",
+        code,
+        redirect_uri: REDIRECT,
+        client_id,
+        code_verifier: verifier,
+      }),
+    });
+    expect(tok.status).toBe(200);
+    const tokens = await tok.json();
+    const replay = await req("/token", {
+      method: "POST",
+      body: new URLSearchParams({
+        grant_type: "authorization_code",
+        code,
+        redirect_uri: REDIRECT,
+        client_id,
+        code_verifier: verifier,
+      }),
+    });
+    expect(replay.status).toBe(400);
+    expect(tokens.token_type).toBe("Bearer");
+    expect(tokens.access_token).not.toContain(DW_TOKEN);
+
+    // MCP over HTTP with the access token
+    const transport = new StreamableHTTPClientTransport(new URL(`${BASE}/mcp`), {
+      fetch: (url, init) => {
+        const headers = new Headers(init?.headers);
+        headers.set("authorization", `Bearer ${tokens.access_token}`);
+        return req(new URL(url).pathname, { ...init, headers });
+      },
+    });
+    const client = new Client({ name: "t", version: "1" }, { versionNegotiation: { mode: "auto" } });
+    await client.connect(transport);
+    const who = await client.callTool({ name: "whoami", arguments: {} });
+    expect((who.content as { text: string }[])[0]!.text).toContain("Test User");
+    await client.close();
+
+    const refreshed = await req("/token", {
+      method: "POST",
+      body: new URLSearchParams({
+        grant_type: "refresh_token",
+        refresh_token: tokens.refresh_token,
+        client_id,
+      }),
+    });
+    expect(refreshed.status).toBe(200);
+    expect((await refreshed.json()).access_token).toBeTruthy();
+  });
+
+  it("rejects bad redirect URIs, missing PKCE and wrong resources", async () => {
+    const { req } = setup();
+    const reg = await req("/register", {
+      method: "POST",
+      body: JSON.stringify({ redirect_uris: ["http://evil.example.com/cb"] }),
+      headers: { "content-type": "application/json" },
+    });
+    expect(reg.status).toBe(400);
+    const { client_id } = await (
+      await req("/register", {
+        method: "POST",
+        body: JSON.stringify({ redirect_uris: [REDIRECT] }),
+        headers: { "content-type": "application/json" },
+      })
+    ).json();
+    const other = await req(
+      `/authorize?${new URLSearchParams({ response_type: "code", client_id, redirect_uri: "https://attacker.example/cb", code_challenge: "x", code_challenge_method: "S256" })}`,
+    );
+    expect(other.status).toBe(400);
+    const noPkce = await req(
+      `/authorize?${new URLSearchParams({ response_type: "code", client_id, redirect_uri: REDIRECT })}`,
+    );
+    expect(new URL(noPkce.headers.get("location")!).searchParams.get("error")).toBe("invalid_request");
+    const wrongRes = await req(
+      `/authorize?${new URLSearchParams({ response_type: "code", client_id, redirect_uri: REDIRECT, code_challenge: "x", code_challenge_method: "S256", resource: "https://other.example/mcp" })}`,
+    );
+    expect(new URL(wrongRes.headers.get("location")!).searchParams.get("error")).toBe("invalid_target");
+    const forged = await req(
+      `/authorize?${new URLSearchParams({ response_type: "code", client_id: "forged", redirect_uri: REDIRECT, code_challenge: "x", code_challenge_method: "S256" })}`,
+    );
+    expect(forged.status).toBe(400);
+  });
+
+  it("accepts a raw Datawrapper token as bearer and rejects foreign hosts", async () => {
+    const { req } = setup();
+    const res = await req("/mcp", {
+      method: "POST",
+      headers: {
+        authorization: `Bearer ${DW_TOKEN}`,
+        "content-type": "application/json",
+        accept: "application/json, text/event-stream",
+      },
+      body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/list" }),
+    });
+    expect(res.status).toBe(200);
+    const evil = await setup().app.fetch(
+      new Request("https://evil.example/mcp", { method: "POST", headers: { host: "evil.example" } }),
+    );
+    expect(evil.status).toBe(403);
+  });
+});

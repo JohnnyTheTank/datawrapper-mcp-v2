@@ -1,0 +1,283 @@
+/**
+ * Friendly annotation input → Datawrapper's full text/range annotation objects.
+ * Shapes mirror what the Datawrapper editor stores (positions as strings, dates as YYYY/MM/DD,
+ * `yAxis: "y"`, complete connectorLine/pattern objects).
+ */
+import * as z from "zod/v4";
+import type { NormalizedData } from "../data/normalize.js";
+
+const pos = z.union([z.number(), z.string()]);
+
+export const annotationSchema = z.discriminatedUnion("type", [
+  z
+    .object({
+      type: z.literal("text"),
+      text: z.string().min(1).describe("Annotation text. Supports <b>, <i>, <br>."),
+      x: pos
+        .optional()
+        .describe("X position in data units: a date ('2020-03-15', '2020'), number, or category label."),
+      y: pos
+        .optional()
+        .describe("Y position in data units (number). Bar charts: the category label (row) to attach to."),
+      align: z
+        .enum(["tl", "tc", "tr", "ml", "mc", "mr", "bl", "bc", "br"])
+        .optional()
+        .describe("Anchor of the text box (default 'mc')."),
+      dx: z.number().optional().describe("Pixel offset of the text from the anchor point (x)."),
+      dy: z
+        .number()
+        .optional()
+        .describe("Pixel offset (y). With an offset, enable `arrow` to point at the data."),
+      arrow: z.boolean().optional().describe("Draw a connector line/arrow from the text to the data point."),
+      color: z.string().optional(),
+      size: z.number().min(8).max(40).optional().describe("Font size in px (default 14)."),
+      bold: z.boolean().optional(),
+      italic: z.boolean().optional(),
+      width: z
+        .number()
+        .min(5)
+        .max(100)
+        .optional()
+        .describe("Text box width in % of the chart width (default 20)."),
+      background: z.boolean().optional().describe("Halo/background behind the text for readability."),
+      mobile: z
+        .enum(["show", "hide", "fallback"])
+        .optional()
+        .describe("'fallback' (default) moves the text into a footnote on small screens."),
+      plot: z.string().optional().describe("Small multiples: name of the panel the annotation belongs to."),
+    })
+    .describe("A text label on the chart."),
+  z
+    .object({
+      type: z.literal("range"),
+      axis: z
+        .enum(["x", "y"])
+        .describe("'x' = vertical band over a period/range of x; 'y' = horizontal band over a value range."),
+      from: pos,
+      to: pos,
+      color: z.string().optional().describe("Default '#989898'."),
+      opacity: z.number().min(0).max(100).optional().describe("0–100 (default 25)."),
+      label: z
+        .string()
+        .optional()
+        .describe("Optional text; creates a matching text annotation (range annotations have no text)."),
+      plot: z.string().optional(),
+    })
+    .describe("A shaded range (e.g. a recession period)."),
+  z
+    .object({
+      type: z.literal("line"),
+      axis: z
+        .enum(["x", "y"])
+        .describe("'y' = horizontal reference line at a value; 'x' = vertical line at a date/number."),
+      at: pos,
+      color: z.string().optional().describe("Default '#333333'."),
+      width: z.union([z.literal(1), z.literal(2), z.literal(3)]).optional(),
+      style: z.enum(["solid", "dashed", "dotted"]).optional().describe("Default 'dashed'."),
+      label: z.string().optional().describe("Optional text placed next to the line."),
+      plot: z.string().optional(),
+    })
+    .describe("A reference line (target, average, event)."),
+]);
+
+export type AnnotationInput = z.infer<typeof annotationSchema>;
+
+export interface BuiltAnnotations {
+  text: Record<string, unknown>[];
+  range: Record<string, unknown>[];
+  warnings: string[];
+}
+
+export function annotationId(): string {
+  const chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
+  let s = "";
+  for (let i = 0; i < 10; i++) s += chars[Math.floor(Math.random() * chars.length)];
+  return s;
+}
+
+/** '2020-03-15' / '2020-03' / 2020 → '2020/03/15' style Datawrapper uses for date axes. */
+export function toDatePosition(value: string | number, isDateAxis: boolean): string {
+  const s = String(value).trim();
+  if (!isDateAxis) return s;
+  let m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+  if (m) return `${m[1]}/${m[2]!.padStart(2, "0")}/${m[3]!.padStart(2, "0")}`;
+  m = s.match(/^(\d{4})-(\d{1,2})$/);
+  if (m) return `${m[1]}/${m[2]!.padStart(2, "0")}/01`;
+  m = s.match(/^(\d{4})$/);
+  if (m) return `${m[1]}/01/01`;
+  m = s.match(/^(\d{4})\s?-?Q([1-4])$/i);
+  if (m) return `${m[1]}/${String((Number(m[2]) - 1) * 3 + 1).padStart(2, "0")}/01`;
+  return s;
+}
+
+interface Context {
+  family?: string;
+  data?: NormalizedData;
+}
+
+export function buildAnnotations(inputs: AnnotationInput[], ctx: Context): BuiltAnnotations {
+  const text: Record<string, unknown>[] = [];
+  const range: Record<string, unknown>[] = [];
+  const warnings: string[] = [];
+  const xCol = ctx.data?.columns[0];
+  const xIsDate = xCol?.type === "date";
+  const isBars = ctx.family === "bars" || ctx.family === "dots";
+  const labels = ctx.data?.rows.map((r) => r[0] ?? "") ?? [];
+
+  const textObj = (t: Extract<AnnotationInput, { type: "text" }>): Record<string, unknown> => {
+    const position: Record<string, unknown> = { yAxis: "y" };
+    if (isBars) {
+      // Bars: x is the value axis, the row is addressed by index.
+      if (t.x !== undefined) position.x = String(t.x);
+      if (t.y !== undefined) {
+        const idx =
+          typeof t.y === "number" && !labels.includes(String(t.y)) ? t.y : labels.indexOf(String(t.y));
+        if (idx < 0)
+          warnings.push(`Annotation "${t.text.slice(0, 30)}": row "${t.y}" not found in the first column.`);
+        position.rowIndex = Math.max(0, idx);
+        position.rowOffset = 0;
+      }
+    } else {
+      if (t.x !== undefined) position.x = toDatePosition(t.x, xIsDate);
+      if (t.y !== undefined) position.y = String(t.y);
+    }
+    if (t.plot) position.plot = t.plot;
+    if (t.x === undefined && t.y === undefined)
+      warnings.push(
+        `Text annotation "${t.text.slice(0, 30)}" has no x/y position; it will sit at the origin.`,
+      );
+    return {
+      id: annotationId(),
+      text: t.text,
+      position,
+      dx: t.dx ?? 0,
+      dy: t.dy ?? 0,
+      bg: t.background ?? false,
+      width: t.width ?? 20,
+      align: t.align ?? "mc",
+      bold: t.bold ?? false,
+      italic: t.italic ?? false,
+      underline: false,
+      size: t.size ?? 14,
+      ...(t.color ? { color: t.color } : {}),
+      showMobile: t.mobile !== "hide",
+      showDesktop: true,
+      mobileFallback: (t.mobile ?? "fallback") === "fallback",
+      connectorLine: {
+        enabled: t.arrow ?? false,
+        type: "straight",
+        circle: false,
+        stroke: 1,
+        arrowHead: "lines",
+        circleStyle: "solid",
+        circleRadius: 15,
+        inheritColor: false,
+        targetPadding: 4,
+      },
+    };
+  };
+
+  const rangeObj = (
+    axis: "x" | "y",
+    a: string | number,
+    b: string | number,
+    display: "range" | "line",
+    opts: {
+      color?: string;
+      opacity?: number;
+      width?: 1 | 2 | 3;
+      style?: "solid" | "dashed" | "dotted";
+      plot?: string;
+    },
+  ): Record<string, unknown> => {
+    const fmt = (val: string | number) => (axis === "x" ? toDatePosition(val, xIsDate) : String(val));
+    const position: Record<string, unknown> =
+      axis === "x"
+        ? { x0: fmt(a), x1: fmt(b), y0: "", y1: "", yAxis: "y" }
+        : { x0: "", x1: "", y0: fmt(a), y1: fmt(b), yAxis: "y" };
+    if (opts.plot) position.plot = opts.plot;
+    return {
+      id: annotationId(),
+      type: axis,
+      display,
+      color: opts.color ?? (display === "line" ? "#333333" : "#989898"),
+      opacity: opts.opacity ?? (display === "line" ? 100 : 25),
+      strokeWidth: opts.width ?? 1,
+      strokeType: opts.style ?? (display === "line" ? "dashed" : "solid"),
+      pattern: { gap: 3, type: "solid", width: 3 },
+      showMobile: true,
+      showDesktop: true,
+      position,
+    };
+  };
+
+  // Anchor points for labels of ranges/lines: the first x value and the highest y value in the data.
+  const xFirst = ctx.data?.rows[0]?.[0];
+  const seriesIdx =
+    ctx.data?.columns.map((c, i) => (c.type === "number" && i > 0 ? i : -1)).filter((i) => i >= 0) ?? [];
+  const yValues =
+    ctx.data?.rows
+      .flatMap((r) => seriesIdx.map((i) => Number.parseFloat((r[i] ?? "").replace(",", "."))))
+      .filter(Number.isFinite) ?? [];
+  const yMax = yValues.length ? Math.max(...yValues) : undefined;
+
+  const label = (
+    txt: string,
+    x: string | number | undefined,
+    y: string | number | undefined,
+    align: "tl" | "bl",
+    color: string | undefined,
+    plot: string | undefined,
+  ) => {
+    if (x === undefined || y === undefined) {
+      warnings.push(
+        `Could not place the label "${txt}" automatically (no data to anchor it); add it as a text annotation with x and y.`,
+      );
+      return;
+    }
+    text.push(
+      textObj({
+        type: "text",
+        text: txt,
+        x,
+        y,
+        align,
+        dx: align === "tl" ? 4 : 0,
+        dy: align === "bl" ? -2 : 0,
+        size: 12,
+        color,
+        plot,
+      }),
+    );
+  };
+
+  for (const a of inputs) {
+    if (a.type === "text") text.push(textObj(a));
+    else if (a.type === "range") {
+      range.push(
+        rangeObj(a.axis, a.from, a.to, "range", { color: a.color, opacity: a.opacity, plot: a.plot }),
+      );
+      if (a.label) {
+        if (a.axis === "x") label(a.label, a.from, isBars ? labels[0] : yMax, "tl", undefined, a.plot);
+        else label(a.label, xFirst, a.to, "bl", undefined, a.plot);
+      }
+    } else {
+      range.push(
+        rangeObj(a.axis, a.at, a.at, "line", {
+          color: a.color,
+          width: a.width,
+          style: a.style,
+          plot: a.plot,
+        }),
+      );
+      if (a.label) {
+        if (a.axis === "y") label(a.label, xFirst, a.at, "bl", a.color, a.plot);
+        else label(a.label, a.at, isBars ? labels[0] : yMax, "tl", a.color, a.plot);
+      }
+    }
+  }
+  if (isBars && range.some((r) => r.type === "y")) {
+    warnings.push("Bar charts have a horizontal value axis: value lines/ranges use axis 'x'.");
+  }
+  return { text, range, warnings };
+}

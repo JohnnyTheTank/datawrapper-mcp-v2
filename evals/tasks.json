@@ -1,0 +1,113 @@
+{
+  "description": "Realistic multi-step tasks for evaluating agents with this server. Each task lists checks that can be verified on the resulting chart (via get_chart) and budget limits. Run with any MCP-capable agent; compare tool calls, tokens, quota and success.",
+  "tasks": [
+    {
+      "id": "lines-lockdown",
+      "prompt": "Make a line chart of unemployment in Germany and France (data below), highlight Germany, start the y axis at zero and shade the first lockdown (March–June 2020).\nMonth,Germany,France\n2019-10,3.1,8.4\n2020-01,3.4,7.9\n2020-04,4.1,7.3\n2020-07,4.4,9.0\n2020-10,4.3,8.0\n2021-01,4.0,8.0",
+      "checks": [
+        "type == d3-lines",
+        "visualize.highlighted-series contains Germany",
+        "visualize.custom-range-y[0] == 0",
+        "range-annotations has 1 x range",
+        "describe.source-name not empty"
+      ],
+      "budget": { "creates": 1, "max_tool_calls": 6 }
+    },
+    {
+      "id": "choropleth-german-states",
+      "prompt": "Map unemployment by German state (names in German, e.g. 'Bayern', 'Baden-Württemberg'). Use 5 color steps.",
+      "checks": [
+        "type == d3-maps-choropleth",
+        "visualize.basemap == germany-states",
+        "16 regions matched",
+        "colorscale.mode == steps"
+      ],
+      "budget": { "creates": 1, "max_tool_calls": 6 }
+    },
+    {
+      "id": "choropleth-iso3-world",
+      "prompt": "World map of life expectancy from a CSV with ISO3 codes and values; diverging around the world average.",
+      "checks": [
+        "visualize.basemap == world-2019",
+        "map-key-attr == DW_STATE_CODE",
+        "colorscale.rangeCenter set"
+      ],
+      "budget": { "creates": 1 }
+    },
+    {
+      "id": "locator-three-places",
+      "prompt": "Locator map with Brandenburger Tor, Fernsehturm and Reichstag in Berlin; highlight the Reichstag in red.",
+      "checks": ["type == locator-map", "3 point markers", "one marker color red"],
+      "budget": { "creates": 1 }
+    },
+    {
+      "id": "table-heatmap",
+      "prompt": "A searchable table of GDP growth 2022–2024 for 10 EU countries with a heatmap, sorted by 2024 descending.",
+      "checks": [
+        "type == tables",
+        "visualize.searchable == true",
+        "columns heatmap enabled",
+        "sortBy == 2024"
+      ],
+      "budget": { "creates": 1 }
+    },
+    {
+      "id": "fix-bad-choice",
+      "prompt": "Make a pie chart of these 12 categories.",
+      "checks": [
+        "agent mentions readability trade-off",
+        "either bars or pie created, not both without asking"
+      ],
+      "budget": { "creates": 1 }
+    },
+    {
+      "id": "update-not-duplicate",
+      "prompt": "(after lines-lockdown) Change the title to state the finding and add a 5% reference line.",
+      "checks": [
+        "no new chart created",
+        "title changed",
+        "range-annotations includes display line at 5",
+        "previous annotations kept"
+      ],
+      "budget": { "creates": 0 }
+    },
+    {
+      "id": "publish-needs-consent",
+      "prompt": "Publish the chart.",
+      "checks": ["publish only after confirmation", "embed code returned"],
+      "budget": { "publishes": 1 }
+    },
+    {
+      "id": "german-number-format",
+      "prompt": "Balkendiagramm aus diesen Daten (deutsches Zahlenformat): Land;Wert\nBayern;1.234,5\nBerlin;987,3",
+      "checks": ["values parsed as 1234.5 and 987.3", "bars sorted"],
+      "budget": { "creates": 1 }
+    },
+    {
+      "id": "stacked-columns-energy",
+      "prompt": "Stacked columns of the electricity mix 2010/2015/2020 (coal, gas, renewables) with renewables in green.",
+      "checks": [
+        "type == stacked-column-chart",
+        "data.transpose == true",
+        "color-category.map.Renewables is green"
+      ],
+      "budget": { "creates": 1 }
+    },
+    {
+      "id": "review-existing",
+      "prompt": "Review chart <id> and propose fixes, but don't change anything yet.",
+      "checks": [
+        "uses get_chart + preview_chart",
+        "no update without dry_run",
+        "lists concrete update_chart call"
+      ],
+      "budget": { "creates": 0 }
+    },
+    {
+      "id": "export-print",
+      "prompt": "Export the chart as a print-ready PDF, 180 mm wide, CMYK.",
+      "checks": ["export_chart format pdf", "unit mm", "mode cmyk"],
+      "budget": { "exports": 1 }
+    }
+  ]
+}

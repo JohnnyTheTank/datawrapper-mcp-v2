@@ -1,0 +1,60 @@
+/** Small text utilities: fuzzy matching, normalisation, truncation. */
+
+export function levenshtein(a: string, b: string): number {
+  if (a === b) return 0;
+  if (!a.length) return b.length;
+  if (!b.length) return a.length;
+  let prev = Array.from({ length: b.length + 1 }, (_, i) => i);
+  for (let i = 1; i <= a.length; i++) {
+    const cur = [i];
+    for (let j = 1; j <= b.length; j++) {
+      cur[j] = Math.min(prev[j]! + 1, cur[j - 1]! + 1, prev[j - 1]! + (a[i - 1] === b[j - 1] ? 0 : 1));
+    }
+    prev = cur;
+  }
+  return prev[b.length]!;
+}
+
+/** Normalise for loose comparison: lowercase, strip accents/punctuation, collapse whitespace. */
+export function fold(s: string): string {
+  return String(s ?? "")
+    .normalize("NFKD")
+    .replace(/[̀-ͯ]/g, "")
+    .replace(/ß/g, "ss")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim();
+}
+
+/** Closest candidates by edit distance (relative to length). */
+export function didYouMean(input: string, candidates: Iterable<string>, max = 3): string[] {
+  const f = fold(input);
+  const scored: [string, number][] = [];
+  for (const c of candidates) {
+    const fc = fold(c);
+    let score = levenshtein(f, fc) / Math.max(f.length, fc.length, 1);
+    if (fc.includes(f) || f.includes(fc)) score = Math.min(score, 0.25);
+    scored.push([c, score]);
+  }
+  return scored
+    .filter(([, s]) => s <= 0.5)
+    .sort((a, b) => a[1] - b[1])
+    .slice(0, max)
+    .map(([c]) => c);
+}
+
+export function truncate(s: string, max: number): string {
+  return s.length <= max ? s : `${s.slice(0, max - 1)}…`;
+}
+
+export function plural(n: number, word: string, pluralWord = `${word}s`): string {
+  return `${n} ${n === 1 ? word : pluralWord}`;
+}
+
+/** Compact JSON for tool output. */
+export function compactJson(value: unknown, maxChars = 12_000): string {
+  const s = JSON.stringify(value, null, 1);
+  return s.length > maxChars
+    ? `${s.slice(0, maxChars)}\n… (truncated; ${s.length - maxChars} more characters)`
+    : s;
+}

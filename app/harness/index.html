@@ -1,0 +1,9 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>MCP App harness</title>
+<style>body{font:14px system-ui;margin:16px;background:#eee} iframe{width:680px;height:760px;border:1px solid #ccc;background:#fff} #log{font:12px monospace;white-space:pre-wrap}</style></head>
+<body>
+<p>Dev harness: hosts the chart viewer via AppBridge and replays a create_chart result. <button type="button" id="dark">Toggle host dark theme</button></p>
+<iframe id="app" title="Chart viewer under test" sandbox="allow-scripts allow-same-origin allow-popups allow-modals"></iframe>
+<div id="log"></div>
+<script type="module" src="./host.ts"></script>
+</body></html>

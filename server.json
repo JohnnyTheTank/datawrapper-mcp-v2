@@ -1,0 +1,38 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.johnnythetank/datawrapper-mcp-v2",
+  "title": "Datawrapper",
+  "description": "Create, style, preview and publish Datawrapper charts, maps and tables — 25 chart types, choropleth/symbol/locator maps, skills and an interactive chart viewer.",
+  "repository": {
+    "url": "https://github.com/JohnnyTheTank/datawrapper-mcp-v2",
+    "source": "github"
+  },
+  "websiteUrl": "https://github.com/JohnnyTheTank/datawrapper-mcp-v2",
+  "version": "0.1.0",
+  "packages": [
+    {
+      "registryType": "npm",
+      "identifier": "datawrapper-mcp",
+      "version": "0.1.0",
+      "transport": { "type": "stdio" },
+      "environmentVariables": [
+        {
+          "name": "DATAWRAPPER_API_KEY",
+          "description": "Datawrapper API token (https://app.datawrapper.de/account/api-tokens)",
+          "isRequired": true,
+          "isSecret": true
+        },
+        {
+          "name": "DW_MCP_INSTRUCTIONS",
+          "description": "Optional house style / team rules appended to the server instructions",
+          "isRequired": false
+        },
+        {
+          "name": "DW_PREVIEW",
+          "description": "Automatic PNG previews: auto (default), always or never",
+          "isRequired": false
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,695 @@
+{
+ "column-chart": {
+  "axes": {
+   "column": {
+    "accepts": [
+     "number"
+    ],
+    "optional": true,
+    "overrideOptionalKey": "visualize.disable-tabs"
+   },
+   "column2": {
+    "accepts": [
+     "number"
+    ],
+    "optional": true,
+    "overrideOptionalKey": "visualize.disable-tabs"
+   },
+   "columns": {
+    "accepts": [
+     "number"
+    ],
+    "multiple": true
+   },
+   "labels": {
+    "accepts": [
+     "text",
+     "date"
+    ]
+   }
+  },
+  "height": "fixed",
+  "namespace": "chart",
+  "title": "Column Chart",
+  "workflow": "chart"
+ },
+ "d3-area": {
+  "axes": {
+   "x": {
+    "accepts": [
+     "text",
+     "date",
+     "number"
+    ]
+   },
+   "y": {
+    "accepts": [
+     "number"
+    ],
+    "greedy": true,
+    "multiple": true
+   }
+  },
+  "height": "fixed",
+  "namespace": "chart",
+  "title": "d3-area / title",
+  "workflow": "chart"
+ },
+ "d3-arrow-plot": {
+  "axes": {
+   "colors": {
+    "accepts": [
+     "text",
+     "date"
+    ],
+    "optional": true,
+    "overrideOptionalKey": "visualize.color-by-column"
+   },
+   "end": {
+    "accepts": [
+     "number",
+     "date"
+    ],
+    "optional": false
+   },
+   "groups": {
+    "accepts": [
+     "text"
+    ],
+    "optional": true,
+    "overrideOptionalKey": "visualize.group-by-column"
+   },
+   "labels": {
+    "accepts": [
+     "text",
+     "date"
+    ]
+   },
+   "start": {
+    "accepts": [
+     "number",
+     "date"
+    ],
+    "optional": false
+   }
+  },
+  "height": "fixed",
+  "namespace": "chart",
+  "title": "Arrow plot",
+  "workflow": "chart"
+ },
+ "d3-bars": {
+  "axes": {
+   "bars": {
+    "accepts": [
+     "number"
+    ],
+    "multiple": false
+   },
+   "colors": {
+    "accepts": [
+     "text",
+     "date"
+    ],
+    "optional": true,
+    "overrideOptionalKey": "visualize.color-by-column"
+   },
+   "groups": {
+    "accepts": [
+     "text"
+    ],
+    "optional": true,
+    "overrideOptionalKey": "visualize.group-by-column"
+   },
+   "labels": {
+    "accepts": [
+     "text",
+     "date"
+    ]
+   }
+  },
+  "height": "fixed",
+  "namespace": "chart",
+  "title": "Bar chart",
+  "workflow": "chart"
+ },
+ "d3-bars-bullet": {
+  "axes": {
+   "bars": {
+    "accepts": [
+     "number"
+    ],
+    "multiple": false
+   },
+   "bars2": {
+    "accepts": [
+     "number"
+    ],
+    "multiple": false
+   },
+   "groups": {
+    "accepts": [
+     "text"
+    ],
+    "optional": true,
+    "overrideOptionalKey": "visualize.group-by-column"
+   },
+   "labels": {
+    "accepts": [
+     "text",
+     "date"
+    ]
+   }
+  },
+  "height": "fixed",
+  "namespace": "chart",
+  "title": "Bullet bars",
+  "workflow": "chart"
+ },
+ "d3-bars-grouped": {
+  "axes": {
+   "bars-multiple": {
+    "accepts": [
+     "number"
+    ],
+    "multiple": true
+   },
+   "groups": {
+    "accepts": [
+     "text"
+    ],
+    "optional": true,
+    "overrideOptionalKey": "visualize.group-by-column"
+   },
+   "labels": {
+    "accepts": [
+     "text",
+     "date"
+    ]
+   }
+  },
+  "height": "fixed",
+  "namespace": "chart",
+  "title": "grouped bars",
+  "workflow": "chart"
+ },
+ "d3-bars-split": {
+  "axes": {
+   "bars-multiple": {
+    "accepts": [
+     "number"
+    ],
+    "multiple": true
+   },
+   "colors": {
+    "accepts": [
+     "text",
+     "date"
+    ],
+    "optional": true
+   },
+   "groups": {
+    "accepts": [
+     "text"
+    ],
+    "optional": true,
+    "overrideOptionalKey": "visualize.group-by-column"
+   },
+   "labels": {
+    "accepts": [
+     "text",
+     "date"
+    ]
+   }
+  },
+  "height": "fixed",
+  "namespace": "chart",
+  "title": "Split bars",
+  "workflow": "chart"
+ },
+ "d3-bars-stacked": {
+  "axes": {
+   "bars-multiple": {
+    "accepts": [
+     "number"
+    ],
+    "multiple": true
+   },
+   "groups": {
+    "accepts": [
+     "text"
+    ],
+    "optional": true,
+    "overrideOptionalKey": "visualize.group-by-column"
+   },
+   "labels": {
+    "accepts": [
+     "text",
+     "date"
+    ]
+   }
+  },
+  "height": "fixed",
+  "namespace": "chart",
+  "title": "stacked bars",
+  "workflow": "chart"
+ },
+ "d3-donuts": {
+  "axes": {
+   "labels": {
+    "accepts": [
+     "text",
+     "date"
+    ]
+   },
+   "slices": {
+    "accepts": [
+     "number"
+    ],
+    "multiple": false
+   }
+  },
+  "height": "fixed",
+  "namespace": "chart",
+  "title": "donuts-title",
+  "workflow": "chart"
+ },
+ "d3-dot-plot": {
+  "axes": {
+   "dots-multiple": {
+    "accepts": [
+     "number",
+     "date"
+    ],
+    "multiple": true
+   },
+   "groups": {
+    "accepts": [
+     "text"
+    ],
+    "optional": true,
+    "overrideOptionalKey": "visualize.group-by-column"
+   },
+   "labels": {
+    "accepts": [
+     "text",
+     "date"
+    ]
+   }
+  },
+  "height": "fixed",
+  "namespace": "chart",
+  "title": "Dot plot",
+  "workflow": "chart"
+ },
+ "d3-lines": {
+  "axes": {
+   "x": {
+    "accepts": [
+     "text",
+     "date",
+     "number"
+    ]
+   },
+   "y": {
+    "accepts": [
+     "number"
+    ],
+    "greedy": true,
+    "multiple": true
+   }
+  },
+  "height": "fixed",
+  "namespace": "chart",
+  "title": "d3-lines / title",
+  "workflow": "chart"
+ },
+ "d3-maps-choropleth": {
+  "axes": {
+   "keys": {
+    "accepts": [
+     "text"
+    ],
+    "preferred": "^(key|id|geo|ags|fips|iso)"
+   },
+   "labels": {
+    "accepts": [
+     "text",
+     "number"
+    ],
+    "optional": true
+   },
+   "pattern": {
+    "accepts": [
+     "text"
+    ],
+    "optional": true
+   },
+   "values": {
+    "accepts": [
+     "number",
+     "text"
+    ]
+   }
+  },
+  "height": "fixed",
+  "namespace": "map",
+  "title": "vis-d3-maps / Choropleth map",
+  "workflow": "d3-maps-choropleth"
+ },
+ "d3-maps-symbols": {
+  "axes": {
+   "address": {
+    "accepts": [
+     "text"
+    ],
+    "optional": true
+   },
+   "area": {
+    "accepts": [
+     "number"
+    ],
+    "optional": true,
+    "overrideOptionalKey": "visualize.symbol-shape",
+    "overrideOptionalKeyValue": "arrow"
+   },
+   "labels": {
+    "accepts": [
+     "text"
+    ],
+    "optional": true
+   },
+   "lat": {
+    "accepts": [
+     "number"
+    ],
+    "preferred": "^(lat|y$)",
+    "preventMultipleUse": true
+   },
+   "lon": {
+    "accepts": [
+     "number"
+    ],
+    "preferred": "^(lon|x$)",
+    "preventMultipleUse": true
+   },
+   "values": {
+    "accepts": [
+     "number",
+     "text"
+    ],
+    "optional": true
+   }
+  },
+  "height": "fixed",
+  "namespace": "map",
+  "title": "vis-d3-maps / symbol map",
+  "workflow": "d3-maps-symbols"
+ },
+ "d3-multiple-donuts": {
+  "axes": {
+   "labels": {
+    "accepts": [
+     "text",
+     "date"
+    ]
+   },
+   "slices": {
+    "accepts": [
+     "number"
+    ],
+    "multiple": true
+   }
+  },
+  "height": "fixed",
+  "namespace": "chart",
+  "title": "multiple-donuts-title",
+  "workflow": "chart"
+ },
+ "d3-multiple-pies": {
+  "axes": {
+   "labels": {
+    "accepts": [
+     "text",
+     "date"
+    ]
+   },
+   "slices": {
+    "accepts": [
+     "number"
+    ],
+    "multiple": true
+   }
+  },
+  "height": "fixed",
+  "namespace": "chart",
+  "title": "multiple-pies-title",
+  "workflow": "chart"
+ },
+ "d3-pies": {
+  "axes": {
+   "labels": {
+    "accepts": [
+     "text",
+     "date"
+    ]
+   },
+   "slices": {
+    "accepts": [
+     "number"
+    ],
+    "multiple": false
+   }
+  },
+  "height": "fixed",
+  "namespace": "chart",
+  "title": "pies-title",
+  "workflow": "chart"
+ },
+ "d3-range-plot": {
+  "axes": {
+   "end": {
+    "accepts": [
+     "number",
+     "date"
+    ],
+    "optional": false
+   },
+   "groups": {
+    "accepts": [
+     "text"
+    ],
+    "optional": true,
+    "overrideOptionalKey": "visualize.group-by-column"
+   },
+   "labels": {
+    "accepts": [
+     "text",
+     "date"
+    ]
+   },
+   "start": {
+    "accepts": [
+     "number",
+     "date"
+    ],
+    "optional": false
+   }
+  },
+  "height": "fixed",
+  "namespace": "chart",
+  "title": "Range plot",
+  "workflow": "chart"
+ },
+ "d3-scatter-plot": {
+  "axes": {
+   "color": {
+    "accepts": [
+     "text"
+    ],
+    "optional": true,
+    "overrideOptionalKey": "visualize.color-by-column"
+   },
+   "labels": {
+    "accepts": [
+     "text",
+     "date",
+     "number"
+    ],
+    "optional": true,
+    "preferred": "^(label|name|title)",
+    "prefers": "text"
+   },
+   "shape": {
+    "accepts": [
+     "text"
+    ],
+    "optional": true
+   },
+   "size": {
+    "accepts": [
+     "number"
+    ],
+    "optional": true
+   },
+   "x": {
+    "accepts": [
+     "number",
+     "date"
+    ],
+    "prefers": "number"
+   },
+   "y": {
+    "accepts": [
+     "number",
+     "date"
+    ],
+    "prefers": "number"
+   }
+  },
+  "height": "fixed",
+  "namespace": "chart",
+  "title": "scatter plot",
+  "workflow": "chart"
+ },
+ "election-donut-chart": {
+  "axes": {
+   "labels": {
+    "accepts": [
+     "text",
+     "date"
+    ]
+   },
+   "slices": {
+    "accepts": [
+     "number"
+    ],
+    "multiple": true
+   }
+  },
+  "height": "fixed",
+  "namespace": "chart",
+  "title": "election-donut",
+  "workflow": "chart"
+ },
+ "grouped-column-chart": {
+  "axes": {
+   "columns": {
+    "accepts": [
+     "number"
+    ],
+    "multiple": true
+   },
+   "labels": {
+    "accepts": [
+     "text",
+     "date"
+    ]
+   }
+  },
+  "height": "fixed",
+  "namespace": "chart",
+  "title": "Grouped Column Chart",
+  "workflow": "chart"
+ },
+ "locator-map": {
+  "axes": {},
+  "height": "fixed",
+  "namespace": "map",
+  "title": "Locator Maps",
+  "workflow": "locator-maps"
+ },
+ "multiple-columns": {
+  "axes": {
+   "colors": {
+    "accepts": [
+     "text",
+     "date"
+    ],
+    "optional": true,
+    "overrideOptionalKey": "visualize.color-by-column"
+   },
+   "x": {
+    "accepts": [
+     "text",
+     "date"
+    ]
+   },
+   "y": {
+    "accepts": [
+     "number"
+    ],
+    "greedy": true,
+    "multiple": true
+   }
+  },
+  "height": "fixed",
+  "namespace": "chart",
+  "title": "multiple-columns / title",
+  "workflow": "chart"
+ },
+ "multiple-lines": {
+  "axes": {
+   "groups": {
+    "accepts": [
+     "text"
+    ],
+    "optional": true
+   },
+   "x": {
+    "accepts": [
+     "text",
+     "date",
+     "number"
+    ]
+   },
+   "y": {
+    "accepts": [
+     "number"
+    ],
+    "greedy": true,
+    "multiple": true
+   }
+  },
+  "height": "fixed",
+  "namespace": "chart",
+  "title": "multiple-lines / title",
+  "workflow": "chart"
+ },
+ "stacked-column-chart": {
+  "axes": {
+   "columns": {
+    "accepts": [
+     "number"
+    ],
+    "multiple": true
+   },
+   "labels": {
+    "accepts": [
+     "text",
+     "date"
+    ]
+   }
+  },
+  "height": "fixed",
+  "namespace": "chart",
+  "title": "Stacked Column Chart",
+  "workflow": "chart"
+ },
+ "tables": {
+  "axes": {
+   "columns": {
+    "accepts": [
+     "text",
+     "date",
+     "number"
+    ],
+    "multiple": true
+   }
+  },
+  "height": "fixed",
+  "namespace": "table",
+  "title": "table",
+  "workflow": "table"
+ }
+}

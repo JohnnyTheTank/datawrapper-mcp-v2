@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <title>Datawrapper chart</title>
+    <link rel="stylesheet" href="./src/style.css" />
+  </head>
+  <body>
+    <main id="root" class="dw" aria-live="polite">
+      <header class="dw-head">
+        <div class="dw-titles">
+          <div class="dw-kicker"><span id="type">Datawrapper</span> · <code id="chart-id">—</code> <span id="status" class="badge">…</span></div>
+          <h1 id="title">Waiting for a chart…</h1>
+        </div>
+      </header>
+
+      <nav class="dw-toolbar" aria-label="Preview options">
+        <div class="seg" role="group" aria-label="Width">
+          <button type="button" data-width="600" aria-pressed="true">Desktop</button>
+          <button type="button" data-width="360" aria-pressed="false">Mobile</button>
+        </div>
+        <div class="seg" role="group" aria-label="Theme">
+          <button type="button" data-dark="false" aria-pressed="true">Light</button>
+          <button type="button" data-dark="true" aria-pressed="false">Dark</button>
+        </div>
+        <span class="spacer"></span>
+        <button type="button" id="refresh" title="Render a fresh preview">Refresh</button>
+        <button type="button" id="editor" title="Open in the Datawrapper editor">Edit ↗</button>
+        <button type="button" id="export" title="Export PNG">PNG ↓</button>
+        <button type="button" id="publish" class="primary">Publish</button>
+      </nav>
+
+      <section class="dw-stage" id="stage">
+        <div class="placeholder" id="placeholder">The chart preview appears here.</div>
+        <img id="preview" alt="" hidden />
+        <iframe id="live" title="Published chart" hidden scrolling="no" sandbox="allow-scripts allow-same-origin allow-popups"></iframe>
+      </section>
+
+      <section id="warnings" class="dw-warnings" hidden>
+        <h2>Warnings</h2>
+        <ul id="warning-list"></ul>
+      </section>
+
+      <section id="embed" class="dw-embed" hidden>
+        <h2>Embed code</h2>
+        <textarea id="embed-code" readonly rows="4"></textarea>
+        <button type="button" id="copy-embed">Copy</button>
+      </section>
+
+      <dialog id="confirm">
+        <p id="confirm-text">Publish this chart?</p>
+        <menu>
+          <button type="button" data-answer="cancel">Cancel</button>
+          <button type="button" data-answer="ok" class="primary">Publish</button>
+        </menu>
+      </dialog>
+
+      <p class="dw-msg" id="msg" role="status"></p>
+    </main>
+    <script type="module" src="./src/main.ts"></script>
+  </body>
+</html>

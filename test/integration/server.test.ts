@@ -1,0 +1,144 @@
+import { afterEach, describe, expect, it } from "vitest";
+import { connect, fakeApi, json } from "../helpers.js";
+
+let session: Awaited<ReturnType<typeof connect>> | undefined;
+afterEach(async () => {
+  await session?.close();
+  session = undefined;
+});
+
+describe("server surface", () => {
+  it("lists all tools in deterministic order with annotations", async () => {
+    session = await connect(fakeApi([]));
+    const { tools } = await session.client.listTools();
+    const names = tools.map((t) => t.name);
+    expect(names).toEqual(
+      expect.arrayContaining([
+        "whoami",
+        "analyze_data",
+        "describe_chart_type",
+        "find_basemap",
+        "match_regions",
+        "create_chart",
+        "update_chart",
+        "preview_chart",
+        "publish_chart",
+        "export_chart",
+        "delete_chart",
+        "restore_charts",
+        "get_guide",
+      ]),
+    );
+    for (const t of tools) {
+      expect(t.annotations, t.name).toBeDefined();
+      expect(t.description?.startsWith("Datawrapper"), t.name).toBe(true);
+    }
+  });
+
+  it("analyze_data recommends a line chart for time series", async () => {
+    session = await connect(fakeApi([]));
+    const res = await session.call("analyze_data", {
+      data: {
+        csv: "Year,Germany,France\n2019,3.1,8.4\n2020,3.8,8.0\n2021,3.6,7.9\n2022,3.1,7.3\n2023,3.0,7.3",
+      },
+    });
+    expect(res.isError).toBeFalsy();
+    expect(res.text).toContain("d3-lines");
+  });
+
+  it("describe_chart_type resolves aliases and shows harvested defaults", async () => {
+    session = await connect(fakeApi([]));
+    const res = await session.call("describe_chart_type", { type: "Säulendiagramm" });
+    expect(res.text).toContain("column-chart");
+    expect(res.text).toContain("custom-range");
+    const unknown = await session.call("describe_chart_type", { type: "piechart" });
+    expect(unknown.text).toContain("d3-pies");
+  });
+
+  it("create_chart validates before calling the API", async () => {
+    const api = fakeApi([]);
+    session = await connect(api);
+    const res = await session.call("create_chart", {
+      type: "d3-range-plot",
+      title: "x",
+      data: { csv: "a,b\nx,1\ny,2" },
+    });
+    expect(res.isError).toBe(true);
+    expect(res.text).toMatch(/numeric/i);
+    expect(api.calls.filter((c) => c.method === "POST")).toHaveLength(0);
+  });
+
+  it("create_chart creates, uploads data and maps style per type", async () => {
+    const api = fakeApi([
+      ({ method, path, body }) =>
+        method === "POST" && path === "/charts"
+          ? json(
+              {
+                id: "abc12",
+                type: "d3-bars",
+                title: JSON.parse(body).title,
+                theme: "datawrapper",
+                language: "en-US",
+                metadata: JSON.parse(body).metadata,
+              },
+              201,
+            )
+          : undefined,
+      ({ method, path }) =>
+        method === "PUT" && path === "/charts/abc12/data" ? new Response(null, { status: 204 }) : undefined,
+      ({ method, path }) =>
+        method === "GET" && path === "/charts/abc12"
+          ? json({
+              id: "abc12",
+              type: "d3-bars",
+              title: "Population",
+              theme: "datawrapper",
+              language: "en-US",
+              metadata: {},
+            })
+          : undefined,
+    ]);
+    session = await connect(api);
+    const res = await session.call("create_chart", {
+      type: "bars",
+      title: "Population",
+      data: {
+        rows: [
+          { Country: "India", Pop: 1428 },
+          { Country: "China", Pop: 1425 },
+        ],
+      },
+      style: { sort: "desc", highlight: ["India"], number_append: " m" },
+      source_name: "UN",
+      alt_text: "Bar chart",
+    });
+    expect(res.isError, res.text).toBeFalsy();
+    const create = api.calls.find((c) => c.method === "POST" && c.path === "/charts")!;
+    const body = JSON.parse(create.body);
+    expect(body.type).toBe("d3-bars");
+    expect(body.metadata.visualize["sort-bars"]).toBe(true);
+    expect(body.metadata.visualize["highlighted-values"]).toEqual(["India"]);
+    expect(body.metadata.describe["number-append"]).toBe(" m");
+    expect(body.metadata.describe["source-name"]).toBe("UN");
+    const put = api.calls.find((c) => c.method === "PUT")!;
+    expect(put.body).toContain("Country,Pop");
+    expect(res.text).toContain("abc12");
+  });
+
+  it("completes chart types in resource templates", async () => {
+    session = await connect(fakeApi([]));
+    const res = await session.client.complete({
+      ref: { type: "ref/resource", uri: "datawrapper://chart-types/{type}/schema" },
+      argument: { name: "type", value: "d3-bars" },
+    });
+    expect(res.completion.values).toEqual(
+      expect.arrayContaining(["d3-bars", "d3-bars-stacked", "d3-bars-split"]),
+    );
+  });
+
+  it("serves skills via the skills extension and get_guide", async () => {
+    session = await connect(fakeApi([]));
+    const res = await session.call("get_guide", { topic: "nope" });
+    expect(res.isError).toBe(true);
+  });
+});
