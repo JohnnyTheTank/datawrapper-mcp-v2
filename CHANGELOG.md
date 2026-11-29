@@ -7,6 +7,7 @@
 - **Public instance at `https://datawrapper-mcp.alpacatools.org/mcp`** (Fly.io, Frankfurt): add it as a custom connector in claude.ai, ChatGPT and other web clients; sign in with a Datawrapper token on the consent page.
 - **`/privacy`** — a privacy policy for the HTTP server (or a redirect to `PRIVACY_URL`), and **`IMPRINT_URL`** for the operator's legal notice. Both are linked from the consent, error and new HTML landing page (`/`; plain text for non-browser clients).
 - **"Connect" on the consent page works in browsers.** Its CSP allowed form targets only on the server itself, and browsers apply `form-action` to the redirect back to the client (claude.ai, loopback, custom schemes), so the sign-in was silently blocked. The client's redirect target is now allowed.
+- **claude.ai can connect from cloud hosts.** Fetching its client metadata document (`https://claude.ai/oauth/mcp-oauth-client-metadata`) can be refused by Cloudflare from hosting IPs (HTTP 403, "Unknown or invalid client"). Requests now send a `User-Agent`, and for claude.ai a built-in copy of the published document is used when the fetch fails.
 - **`/healthz` answers for any `Host`** so platform health checks pass; every other route keeps the DNS-rebinding check.
 - **Deployment:** `fly.toml` (one always-on machine) and a Deploy workflow that ships each published release and smoke-tests the endpoints. `server.json` lists the remote.
 
