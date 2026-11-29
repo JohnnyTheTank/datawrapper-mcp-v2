@@ -292,7 +292,13 @@ export async function buildChart(
   }
 
   // ---------------------------------------------------------------- style
-  const sp = applyStyle(type.id, input.style, effectiveData, warnings);
+  const sp = applyStyle(
+    type.id,
+    input.style,
+    effectiveData,
+    warnings,
+    (opts.current?.visualize as Record<string, unknown> | undefined) ?? {},
+  );
   for (const k of ["visualize", "describe", "data", "publish", "axes"] as const) {
     meta[k] = mergePatches(meta[k], sp[k]);
   }
@@ -545,6 +551,15 @@ export interface UpdateResult {
   failedStep?: string;
 }
 
+/** Make a merge patch replace `old` with `next`: every field only `old` has becomes null (deep). */
+function nullMissing(next: Record<string, unknown>, old: Record<string, unknown>): void {
+  for (const [k, v] of Object.entries(old)) {
+    if (!(k in next)) next[k] = null;
+    else if (isPlainObject(next[k]) && isPlainObject(v))
+      nullMissing(next[k] as Record<string, unknown>, v as Record<string, unknown>);
+  }
+}
+
 export async function updateChart(
   client: DatawrapperClient,
   input: UpdateInput,
@@ -582,12 +597,23 @@ export async function updateChart(
       );
     }
     let cur = metadataPatch;
+    let old: unknown = current.metadata;
     for (let i = 0; i < parts.length - 1; i++) {
       const p = parts[i]!;
       if (!isPlainObject(cur[p])) cur[p] = {};
       cur = cur[p] as Record<string, unknown>;
+      old = isPlainObject(old) ? (old as Record<string, unknown>)[p] : undefined;
     }
-    cur[parts[parts.length - 1]!] = null;
+    const last = parts[parts.length - 1]!;
+    const oldValue = isPlainObject(old) ? (old as Record<string, unknown>)[last] : undefined;
+    const next = cur[last];
+    if (next === undefined || next === null) cur[last] = null;
+    else if (isPlainObject(next) && isPlainObject(oldValue)) {
+      // Unset + new value in one call = replace: drop the old fields the new object doesn't set
+      // (a merge patch would otherwise keep them).
+      nullMissing(next as Record<string, unknown>, oldValue as Record<string, unknown>);
+    }
+    // Any other new value simply replaces the old one.
   }
 
   const top: Record<string, unknown> = {};

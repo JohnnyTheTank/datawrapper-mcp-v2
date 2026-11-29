@@ -10,6 +10,7 @@
 import { didYouMean } from "../lib/text.js";
 import defaultsSnapshot from "./defaults.snapshot.json" with { type: "json" };
 import { keyDoc } from "./knowledge.js";
+import { CHART_TYPES, getChartType } from "./registry.js";
 import observedSnapshot from "./observed.snapshot.json" with { type: "json" };
 
 export type JsonType = "string" | "number" | "boolean" | "array" | "object" | "null";
@@ -31,6 +32,14 @@ export interface OptionInfo {
 type ObservedKey = { share: number; types: string[]; common?: string[] };
 const DEFAULTS = defaultsSnapshot as unknown as Record<string, { visualize?: Record<string, unknown> }>;
 const OBSERVED = (observedSnapshot as unknown as { keys: Record<string, Record<string, ObservedKey>> }).keys;
+const OBSERVED_COUNT = (observedSnapshot as unknown as { perType?: Record<string, number> }).perType ?? {};
+/**
+ * Public charts often keep leftover keys from the type they were converted from (an election
+ * donut made from a line chart keeps `interpolation`). For types with Datawrapper defaults, extra
+ * observed keys are only trusted when enough charts of the type were sampled, or when a sibling
+ * type of the same family has them in its defaults (multiple pies use the pie label options).
+ */
+const MIN_OBSERVED_CHARTS = 20;
 
 /** Object options keyed by user content (column names, row indices) rather than fixed fields. */
 const USER_KEYED = new Set(["lines", "columns", "rows", "custom-colors", "labels"]);
@@ -83,8 +92,15 @@ export function optionsFor(typeId: string): Map<string, OptionInfo> {
   };
 
   for (const key of Object.keys(defaults)) add(key);
+  const trustAll = Object.keys(defaults).length === 0 || (OBSERVED_COUNT[typeId] ?? 0) >= MIN_OBSERVED_CHARTS;
+  const family = getChartType(typeId)?.family;
+  const familyKeys = new Set(
+    CHART_TYPES.filter((t) => family && t.family === family).flatMap((t) =>
+      Object.keys(DEFAULTS[t.id]?.visualize ?? {}),
+    ),
+  );
   for (const [key, o] of Object.entries(observed)) {
-    if (!key.includes(".") && o.share >= 0.15) add(key);
+    if (!key.includes(".") && o.share >= 0.15 && (trustAll || familyKeys.has(key))) add(key);
   }
   for (const key of UNIVERSAL) add(key);
   cache.set(typeId, out);
@@ -119,7 +135,10 @@ export function checkVisualize(typeId: string, visualize: Record<string, unknown
     }
     if (value === null) continue; // null deletes the key (merge patch)
     const t = jsonTypeOf(value);
-    if (info.types.length && !info.types.includes(t)) {
+    // A key whose only known type is null (default null, never observed with a value) has an
+    // unknown type: Datawrapper uses null as "unset" for strings, numbers and objects alike.
+    const knownTypes = info.types.filter((x) => x !== "null");
+    if (knownTypes.length && !info.types.includes(t)) {
       // Numbers and numeric strings are interchangeable in many Datawrapper options.
       const lenient =
         (t === "string" && info.types.includes("number") && !Number.isNaN(Number(value))) ||

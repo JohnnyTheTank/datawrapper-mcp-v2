@@ -1,5 +1,20 @@
 # Changelog — Datawrapper MCP V2
 
+## 1.0.1 — 2026-11-29
+
+Fixes found by building ten real charts (bars, lines, grouped columns, election donut, scatter, choropleth, locator map, table, arrow plot) against the live API.
+
+- **Tool results mirror their text into `structuredContent.message`.** Clients that pass only `structuredContent` to the model (Claude Code) lost warnings, diffs, next steps and the `include` sections of `get_chart`.
+- `style.number_format` no longer fails validation on line charts (`value-labels-format` defaults to `null`; options with a `null` default now accept any type).
+- Column-chart annotations are positioned by category index, as Datawrapper expects (labels such as `x: "BSW"` were stored but not drawn); reference-line labels start at the plot's left edge; x ranges cover whole category bands.
+- `update_chart` with `style` keeps the chart's current fields of object options (e.g. setting `number_format` turned value labels off).
+- `unset` together with a new value for the same path replaces it (before, `unset` deleted the new value).
+- `style.highlight` works for tables (bold row with background) and dot/range/arrow plots (category colors); `style.series_colors` colors scatter plots by the color column (`color-by-column`).
+- Dot/range/arrow plots: `y_range` sets `range-extent: "custom"` so the range applies; `value_labels: true` labels both ends of arrows/ranges.
+- `find_basemap("Bundesländer")` finds Germany's states (region words such as *Bundesländer*, *Landkreise*, *Kantone* imply their country unless another one is named).
+- `describe_chart_type` no longer lists leftover options from other chart types for rarely sampled types (e.g. line options for the election donut).
+- Locator map icon `circle-sm` defaults to a smaller scale (its shape is the same as `circle`).
+
 ## 1.0.0 — 2026-11-29
 
 First stable release.

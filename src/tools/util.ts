@@ -36,13 +36,29 @@ export function toolError(e: unknown): CallToolResult {
   return text(`Error: ${(e as Error)?.message ?? String(e)}`, { isError: true });
 }
 
+/**
+ * Some clients (e.g. Claude Code) hand the model only `structuredContent` when a result has it,
+ * dropping the text blocks — and with them warnings, diffs, metadata, data and next steps.
+ * Mirror the text into `structuredContent.message` so nothing is lost either way.
+ */
+export function withMessage<R extends CallToolResult | InputRequiredResult>(r: R): R {
+  const res = r as CallToolResult;
+  const sc = res.structuredContent as Record<string, unknown> | undefined;
+  if (!sc || "message" in sc || !Array.isArray(res.content)) return r;
+  const message = res.content
+    .flatMap((c) => (c.type === "text" ? [c.text] : []))
+    .join("\n")
+    .trim();
+  return message ? ({ ...res, structuredContent: { ...sc, message } } as R) : r;
+}
+
 /** Wrap a handler so every failure becomes a model-readable isError result. */
 export function safe<A, R extends CallToolResult | InputRequiredResult>(
   fn: (args: A, ctx: ServerContext) => Promise<R>,
 ) {
   return async (args: A, ctx: ServerContext): Promise<R | CallToolResult> => {
     try {
-      return await fn(args, ctx);
+      return withMessage(await fn(args, ctx));
     } catch (e) {
       return toolError(e);
     }

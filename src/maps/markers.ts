@@ -97,7 +97,8 @@ export function buildMarkers(inputs: MarkerInput[], warnings: string[]): Record<
         iconStroke: { enabled: false, opacity: 1, weight: "style0" },
         iconBackground: { enabled: false, style: "circle" },
         iconText: { content: "" },
-        scale: m.size ?? 1,
+        // "circle-sm" shares the circle's path; Datawrapper's small variant is a smaller scale.
+        scale: m.size ?? (iconId === "circle-sm" ? 0.5 : 1),
         markerColor: color,
         anchor: ANCHOR[m.label ?? "right"],
         offsetX: 0,

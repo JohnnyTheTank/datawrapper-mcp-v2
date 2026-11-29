@@ -71,6 +71,18 @@ describe("catalog", () => {
     expect(r.errors.join()).toMatch(/sort-bars must be boolean/);
   });
 
+  it("accepts values for options whose default is null", () => {
+    // d3-lines value-labels-format defaults to null; style.number_format sets it to a string.
+    expect(checkVisualize("d3-lines", { "value-labels-format": "0.0" }).errors).toEqual([]);
+  });
+
+  it("ignores leftover keys from rarely sampled chart types", () => {
+    const donut = optionsFor("election-donut-chart");
+    expect(donut.has("group")).toBe(true);
+    expect(donut.has("interpolation")).toBe(false);
+    expect(donut.has("custom-area-fills")).toBe(false);
+  });
+
   it("maps semantic style to the keys each type really uses", () => {
     const w: string[] = [];
     expect(applyStyle("d3-bars", { y_range: [0, null] }, undefined, w).visualize["custom-range"]).toEqual([
@@ -97,6 +109,36 @@ describe("catalog", () => {
     expect(bars["color-by-column"]).toBe(true);
     expect((bars["color-category"] as { map: Record<string, string> }).map.China).toBe("#c4c4c4");
   });
+
+  it("keeps the current fields of object options on update", () => {
+    const current = { valueLabels: { enabled: true, show: "always", format: null } };
+    const v = applyStyle("grouped-column-chart", { number_format: "0.0" }, undefined, [], current).visualize;
+    expect(v.valueLabels).toMatchObject({ enabled: true, format: "0.0" });
+  });
+
+  it("colors scatter plots by category with color-by-column", () => {
+    const v = applyStyle("d3-scatter-plot", { series_colors: { Asia: "#f00" } }, undefined, []).visualize;
+    expect(v["color-by-column"]).toBe(true);
+  });
+
+  it("highlights table rows and arrow plot categories", () => {
+    const data = normalizeData({ csv: "Land,2023\nUSA,2.9\nDeutschland,-0.3" });
+    const w: string[] = [];
+    const t = applyStyle("tables", { highlight: ["Deutschland", "Mars"] }, data, w).visualize;
+    expect((t.rows as Record<string, { style: { bold: boolean } }>)["row-1"]!.style.bold).toBe(true);
+    expect(w.join()).toMatch(/"Mars" not found/);
+    const arrows = normalizeData({ csv: "Country,2013,2024\nSpain,26.1,11.4\nSweden,8.0,8.4" });
+    const a = applyStyle(
+      "d3-arrow-plot",
+      { highlight: ["Sweden"], y_range: [0, 30], value_labels: true },
+      arrows,
+      [],
+    ).visualize;
+    expect(a["color-by-column"]).toBe(true);
+    expect((a["color-category"] as { map: Record<string, string> }).map.Spain).toBe("#c4c4c4");
+    expect(a["range-extent"]).toBe("custom");
+    expect(a["range-value-labels"]).toBe("both");
+  });
 });
 
 describe("annotations", () => {
@@ -115,6 +157,23 @@ describe("annotations", () => {
     );
     expect(b.range).toHaveLength(1);
     expect(b.text[0]!.position).toMatchObject({ x: "2020/03/01", y: "9" });
+  });
+
+  it("positions column chart annotations by category index", () => {
+    const data = normalizeData({ csv: "Party,2021,2025\nCDU/CSU,24.1,28.5\nAfD,10.3,20.8\nBSW,,5.0" });
+    const b = buildAnnotations(
+      [
+        { type: "line", axis: "y", at: 5, label: "5% threshold" },
+        { type: "text", text: "new", x: "BSW", y: 9 },
+        { type: "range", axis: "x", from: "AfD", to: "BSW" },
+        { type: "text", text: "?", x: "Nope", y: 1 },
+      ],
+      { family: "columns", data },
+    );
+    // Line label at the plot's left edge, "BSW" = 3rd category, unknown labels pass through.
+    expect(b.text.map((t) => (t.position as { x: string }).x)).toEqual(["0.5", "3", "Nope"]);
+    expect(b.range[1]!.position).toMatchObject({ x0: "1.5", x1: "3.5" });
+    expect(b.warnings.join()).toMatch(/"Nope" not found/);
   });
 });
 
@@ -141,6 +200,14 @@ describe("maps", () => {
     expect(searchBasemaps(basemaps, "Deutschland Bundesländer")[0]!.id).toBe("germany-states");
     expect(searchBasemaps(basemaps, "Berlin Bezirke")[0]!.id).toBe("berlin-boroughs");
     expect(searchBasemaps(basemaps, "NUTS 2 Europe")[0]!.id).toBe("europe-nuts2-2024");
+    // "Bundesländer" alone implies Germany, but an explicit country wins.
+    const more = [
+      { id: "mexico-states-2020", label: "Mexico » States (2020)", keys: [] },
+      { id: "austria-states", label: "Austria » States", keys: [] },
+      ...basemaps,
+    ];
+    expect(searchBasemaps(more, "Bundesländer")[0]!.id).toBe("germany-states");
+    expect(searchBasemaps(more, "Österreich Bundesländer")[0]!.id).toBe("austria-states");
   });
 
   it("fits a locator map view around markers", () => {

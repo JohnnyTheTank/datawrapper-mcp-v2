@@ -155,6 +155,7 @@ const LINE_WIDTH = { thin: "style0", medium: "style1", thick: "style2", thinnest
 /** Datawrapper default palette accents used for highlighted series; others are muted grey. */
 const HIGHLIGHT_COLORS = ["#1d81a2", "#c71e1d", "#fa8c00", "#09bb9f", "#15607a"];
 const MUTED = "#c4c4c4";
+const isPlainObject = (x: unknown) => !!x && typeof x === "object" && !Array.isArray(x);
 const r = (v: number | string | null | undefined) => (v === null || v === undefined ? "" : v);
 
 export function applyStyle(
@@ -162,6 +163,8 @@ export function applyStyle(
   style: Style | undefined,
   data: NormalizedData | undefined,
   warnings: string[],
+  /** The chart's current metadata.visualize (updates), so object options keep their other fields. */
+  current: Record<string, unknown> = {},
 ): MetadataPatch {
   const p = emptyPatch();
   if (!style) return p;
@@ -184,9 +187,10 @@ export function applyStyle(
     }
     v[k] = typeof value === "function" ? (value as (key: string) => unknown)(k) : value;
   };
-  /** Merge into an object option, starting from Datawrapper's default for it. */
+  /** Merge into an object option, starting from Datawrapper's default and the chart's current value. */
   const objectWith = (key: string, patch: Record<string, unknown>) => ({
     ...((defaults[key] as Record<string, unknown>) ?? {}),
+    ...(isPlainObject(current[key]) ? (current[key] as Record<string, unknown>) : {}),
     ...((v[key] as Record<string, unknown>) ?? {}),
     ...patch,
   });
@@ -201,7 +205,21 @@ export function applyStyle(
         : objectWith(k, { map: style.series_colors }),
     );
   }
-  if (style.highlight) {
+  if (style.highlight && typeId === "tables") {
+    // Tables highlight rows (by index in the data) with bold text and a light background.
+    const labels = data?.rows.map((row) => (row[0] ?? "").trim()) ?? [];
+    const rows = (v.rows as Record<string, Record<string, unknown>>) ?? {};
+    for (const h of style.highlight) {
+      const idx = labels.indexOf(h.trim());
+      if (idx < 0) {
+        warnings.push(`style.highlight: row "${h}" not found in the first column.`);
+        continue;
+      }
+      const row = (rows[`row-${idx}`] ??= {});
+      row.style = { ...((row.style as object) ?? {}), bold: true, background: "#f1f1f1" };
+    }
+    v.rows = rows;
+  } else if (style.highlight) {
     if (family === "lines" || family === "scatter") v["highlighted-series"] = style.highlight;
     else v["highlighted-values"] = style.highlight;
     if (family === "scatter") {
@@ -222,11 +240,12 @@ export function applyStyle(
       }
       v["color-category"] = objectWith("color-category", { map });
     } else if (
-      (family === "bars" || family === "pies" || typeId === "column-chart") &&
+      (family === "bars" || family === "pies" || family === "dots" || typeId === "column-chart") &&
       has("color-category") &&
       data
     ) {
-      // Single-series bars/columns/slices: color the highlighted categories, grey the rest.
+      // Single-series bars/columns/slices and dot/range/arrow plots (which ignore
+      // highlighted-values): color the highlighted categories, grey the rest.
       const labels = data.rows.map((r) => r[0] ?? "");
       const map: Record<string, string> = {};
       let i = 0;
@@ -238,11 +257,16 @@ export function applyStyle(
       v["color-category"] = objectWith("color-category", { map });
     }
   }
-  // Bars, pies and columns only apply color-category.map with color-by-column enabled.
-  // Not every type lists color-by-column in its defaults (stacked columns don't), but all of them need it.
+  // Bars, pies, columns and scatter plots only apply color-category.map with color-by-column
+  // enabled (scatter: colors by the axes.color column). Not every type lists color-by-column in
+  // its defaults (stacked columns don't), but all of them need it.
   if (
     v["color-category"] &&
-    (family === "bars" || family === "columns" || family === "pies" || family === "dots")
+    (family === "bars" ||
+      family === "columns" ||
+      family === "pies" ||
+      family === "dots" ||
+      family === "scatter")
   ) {
     v["color-by-column"] = true;
   }
@@ -287,6 +311,8 @@ export function applyStyle(
     } else if (has("valueLabels")) v.valueLabels = objectWith("valueLabels", { enabled: on, show });
     else if (has("show-value-labels")) {
       v["show-value-labels"] = on;
+      // Arrow/range plots label only the start value by default; "on" means both ends.
+      if (on && has("range-value-labels")) v["range-value-labels"] = "both";
       if (has("value-label-visibility")) v["value-label-visibility"] = show;
     } else if (has("inside_labels")) {
       v.inside_labels = objectWith("inside_labels", { enabled: on });
@@ -337,7 +363,11 @@ export function applyStyle(
   if (style.y_range) {
     const range = [r(style.y_range[0]), r(style.y_range[1])];
     if (has("y-axis") && family === "scatter") v["y-axis"] = objectWith("y-axis", { range });
-    else set("y_range", ["custom-range-y", "custom-range"], range);
+    else {
+      set("y_range", ["custom-range-y", "custom-range"], range);
+      // Dot/range/arrow plots ignore custom-range unless the extent is "custom".
+      if (has("range-extent")) v["range-extent"] = "custom";
+    }
   }
   if (style.x_range) {
     const range = [r(style.x_range[0]), r(style.x_range[1])];

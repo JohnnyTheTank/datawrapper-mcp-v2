@@ -84,6 +84,21 @@ const SYNONYMS: Record<string, string> = {
   zip: "zip codes",
 };
 
+/**
+ * Region words that imply a country ("Bundesländer" are German states unless another country is
+ * named). Applied as a ranking bonus, not a required term, so "Österreich Bundesländer" still works.
+ */
+const IMPLIED_PLACE: Record<string, string> = {
+  bundeslaender: "germany",
+  bundeslander: "germany",
+  bundesland: "germany",
+  landkreise: "germany",
+  landkreis: "germany",
+  regierungsbezirke: "germany",
+  kantone: "switzerland",
+  departements: "france",
+};
+
 export interface BasemapHit {
   id: string;
   label: string;
@@ -149,6 +164,13 @@ export function searchBasemaps(all: BasemapSummary[], query: string, limit = 8):
   if (!terms.length) return [];
   const yearInQuery = query.match(/\b(19|20)\d{2}\b/)?.[0];
   const queryWords = new Set(terms.flat().flatMap((t) => t.split(" ")));
+  const implied = [
+    ...new Set(
+      fold(query)
+        .split(" ")
+        .flatMap((w) => (IMPLIED_PLACE[w] ? [IMPLIED_PLACE[w]] : [])),
+    ),
+  ];
   const hits: BasemapHit[] = [];
   for (const b of all) {
     const label = fold(b.label);
@@ -169,10 +191,11 @@ export function searchBasemaps(all: BasemapSummary[], query: string, limit = 8):
       }
     }
     if (matched < terms.length) continue;
+    for (const place of implied) if (` ${label} `.includes(` ${place} `)) score += 3;
     // Penalise label words the query did not ask for ("Northern", "Electoral") and deep hierarchies.
     const extra = label
       .split(" ")
-      .filter((w) => w.length > 2 && !/^(19|20)\d{2}$/.test(w) && !queryWords.has(w));
+      .filter((w) => w.length > 2 && !/^(19|20)\d{2}$/.test(w) && !queryWords.has(w) && !implied.includes(w));
     score -= extra.length * 0.8 + depth * 0.2;
     // Prefer the newest edition unless a year was asked for (small effect: never beats a better label match).
     const year = Number(b.label.match(/\((?:[^)]*?)((?:19|20)\d{2})\)/)?.[1] ?? 0);

@@ -123,6 +123,19 @@ export function buildAnnotations(inputs: AnnotationInput[], ctx: Context): Built
   const xIsDate = xCol?.type === "date";
   const isBars = ctx.family === "bars" || ctx.family === "dots";
   const labels = ctx.data?.rows.map((r) => r[0] ?? "") ?? [];
+  // Column charts with a category x axis position annotations by category index: the i-th
+  // category is centred at x = i + 1 (fractions allowed). Category labels are not accepted there.
+  const xCategorical = ctx.family === "columns" && !!xCol && !xIsDate;
+  const xPosition = (value: string | number, edge: -0.5 | 0 | 0.5 = 0, what = "Annotation"): string => {
+    if (!xCategorical) return toDatePosition(value, xIsDate);
+    const idx = labels.indexOf(String(value).trim());
+    if (idx >= 0) return String(idx + 1 + edge);
+    if (typeof value === "number" || /^-?\d+(\.\d+)?$/.test(String(value).trim())) return String(value);
+    warnings.push(
+      `${what}: category "${value}" not found in the first column (${labels.slice(0, 5).join(", ")}${labels.length > 5 ? ", …" : ""}).`,
+    );
+    return String(value);
+  };
 
   const textObj = (t: Extract<AnnotationInput, { type: "text" }>): Record<string, unknown> => {
     const position: Record<string, unknown> = { yAxis: "y" };
@@ -138,7 +151,7 @@ export function buildAnnotations(inputs: AnnotationInput[], ctx: Context): Built
         position.rowOffset = 0;
       }
     } else {
-      if (t.x !== undefined) position.x = toDatePosition(t.x, xIsDate);
+      if (t.x !== undefined) position.x = xPosition(t.x, 0, `Annotation "${t.text.slice(0, 30)}"`);
       if (t.y !== undefined) position.y = String(t.y);
     }
     if (t.plot) position.plot = t.plot;
@@ -191,9 +204,19 @@ export function buildAnnotations(inputs: AnnotationInput[], ctx: Context): Built
     },
   ): Record<string, unknown> => {
     const fmt = (val: string | number) => (axis === "x" ? toDatePosition(val, xIsDate) : String(val));
+    // Category columns: a range covers the whole bands of its first and last category.
+    const band = display === "range" ? 0.5 : 0;
     const position: Record<string, unknown> =
       axis === "x"
-        ? { x0: fmt(a), x1: fmt(b), y0: "", y1: "", yAxis: "y" }
+        ? xCategorical
+          ? {
+              x0: xPosition(a, -band as -0.5 | 0),
+              x1: xPosition(b, band as 0.5 | 0),
+              y0: "",
+              y1: "",
+              yAxis: "y",
+            }
+          : { x0: fmt(a), x1: fmt(b), y0: "", y1: "", yAxis: "y" }
         : { x0: "", x1: "", y0: fmt(a), y1: fmt(b), yAxis: "y" };
     if (opts.plot) position.plot = opts.plot;
     return {
@@ -212,7 +235,8 @@ export function buildAnnotations(inputs: AnnotationInput[], ctx: Context): Built
   };
 
   // Anchor points for labels of ranges/lines: the first x value and the highest y value in the data.
-  const xFirst = ctx.data?.rows[0]?.[0];
+  // Category columns: the left edge of the plot (half a band before the first category).
+  const xFirst: string | undefined = xCategorical ? "0.5" : ctx.data?.rows[0]?.[0];
   const seriesIdx =
     ctx.data?.columns.map((c, i) => (c.type === "number" && i > 0 ? i : -1)).filter((i) => i >= 0) ?? [];
   const yValues =
@@ -258,7 +282,15 @@ export function buildAnnotations(inputs: AnnotationInput[], ctx: Context): Built
         rangeObj(a.axis, a.from, a.to, "range", { color: a.color, opacity: a.opacity, plot: a.plot }),
       );
       if (a.label) {
-        if (a.axis === "x") label(a.label, a.from, isBars ? labels[0] : yMax, "tl", undefined, a.plot);
+        if (a.axis === "x")
+          label(
+            a.label,
+            xCategorical ? xPosition(a.from, -0.5) : a.from,
+            isBars ? labels[0] : yMax,
+            "tl",
+            undefined,
+            a.plot,
+          );
         else label(a.label, xFirst, a.to, "bl", undefined, a.plot);
       }
     } else {
