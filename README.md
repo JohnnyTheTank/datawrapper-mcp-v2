@@ -467,9 +467,6 @@ Found a vulnerability? Please report it privately — see [SECURITY.md](SECURITY
 
 ## ❓ FAQ
 
-**How is this different from [palewire/datawrapper-mcp](https://github.com/palewire/datawrapper-mcp)?**
-It covers all 25 chart types (not 8), maps and tables, maps semantic styling to each type, adds annotations, basemap search, region matching, dry runs, a chart viewer, skills and a self-hostable OAuth server — and it is written in TypeScript on the MCP 2026-07-28 SDK.
-
 **Hosted or local?**
 Hosted (`https://datawrapper-mcp.alpacatools.org/mcp`) for almost everyone: no install, works in web and mobile clients, always up to date. [Run locally](#-run-locally) to keep the token on your machine, save exports to disk or add house rules; [self-host](#-self-host-a-remote-server) for your own domain.
 
