@@ -10,3 +10,5 @@ coverage/
 exports/
 .river-cache/
 geoip/
+.scratch/
+.claude/worktrees/

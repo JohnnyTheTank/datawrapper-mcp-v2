@@ -59,7 +59,7 @@
 
 - **Every chart type** — all 25 Datawrapper visualizations: bars, columns, lines, areas, pies, donuts, dot/range/arrow plots, scatter plots, tables, choropleth, symbol and locator maps.
 - **One call, finished chart** — data, title, source, alt text, styling and annotations in a single `create_chart`, followed by a PNG preview the assistant can check.
-- **Styling that just works** — say `sort`, `highlight`, `y_range` or `number_format`; the server maps it to the option each chart type actually uses (learned from Datawrapper's own defaults and ~3,000 public charts).
+- **Styling that just works** — say `sort`, `highlight`, `y_range` or `number_format`; the server maps it to the option each chart type actually uses (learned from Datawrapper's own defaults and ~2,500 public charts).
 - **Maps without the pain** — search 4,700+ basemaps in any language (“Landkreise Bayern”, “US counties”), automatic region matching with spelling correction, markers for locator maps.
 - **Safe by design** — validates before calling the API (no wasted quota), dry-run diffs, publishing and deleting need a real confirmation, trash with restore.
 - **Built on the newest MCP** — spec 2026-07-28 (SDK v2), [skills over MCP](https://modelcontextprotocol.io/community/working-groups/skills-over-mcp), an [MCP App](https://github.com/modelcontextprotocol/ext-apps) chart viewer and a hosted (or self-hostable) OAuth 2.1 HTTP server.
@@ -269,7 +269,7 @@ Claude: (publish_chart → you confirm) Published v1: https://datawrapper.dwcdn.
 | ⚠️ | `publish_chart` | Publish (or republish) a chart so it is publicly visible at its URL and embeddable. |
 | 📖 | `get_embed_code` | Embed codes for a published chart — responsive iframe, fixed iframe, script embed (web component, no iframe), Google AMP or oEmbed — optionally with render flags (dark mode, plain without header/footer, static without interactivity, logo on/off, transparent background, fitchart, table search). |
 | ⚠️ | `unpublish_chart` | Take a published chart offline (public URL and embeds stop working). |
-| 📖 | `export_chart` | Export a chart as PNG, SVG or PDF (print quality, CMYK, transparent background, dark mode, custom size), or as a ZIP with index.html and the scripts to host the published chart yourself. |
+| ✏️ | `export_chart` | Export a chart as PNG, SVG or PDF (print quality, CMYK, transparent background, dark mode, custom size), or as a ZIP with index.html and the scripts to host the published chart yourself. |
 
 </details>
 
@@ -409,7 +409,7 @@ For local and self-hosted servers (the hosted server uses the defaults).
 | ------------------------ | ---------------------- | ------------------------------------------------------------------------------------------- |
 | `DATAWRAPPER_API_KEY`    | —                      | Datawrapper API token (stdio and `MCP_AUTH=none`)                                           |
 | `DW_MCP_INSTRUCTIONS`    | —                      | House style added to the server instructions, e.g. *“Always use theme X, byline Data Team”* |
-| `DW_PREVIEW`             | `auto`                 | PNG preview after create/update: `auto`, `always`, `never`                                  |
+| `DW_PREVIEW`             | `auto`                 | PNG preview after create/update/publish: `auto` (= `always`) or `never`                     |
 | `DW_REQUIRE_ELICITATION` | `false`                | `true` = publish/unpublish/delete, comments and external data URLs only through the client's confirmation dialog |
 | `DW_EXPORT_DIR`          | `./exports`            | Where `export_chart(save_to)` writes files (stdio only)                                     |
 | `DW_REQUEST_TIMEOUT_MS`  | `30000`                | Timeout per Datawrapper API request (synchronous exports: three times as long)              |

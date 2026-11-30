@@ -50,15 +50,6 @@ export function setPath(target: Record<string, unknown>, path: string, value: un
   cur[parts[parts.length - 1]!] = value;
 }
 
-export function getPath(target: unknown, path: string): unknown {
-  let cur: unknown = target;
-  for (const p of splitPath(path)) {
-    if (!isPlainObject(cur)) return undefined;
-    cur = cur[p];
-  }
-  return cur;
-}
-
 /** Paths use dots; a key that itself contains dots can be written in brackets: visualize.lines["GDP. real"]. */
 export function splitPath(path: string): string[] {
   const parts: string[] = [];

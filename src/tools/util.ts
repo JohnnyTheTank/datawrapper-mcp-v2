@@ -126,6 +126,37 @@ export function confirmAction(
  * Error text for a declined confirmation dialog. Clients that cannot show the dialog also answer
  * "decline", so the text names the `user_confirmed` way out (not offered when a dialog is required).
  */
+/** Datawrapper chart ids: 5 letters/digits. */
+export const CHART_ID_RE = /^[A-Za-z0-9]{5}$/;
+export const chartId = z.string().regex(CHART_ID_RE, "Chart ids are 5 characters, e.g. 'aBc12'.");
+
+export const userConfirmed = z
+  .boolean()
+  .optional()
+  .describe(
+    "true means the user explicitly approved this exact action in the conversation; it then counts as the confirmation and no client dialog is shown. Without it, clients with elicitation show a confirmation dialog.",
+  );
+
+/** Copies of more charts than this in one call ask for confirmation (each copy costs a create). */
+export const BULK_COPY_CONFIRM_ABOVE = 5;
+
+/** The result to return when a confirmation did not (yet) succeed, or undefined when confirmed. */
+export function notConfirmed(
+  conf: ReturnType<typeof confirmAction>,
+  cancelled: string,
+  ask: string,
+): CallToolResult | InputRequiredResult | undefined {
+  if (conf.status === "ask") return conf.result;
+  if (conf.status === "unsupported")
+    return text(
+      "This server requires a confirmation dialog for this action, but the client does not support elicitation. Do it in the Datawrapper app or use a client with confirmation support.",
+      { isError: true },
+    );
+  if (conf.status === "declined") return text(cancelled, { isError: true });
+  if (conf.status === "needs_arg") return text(ask, { isError: true });
+  return undefined;
+}
+
 export function declinedText(cancelled: string, requireElicitation: boolean): string {
   return requireElicitation
     ? `${cancelled} The confirmation dialog was declined.`

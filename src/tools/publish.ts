@@ -10,15 +10,17 @@ import { chartUrls } from "../charts/service.js";
 import { DatawrapperApiError } from "../dw/client.js";
 import type { Chart, ExportParams } from "../dw/types.js";
 import { chartHeader, chartStructured } from "./format.js";
-import { bullet, confirmAction, declinedText, quotaNote, safe, type ToolEnv, text } from "./util.js";
-
-const chartId = z.string().regex(/^[A-Za-z0-9]{5}$/, "Chart ids are 5 characters, e.g. 'aBc12'.");
-const userConfirmed = z
-  .boolean()
-  .optional()
-  .describe(
-    "true means the user explicitly approved this exact action in the conversation; it then counts as the confirmation and no client dialog is shown. Without it, clients with elicitation show a confirmation dialog.",
-  );
+import {
+  bullet,
+  chartId,
+  confirmAction,
+  declinedText,
+  quotaNote,
+  safe,
+  type ToolEnv,
+  text,
+  userConfirmed,
+} from "./util.js";
 
 /** Pre-publish checklist: things readers notice. */
 function checklist(c: Chart): string[] {
@@ -82,7 +84,12 @@ export function registerPublishTools({ server, client, config }: ToolEnv) {
           .describe("Call the workspace's publish webhooks (default true; false for silent test publishes)."),
         user_confirmed: userConfirmed,
       }),
-      annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: true },
+      annotations: {
+        readOnlyHint: false,
+        destructiveHint: false,
+        idempotentHint: false,
+        openWorldHint: true,
+      },
       _meta: APP_TOOL_META,
     },
     safe(async ({ chart_id, notify_webhooks, user_confirmed }, ctx) => {
@@ -136,9 +143,10 @@ export function registerPublishTools({ server, client, config }: ToolEnv) {
         .filter(Boolean)
         .join("\n\n");
       const content: CallToolResult["content"] = [{ type: "text", text: body }];
-      // The chart viewer shows an image (hosts block third-party iframes); cached when unchanged.
+      // The chart viewer shows an image (hosts block third-party iframes). Publishing bumps
+      // lastModifiedAt without changing the chart, so the pre-publish state hits the preview cache.
       if (config.preview !== "never") {
-        const p = await renderPreview(c, fresh, {}, signal);
+        const p = await renderPreview(c, chart, {}, signal);
         if (!("error" in p)) content.push({ type: "image", data: p.data, mimeType: p.mimeType });
       }
       return {
@@ -392,7 +400,7 @@ export function registerPublishTools({ server, client, config }: ToolEnv) {
           .describe("stdio only: file name inside DW_EXPORT_DIR (default ./exports)."),
         overwrite: z.boolean().optional().describe("stdio only: replace an existing file at save_to."),
       }),
-      annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: true },
+      annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: true },
     },
     safe(async (a, ctx): Promise<CallToolResult> => {
       const format = a.format ?? "png";
