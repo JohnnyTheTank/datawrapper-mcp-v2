@@ -71,6 +71,8 @@
   .seg { display: inline-flex; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; background: var(--surface); }
   .seg button { border: 0; background: none; color: var(--ink-2); font: inherit; padding: 6px 12px; cursor: pointer; }
   .seg button[aria-pressed="true"] { background: var(--wash); color: var(--ink-1); font-weight: 600; }
+  .check { display: inline-flex; align-items: center; gap: 6px; color: var(--ink-2); cursor: pointer; user-select: none; }
+  .check input { accent-color: var(--series); width: 15px; height: 15px; margin: 0; }
   .primary {
     display: inline-flex; align-items: center; gap: 8px;
     border: 0; border-radius: 8px; padding: 7px 14px; font: inherit; font-weight: 600;
@@ -82,7 +84,7 @@
   @keyframes spin { to { transform: rotate(360deg); } }
   .banner { border: 1px solid var(--border); border-left: 3px solid var(--critical); background: var(--surface); padding: 10px 14px; border-radius: 8px; margin-bottom: 16px; }
   .banner[hidden] { display: none; }
-  .tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 16px; }
+  .tiles { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; margin-bottom: 16px; }
   .card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 16px; min-width: 0; }
   .tile .label { color: var(--ink-2); font-size: 13px; }
   .tile .value { font-size: 28px; font-weight: 650; margin-top: 2px; }
@@ -115,9 +117,10 @@
   th:first-child, td:first-child { text-align: left; }
   td.restart, .tooltip .restart, .tooltip .restart span:last-child { color: var(--critical); }
   .table-wrap { overflow-x: auto; }
+  .tables { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 12px; align-items: start; }
   @media (max-width: 860px) {
     .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .charts, .lists { grid-template-columns: minmax(0, 1fr); }
+    .charts, .lists, .tables { grid-template-columns: minmax(0, 1fr); }
   }
 </style>
 </head>
@@ -135,6 +138,7 @@
         <button type="button" data-range="90">90 days</button>
         <button type="button" data-range="0">All</button>
       </div>
+      <label class="check" title="Leave out the operator's own accounts (STATS_ADMIN_USERS)"><input type="checkbox" id="no-admins"> Exclude admins</label>
       <button type="button" class="primary" id="refresh"><span class="spinner"></span><span id="refresh-label">Fetch latest</span></button>
     </div>
   </header>
@@ -143,13 +147,14 @@
 
   <section class="tiles" aria-label="Summary">
     <div class="card tile"><div class="label">Users today (UTC)</div><div class="value" id="k-today">–</div><div class="note" id="k-today-note">&nbsp;</div></div>
+    <div class="card tile"><div class="label">Users this month</div><div class="value" id="k-month">–</div><div class="note" id="k-month-note">&nbsp;</div></div>
     <div class="card tile"><div class="label">Users per day</div><div class="value" id="k-avg">–</div><div class="note" id="k-avg-note">&nbsp;</div></div>
     <div class="card tile"><div class="label">Tool calls</div><div class="value" id="k-calls">–</div><div class="note" id="k-calls-note">&nbsp;</div></div>
     <div class="card tile"><div class="label">Requests</div><div class="value" id="k-req">–</div><div class="note" id="k-req-note">&nbsp;</div></div>
   </section>
 
   <section class="charts">
-    <div class="card chart" id="chart-users"><h2>Users per day</h2><svg role="img" aria-label="Users per day"></svg><div class="tooltip" hidden></div><div class="foot">Distinct users per UTC day. ▲ = server restart that day; users active before and after it are counted twice.</div></div>
+    <div class="card chart" id="chart-users"><h2>Users per day</h2><svg role="img" aria-label="Users per day"></svg><div class="tooltip" hidden></div><div class="foot">Distinct users per UTC day. ▲ = the server restarted without handing its counts over (a crash, or a version before 2.5): users active before and after are counted twice.</div></div>
     <div class="card chart" id="chart-calls"><h2>Tool calls per day</h2><svg role="img" aria-label="Tool calls per day"></svg><div class="tooltip" hidden></div><div class="foot">All tools/call requests.</div></div>
   </section>
 
@@ -159,12 +164,21 @@
     <div class="card"><h2>Countries <span class="sub">(user-days)</span></h2><ul class="rank" id="l-countries"></ul></div>
   </section>
 
-  <section class="card">
-    <h2>Per day</h2>
-    <div class="table-wrap"><table>
-      <thead><tr><th>Date</th><th>Users</th><th>Tool calls</th><th>Requests</th><th>Restarts</th></tr></thead>
-      <tbody id="t-days"></tbody>
-    </table></div>
+  <section class="tables">
+    <div class="card">
+      <h2>Per day</h2>
+      <div class="table-wrap"><table>
+        <thead><tr><th>Date</th><th>Users</th><th>Tool calls</th><th>Requests</th><th>Restarts</th></tr></thead>
+        <tbody id="t-days"></tbody>
+      </table></div>
+    </div>
+    <div class="card">
+      <h2>Per month <span class="sub">(distinct users)</span></h2>
+      <div class="table-wrap"><table>
+        <thead><tr><th>Month</th><th>Users</th><th>Without admins</th></tr></thead>
+        <tbody id="t-months"></tbody>
+      </table></div>
+    </div>
   </section>
 </main>
 
@@ -175,6 +189,9 @@ const fmt = new Intl.NumberFormat("en");
 const $ = (id) => document.getElementById(id);
 let data = null;
 let range = 30;
+// A per-browser convenience; the page works without storage.
+let noAdmins = false;
+try { noAdmins = localStorage.getItem("stats.noAdmins") === "1"; } catch {}
 
 async function api(path, init = {}) {
   const res = await fetch(path, { ...init, headers: { "x-dashboard-token": TOKEN } });
@@ -204,6 +221,7 @@ const ago = (iso) => {
 };
 const utcToday = () => new Date().toISOString().slice(0, 10);
 const addDays = (date, n) => new Date(Date.parse(`${date}T00:00:00Z`) + n * 86400000).toISOString().slice(0, 10);
+const monthName = (month) => new Date(`${month}-01T00:00:00Z`).toLocaleDateString("en", { month: "long", year: "numeric", timeZone: "UTC" });
 const shortDate = (date) => new Date(`${date}T00:00:00Z`).toLocaleDateString("en", { month: "short", day: "numeric", timeZone: "UTC" });
 
 /** Days from the first collected day (or the range start) to today, missing days as zero. */
@@ -215,8 +233,11 @@ function visibleDays() {
   let start = range ? addDays(today, -(range - 1)) : first;
   if (start < first) start = first;
   const out = [];
-  for (let d = start; d <= today; d = addDays(d, 1))
-    out.push(byDate.get(d) ?? { date: d, users: 0, toolCalls: 0, requests: 0, segments: 0, tools: {}, clients: {}, countries: {} });
+  for (let d = start; d <= today; d = addDays(d, 1)) {
+    const day = byDate.get(d) ?? { date: d, users: 0, toolCalls: 0, requests: 0, segments: 0, tools: {}, clients: {}, countries: {} };
+    // "Exclude admins": the same day without the operator's own accounts.
+    out.push(noAdmins && day.excludingAdmins ? { ...day.excludingAdmins, date: day.date, segments: day.segments } : day);
+  }
   return out;
 }
 
@@ -238,6 +259,10 @@ function renderTiles(days) {
   const restarts = days.filter((d) => d.segments > 1).length;
   $("k-today").textContent = today && today.date === utcToday() ? fmt.format(today.users) : "–";
   $("k-today-note").textContent = today?.segments > 1 ? `▲ ${today.segments - 1} restart(s) today` : " ";
+  const month = utcToday().slice(0, 7);
+  const m = (data.months ?? []).find((x) => x.month === month);
+  $("k-month").textContent = m ? fmt.format(noAdmins ? m.excludingAdmins.users : m.users) : "–";
+  $("k-month-note").textContent = !m ? "counted from version 2.5 on" : m.segments > 1 ? `▲ ${m.segments - 1} restart(s) without handover` : `distinct in ${monthName(month)}`;
   const n = days.length;
   $("k-avg").textContent = n ? fmt.format(Math.round((sum(days, "users") / n) * 10) / 10) : "–";
   $("k-avg-note").textContent = n ? `average over ${n} day${n === 1 ? "" : "s"}${restarts ? ` · ${restarts} with restarts` : ""}` : " ";
@@ -376,6 +401,22 @@ function renderTable(days) {
   if (!days.length) tb.innerHTML = '<tr><td colspan="5" class="empty">No data yet</td></tr>';
 }
 
+function renderMonths() {
+  const tb = $("t-months");
+  tb.replaceChildren();
+  const months = [...(data.months ?? [])].reverse();
+  for (const m of months) {
+    const tr = document.createElement("tr");
+    for (const v of [`${monthName(m.month)}${m.segments > 1 ? " ▲" : ""}`, fmt.format(m.users), fmt.format(m.excludingAdmins.users)]) {
+      const td = document.createElement("td");
+      td.textContent = v;
+      tr.append(td);
+    }
+    tb.append(tr);
+  }
+  if (!months.length) tb.innerHTML = '<tr><td colspan="3" class="empty">Counted from version 2.5 on</td></tr>';
+}
+
 function render() {
   if (!data) return;
   const days = visibleDays();
@@ -387,6 +428,7 @@ function render() {
   renderRank("l-clients", days, "clients");
   renderRank("l-countries", days, "countries");
   renderTable(days);
+  renderMonths();
 }
 
 async function load() {
@@ -424,6 +466,13 @@ for (const b of document.querySelectorAll("[data-range]"))
     for (const o of document.querySelectorAll("[data-range]")) o.setAttribute("aria-pressed", String(o === b));
     render();
   });
+
+$("no-admins").checked = noAdmins;
+$("no-admins").addEventListener("change", (ev) => {
+  noAdmins = ev.target.checked;
+  try { localStorage.setItem("stats.noAdmins", noAdmins ? "1" : "0"); } catch {}
+  render();
+});
 
 let resizeTimer;
 addEventListener("resize", () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(render, 100); });

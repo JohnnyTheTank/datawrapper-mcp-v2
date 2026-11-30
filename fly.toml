@@ -3,6 +3,9 @@
 # Secret (set once, never commit): fly secrets set OAUTH_SECRET="$(openssl rand -base64 32)"
 # Rotate it without signing users out: README → "Rotating OAUTH_SECRET" (OAUTH_SECRET_PREVIOUS).
 # Usage stats endpoint (optional): fly secrets set STATS_TOKEN="$(openssl rand -hex 24)"
+# The usage counts live in memory; on SIGTERM the old machine sends them to the new one
+# (POST /stats/handover on the public URL, which no longer routes to the cordoned old machine).
+# Own accounts as admins: fly secrets set STATS_ADMIN_USERS=<Datawrapper user id>
 app = "datawrapper-mcp-v2"
 primary_region = "fra"
 # The server stops taking connections on SIGTERM and lets running requests finish (up to 25 s,

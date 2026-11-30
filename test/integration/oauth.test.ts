@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { loadConfig } from "../../src/config.js";
 import { createHttpApp, type HttpOptions } from "../../src/http/app.js";
 import { UsageStats } from "../../src/http/stats.js";
+import { MemoryStore } from "../../src/http/stats-store.js";
 import { fakeApi, json } from "../helpers.js";
 
 const DW_TOKEN = "dwTokenABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
@@ -331,6 +332,8 @@ describe("OAuth 2.1 authorization server", () => {
     expect(today.requests).toBeGreaterThanOrEqual(2);
     expect(today.countries).toEqual({ DE: 1 });
     expect(today.clients).toEqual({ "Test Client": 1 });
+    expect(today.excludingAdmins).toMatchObject({ users: 1, toolCalls: 1, countries: { DE: 1 } });
+    expect(body.months).toEqual([{ month: today.date.slice(0, 7), users: 1, excludingAdmins: { users: 1 } }]);
     // Anthropic's egress IP is never geolocated.
     expect(seen).not.toContain("160.79.104.10");
     expect(JSON.stringify(body)).not.toContain("203.0.113.7");
@@ -412,9 +415,8 @@ describe("OAuth 2.1 authorization server", () => {
     expect((await late.json()).error).toBe("invalid_grant");
   });
 
-  it("leaves excluded Datawrapper users out of the usage counts", async () => {
-    const stats = new UsageStats({ log: () => {} });
-    const { req } = setup({ stats, statsToken: "stats-secret", statsExcludeUsers: ["42"] });
+  /** Signs in as Datawrapper user 42 and sends one MCP request. */
+  async function signInAndCall(req: ReturnType<typeof setup>["req"]) {
     const { client_id } = await (
       await req("/register", {
         method: "POST",
@@ -447,9 +449,47 @@ describe("OAuth 2.1 authorization server", () => {
       body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/list" }),
     });
     expect(res.status).toBe(200);
-    const today = stats.report(1)[0]!.stats;
+  }
+
+  it("leaves excluded Datawrapper users out of the usage counts", async () => {
+    const stats = new UsageStats({ log: () => {} });
+    const { req } = setup({ stats, statsToken: "stats-secret", statsExcludeUsers: ["42"] });
+    await signInAndCall(req);
+    const today = (await stats.report(1))[0]!.stats;
     expect(today.requests).toBe(0);
     expect(today.users).toBe(0);
+  });
+
+  it("counts admins and reports the day and the month with and without them", async () => {
+    const stats = new UsageStats({ log: () => {} });
+    const { req } = setup({ stats, statsToken: "stats-secret", statsAdminUsers: ["42"] });
+    await signInAndCall(req);
+    const body = await (await req("/stats", { headers: { authorization: "Bearer stats-secret" } })).json();
+    expect(body.days[0]).toMatchObject({
+      requests: 1,
+      users: 1,
+      excludingAdmins: { requests: 0, users: 0, clients: {}, countries: {} },
+    });
+    expect(body.months).toEqual([
+      { month: new Date().toISOString().slice(0, 7), users: 1, excludingAdmins: { users: 0 } },
+    ]);
+    // Counts of this process only (no durable store): the collector keeps them per instance.
+    expect(body.merged).toBe(false);
+    expect(JSON.stringify(body)).not.toContain('"42"');
+  });
+
+  it("answers 503 on /stats while the store cannot be read", async () => {
+    const store = new MemoryStore();
+    store.list = async () => {
+      throw new Error("store unreachable");
+    };
+    const { req } = setup({ stats: new UsageStats({ store, log: () => {} }), statsToken: "stats-secret" });
+    const errors = vi.spyOn(console, "error").mockImplementation(() => {});
+    const res = await req("/stats", { headers: { authorization: "Bearer stats-secret" } });
+    expect(res.status).toBe(503);
+    expect(await res.json()).toEqual({ error: "stats_store_unavailable" });
+    expect(errors).toHaveBeenCalledWith("[stats] memory failed: store unreachable");
+    errors.mockRestore();
   });
 
   it("hides /stats without a STATS_TOKEN", async () => {

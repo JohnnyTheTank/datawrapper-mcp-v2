@@ -46,11 +46,10 @@ jobs:
         env:
           FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
 
-  # The running server keeps its usage counts only in memory: save them before it is replaced.
-  # Blue-green (fly.toml) keeps the old machine serving until the new one is healthy; what it counts
-  # after this snapshot is only in its shutdown log line ("[stats] shutdown …"). Snapshots are kept
-  # per server instance, so a collection that reaches the new machine adds a segment and never
-  # double-counts the old one.
+  # Copy the usage counts to the `stats` branch before the server is replaced. Since 2.5 the old
+  # machine hands its counts to the new one on shutdown, so a deploy loses nothing; this snapshot
+  # is the fallback if that handover fails (and all there is when the running server is older:
+  # what it counts after this point is only in its "[stats] shutdown …" log line).
   stats:
     needs: build
     permissions:
