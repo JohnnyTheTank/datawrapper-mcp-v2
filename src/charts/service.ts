@@ -42,6 +42,7 @@ import {
   type DiffEntry,
   diff,
   isPlainObject,
+  keyed,
   mergePatches,
   splitPath,
 } from "../metadata/merge.js";
@@ -602,7 +603,7 @@ export async function buildChart(
       meta.describe!["number-append"] ??= u.append ?? "";
     }
     if (type.id === "tables" && unitCols.length) {
-      const columns = (meta.visualize!.columns as Record<string, Record<string, unknown>>) ?? {};
+      const columns = keyed(meta.visualize!.columns as Record<string, Record<string, unknown>>);
       for (const c of unitCols) {
         const u = data.units[c]!;
         const col = (columns[c] ??= {});
@@ -780,7 +781,7 @@ export async function buildChart(
 
   // Tables default every number column to '0,0' (integers). Keep the data's precision instead.
   if (type.id === "tables" && data?.kind === "inline") {
-    const columns = (meta.visualize!.columns as Record<string, Record<string, unknown>>) ?? {};
+    const columns = keyed(meta.visualize!.columns as Record<string, Record<string, unknown>>);
     data.columns.forEach((c, i) => {
       if (c.type !== "number" || columns[c.name]?.format) return;
       const decimals = Math.min(
@@ -1615,7 +1616,7 @@ function applyDurationFormats(
       v["tooltip-number-format"] = DURATION_FORMAT;
   }
   if (type.id === "tables") {
-    const columns = (v.columns as Record<string, Record<string, unknown>>) ?? {};
+    const columns = keyed(v.columns as Record<string, Record<string, unknown>>);
     for (const c of durations) (columns[c] ??= {}).format ??= DURATION_FORMAT;
     v.columns = columns;
   }
@@ -1758,7 +1759,12 @@ export async function updateChart(
 
   const metadataPatch: Record<string, unknown> = built.metadata;
   for (const path of input.unset ?? []) {
-    const parts = splitPath(path);
+    let parts: string[];
+    try {
+      parts = splitPath(path);
+    } catch (e) {
+      throw new ChartInputError(`unset: ${(e as Error).message}`);
+    }
     if (
       !["describe", "visualize", "data", "axes", "annotate", "publish", "custom"].includes(parts[0] ?? "")
     ) {

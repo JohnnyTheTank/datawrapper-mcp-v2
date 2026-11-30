@@ -580,6 +580,20 @@ export function parseCsv(text: string): { headers: string[]; rows: string[][]; d
  * Google Sheets edit/view links → their CSV export URL (Datawrapper's live-data fetch needs CSV).
  * Published-to-web CSV links are kept. Returns undefined for other URLs.
  */
+/** A link to a Google Sheet: https on docs.google.com below /spreadsheets/ (checked on the parsed URL). */
+export function isGoogleSheetUrl(url: string): boolean {
+  try {
+    const u = new URL(url);
+    return (
+      u.protocol === "https:" && u.hostname === "docs.google.com" && u.pathname.startsWith("/spreadsheets/")
+    );
+  } catch {
+    return false;
+  }
+}
+
+const isHttpUrl = (url: string) => /^https?:\/\//i.test(url);
+
 export function googleSheetCsvUrl(url: string): string | undefined {
   if (!/^https:\/\/docs\.google\.com\/spreadsheets\//.test(url)) return undefined;
   if (/\/pub\?.*output=csv|\/export\?.*format=csv|tqx=out:csv/.test(url)) return url;
@@ -619,6 +633,8 @@ export function normalizeData(input: DataInput): NormalizedData {
     );
   if (input.external_metadata_url && !input.external_url)
     throw new DataError("external_metadata_url only works together with external_url (live data).");
+  for (const k of ["external_url", "external_metadata_url"] as const)
+    if (input[k] && !isHttpUrl(input[k])) throw new DataError(`${k} must be an http(s) URL.`);
   if (input.external_url) {
     const sheetCsv = googleSheetCsvUrl(input.external_url);
     if (sheetCsv && sheetCsv !== input.external_url)
@@ -639,8 +655,10 @@ export function normalizeData(input: DataInput): NormalizedData {
     };
   }
   if (input.google_sheet) {
-    if (!/docs\.google\.com\/spreadsheets/.test(input.google_sheet)) {
-      throw new DataError("google_sheet must be a docs.google.com/spreadsheets URL.");
+    if (!isGoogleSheetUrl(input.google_sheet)) {
+      throw new DataError(
+        "google_sheet must be a Google Sheets link (https://docs.google.com/spreadsheets/…). For other sources use external_url.",
+      );
     }
     return {
       kind: "google_sheet",

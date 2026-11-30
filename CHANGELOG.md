@@ -1,5 +1,16 @@
 # Changelog — Datawrapper MCP V2
 
+## 2.5.1 — 2026-11-30
+
+### Security
+
+- **Reserved key names stay data.** `update_chart` refuses `unset` paths that contain `__proto__`, and columns or lines named `__proto__` or `constructor` are handled as ordinary names. Before, such a path or a table column with that name wrote into an object every request of the server process shares; the hosted server then answered no MCP request until it restarted.
+- **OAuth consent page:** a client counts as verified only when its `client_id` is one of the built-in entries.
+- **`data.google_sheet` accepts Google Sheets links only** (`https://docs.google.com/spreadsheets/…`, checked on the parsed URL). Before, any URL that contained that text was passed to Datawrapper, which fetched it, without the confirmation that `external_url` asks for. A sheet source set through raw `metadata.data["google-spreadsheet-src"]` is confirmed like an external URL. `external_url` and `external_metadata_url` must be http(s).
+- **Custom basemaps:** the size of `map.topojson` is checked before it is processed, and the rings of a topology may resolve to at most 1,000,000 points. Before, a small file whose rings repeated one arc could use up the server's memory.
+- **HTTP server:** `/mcp` and `/stats/handover` check the bearer token before they read a request body. Before, a body sent without `Content-Length` was read into memory first (up to 12 MB and 64 MB).
+- **Script embed code:** render-flag values (`search`, `logoId`) can no longer add attributes to the `<script>` tag (`$1`, `$'` in a value were expanded); `'` and `>` are escaped too.
+
 ## 2.5.0 — 2026-11-30
 
 From the Datawrapper blog (see `research/blog/findings.md`); every option was rendered against the live API.

@@ -7,15 +7,29 @@
 export type Json = null | boolean | number | string | Json[] | { [k: string]: Json };
 export type JsonObject = { [k: string]: Json };
 
+/** `Object.prototype` itself is not a plain object here: nothing may walk into it and write there. */
 export function isPlainObject(v: unknown): v is Record<string, unknown> {
-  return typeof v === "object" && v !== null && !Array.isArray(v);
+  return typeof v === "object" && v !== null && !Array.isArray(v) && v !== Object.prototype;
 }
+
+/**
+ * A map keyed by names that come from the caller (column and series names). It has no prototype,
+ * so "__proto__" or "constructor" are ordinary keys: reading them returns undefined instead of
+ * `Object.prototype`, which every request of the process shares.
+ */
+export function keyed<T>(source?: Record<string, T> | null): Record<string, T> {
+  return Object.assign(Object.create(null) as Record<string, T>, source);
+}
+
+/** The one key whose assignment changes an object's prototype instead of adding an entry. */
+const PROTO = "__proto__";
 
 /** Deep-merge `patch` into `base` with merge-patch semantics (returns a new object). */
 export function applyMergePatch<T>(base: T, patch: unknown): T {
   if (!isPlainObject(patch)) return patch as T;
   const out: Record<string, unknown> = isPlainObject(base) ? { ...base } : {};
   for (const [k, v] of Object.entries(patch)) {
+    if (k === PROTO) continue;
     if (v === null) delete out[k];
     else if (isPlainObject(v)) out[k] = applyMergePatch(out[k], v);
     else out[k] = v;
@@ -29,7 +43,7 @@ export function mergePatches(...patches: (Record<string, unknown> | undefined)[]
   for (const p of patches) {
     if (!p) continue;
     for (const [k, v] of Object.entries(p)) {
-      if (v === undefined) continue;
+      if (v === undefined || k === PROTO) continue;
       if (isPlainObject(v) && isPlainObject(out[k]))
         out[k] = mergePatches(out[k] as Record<string, unknown>, v);
       else out[k] = v;
@@ -50,11 +64,17 @@ export function setPath(target: Record<string, unknown>, path: string, value: un
   cur[parts[parts.length - 1]!] = value;
 }
 
-/** Paths use dots; a key that itself contains dots can be written in brackets: visualize.lines["GDP. real"]. */
+export class PathError extends Error {}
+
+/**
+ * Paths use dots; a key that itself contains dots can be written in brackets: visualize.lines["GDP. real"].
+ * A "__proto__" segment is refused: following it would leave the object and reach `Object.prototype`.
+ */
 export function splitPath(path: string): string[] {
   const parts: string[] = [];
   const re = /\[["']([^"']+)["']\]|([^.[\]]+)/g;
   for (let m = re.exec(path); m; m = re.exec(path)) parts.push((m[1] ?? m[2])!);
+  if (parts.includes(PROTO)) throw new PathError(`Path "${path}" contains the reserved key "${PROTO}".`);
   return parts;
 }
 

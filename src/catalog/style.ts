@@ -9,6 +9,7 @@
  */
 import * as z from "zod/v4";
 import type { NormalizedData } from "../data/normalize.js";
+import { keyed } from "../metadata/merge.js";
 import { defaultVisualize, optionsFor } from "./options.js";
 import { getChartType } from "./registry.js";
 import { applyExtraStyle, extraStyleFields } from "./style-extras.js";
@@ -502,7 +503,7 @@ export function applyStyle(
     } else if (family === "lines") {
       // Line charts: global switch + per-line switch.
       v.valueLabels = { enabled: on, show, placement: "outside", preventOverlap: true };
-      const lines = (v.lines as Record<string, Record<string, unknown>>) ?? {};
+      const lines = keyed(v.lines as Record<string, Record<string, unknown>>);
       for (const c of seriesCols) (lines[c] ??= {}).valueLabels = { enabled: on };
       v.lines = lines;
     } else if (has("valueLabels")) v.valueLabels = objectWith("valueLabels", { enabled: on, show });
@@ -532,7 +533,7 @@ export function applyStyle(
       p.data["column-format"] = cf;
     }
     if (typeId === "tables") {
-      const columns = (v.columns as Record<string, Record<string, unknown>>) ?? {};
+      const columns = keyed(v.columns as Record<string, Record<string, unknown>>);
       for (const c of cols) {
         const col = (columns[c] ??= {});
         if (style.number_format) col.format = style.number_format;
@@ -687,8 +688,8 @@ export function applyStyle(
       warnUnused(["title", "labels", "custom_labels", "reverse", "interactive", "orientation"]);
     } else if (typeId === "d3-lines") {
       // Line charts label each line directly or in a color key above (per line).
-      const lines = (v.lines as Record<string, Record<string, unknown>>) ?? {};
-      const cur = (current.lines as Record<string, Record<string, unknown>>) ?? {};
+      const lines = keyed(v.lines as Record<string, Record<string, unknown>>);
+      const cur = keyed(current.lines as Record<string, Record<string, unknown>>);
       for (const c of seriesCols)
         Object.assign((lines[c] ??= { ...(cur[c] ?? {}) }), { colorKey: enabled, directLabel: !enabled });
       v.lines = lines;
@@ -724,7 +725,7 @@ export function applyStyle(
           on: style.line_symbols === "none" ? "every" : style.line_symbols,
         });
       }
-      const lines = (v.lines as Record<string, Record<string, unknown>>) ?? {};
+      const lines = keyed(v.lines as Record<string, Record<string, unknown>>);
       for (const c of seriesCols) {
         const l = (lines[c] ??= {});
         if (style.line_width) l.width = LINE_WIDTH[style.line_width];
@@ -817,7 +818,7 @@ export function applyStyle(
     set("color_scale", ["colorscale", "heatmap"], (k: string) => objectWith(k, scale));
     if (typeId === "tables") {
       // The table heatmap is switched on per column.
-      const columns = (v.columns as Record<string, Record<string, unknown>>) ?? {};
+      const columns = keyed(v.columns as Record<string, Record<string, unknown>>);
       for (const c of style.number_columns ?? numericCols) (columns[c] ??= {}).heatmap = { enabled: true };
       v.columns = columns;
     }

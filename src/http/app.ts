@@ -287,6 +287,30 @@ export function createHttpApp(config: Config, opts: HttpOptions) {
     mcpBodyLimit >= 1024 * 1024
       ? `${Math.round(mcpBodyLimit / 1024 / 1024)} MB`
       : `${Math.round(mcpBodyLimit / 1024)} KB`;
+  // Origin, bearer token and rate limit need only the headers: they are checked before the body
+  // limit, which reads a body sent without Content-Length into memory to measure it.
+  const mcpAuth = new WeakMap<object, { auth: AuthInfo; key: string }>();
+  app.use("/mcp", async (c, next) => {
+    const req = c.req.raw;
+    const badOrigin = originValidationResponse(req, [
+      base.hostname,
+      "localhost",
+      "127.0.0.1",
+      ...(opts.allowedHosts ?? []),
+    ]);
+    if (badOrigin) return badOrigin;
+    if (!opts.noAuth) {
+      const auth = await gate(req);
+      if (auth instanceof Response) return auth;
+      const key = createHash("sha256").update(auth.token).digest("hex").slice(0, 32);
+      if (!limiter.take(key))
+        return c.json({ error: "rate_limited", error_description: "Too many requests; slow down." }, 429, {
+          "Retry-After": "10",
+        });
+      mcpAuth.set(c, { auth, key });
+    }
+    await next();
+  });
   app.use(
     "/mcp",
     bodyLimit({
@@ -307,21 +331,9 @@ export function createHttpApp(config: Config, opts: HttpOptions) {
   );
   app.all("/mcp", async (c) => {
     const req = c.req.raw;
-    const badOrigin = originValidationResponse(req, [
-      base.hostname,
-      "localhost",
-      "127.0.0.1",
-      ...(opts.allowedHosts ?? []),
-    ]);
-    if (badOrigin) return badOrigin;
-    if (opts.noAuth) return handler.fetch(req);
-    const auth = await gate(req);
-    if (auth instanceof Response) return auth;
-    const key = createHash("sha256").update(auth.token).digest("hex").slice(0, 32);
-    if (!limiter.take(key))
-      return c.json({ error: "rate_limited", error_description: "Too many requests; slow down." }, 429, {
-        "Retry-After": "10",
-      });
+    const checked = mcpAuth.get(c);
+    if (!checked) return handler.fetch(req); // noAuth: local single-user mode
+    const { auth, key } = checked;
     const extra = auth.extra ?? {};
     if (opts.stats && !(extra.userId && statsExclude.has(String(extra.userId)))) {
       opts.stats.record({
@@ -481,13 +493,18 @@ export function createHttpApp(config: Config, opts: HttpOptions) {
 
   // A process that shuts down sends its counts here; the platform routes the request to its
   // successor (the old machine no longer receives requests when it gets the signal).
-  app.use("/stats/handover", bodyLimit({ maxSize: 64 * 1024 * 1024 }));
-  app.post("/stats/handover", async (c) => {
-    const stats = opts.stats;
-    if (!stats || !opts.statsHandoverToken || stats.store.durable) return c.notFound();
+  // The token is checked before the body limit, so only the predecessor's body is ever read.
+  app.use("/stats/handover", async (c, next) => {
+    if (!opts.stats || !opts.statsHandoverToken || opts.stats.store.durable) return c.notFound();
     const auth = c.req.header("authorization") ?? "";
     if (!auth.startsWith("Bearer ") || !sameSecret(auth.slice(7).trim(), opts.statsHandoverToken))
       return c.json({ error: "unauthorized" }, 401, { "WWW-Authenticate": "Bearer" });
+    await next();
+  });
+  app.use("/stats/handover", bodyLimit({ maxSize: 64 * 1024 * 1024 }));
+  app.post("/stats/handover", async (c) => {
+    const stats = opts.stats;
+    if (!stats) return c.notFound();
     let body: unknown;
     try {
       body = await c.req.json();

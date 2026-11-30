@@ -7,6 +7,7 @@
  */
 import * as z from "zod/v4";
 import type { NormalizedData } from "../data/normalize.js";
+import { keyed } from "../metadata/merge.js";
 import { annotationId } from "./annotations.js";
 
 const color = z.union([z.string(), z.number().int().min(0)]);
@@ -508,8 +509,8 @@ export function applyExtraStyle(
   const isDots = family === "dots";
   const isColumns = family === "columns";
   const lines = () => {
-    const cur = (current.lines as Record<string, Record<string, unknown>>) ?? {};
-    const next = (v.lines as Record<string, Record<string, unknown>>) ?? {};
+    const cur = keyed(current.lines as Record<string, Record<string, unknown>>);
+    const next = keyed(v.lines as Record<string, Record<string, unknown>>);
     v.lines = next;
     return (c: string) => (next[c] ??= { ...(cur[c] ?? {}) });
   };
@@ -757,8 +758,8 @@ export function applyExtraStyle(
         v.yGridLabelAllColumns = pn.labels_all_panels;
       }
       if (pn.repeat || pn.hide || pn.titles) {
-        const curPanels = (current.panels as Record<string, Record<string, unknown>>) ?? {};
-        const panels: Record<string, Record<string, unknown>> = {};
+        const curPanels = keyed(current.panels as Record<string, Record<string, unknown>>);
+        const panels = keyed<Record<string, unknown>>();
         const panel = (c: string) => (panels[c] ??= { ...(curPanels[c] ?? {}) });
         const hide = (c: string) => Object.assign(panel(c), { showOnDesktop: false, showOnMobile: false });
         if (pn.repeat && typeId !== "multiple-lines")
@@ -911,8 +912,8 @@ export function applyExtraStyle(
     if (typeId !== "tables") unsupported("table");
     else {
       const t = style.table ?? {};
-      const columns = (v.columns as Record<string, Record<string, unknown>>) ?? {};
-      const curCols = (current.columns as Record<string, Record<string, unknown>>) ?? {};
+      const columns = keyed(v.columns as Record<string, Record<string, unknown>>);
+      const curCols = keyed(current.columns as Record<string, Record<string, unknown>>);
       const column = (c: string) => (columns[c] ??= { ...(curCols[c] ?? {}) });
       for (const c of known("table.bars", t.bars ?? [])) column(c).showAsBar = true;
       if (t.sparklines) {

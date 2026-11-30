@@ -42,6 +42,10 @@ export const KNOWN_CLIENTS: Record<string, { client_name: string; redirect_uris:
   },
 };
 
+/** Own entries only: a client_id is caller input and must not match anything inherited. */
+const knownClient = (clientId: string) =>
+  Object.hasOwn(KNOWN_CLIENTS, clientId) ? KNOWN_CLIENTS[clientId] : undefined;
+
 export class ClientError extends Error {}
 
 /**
@@ -162,7 +166,7 @@ async function fetchCimd(url: URL): Promise<ResolvedClient> {
     ? doc.redirect_uris.filter((u): u is string => typeof u === "string" && validRedirectUri(u))
     : [];
   if (!redirectUris.length) throw new ClientError("client metadata document has no valid redirect_uris");
-  const known = KNOWN_CLIENTS[url.href];
+  const known = knownClient(url.href);
   return {
     clientId: url.href,
     name:
@@ -185,7 +189,7 @@ export async function resolveClient(keys: TokenKeys, clientId: string): Promise<
       try {
         return await fetchCimd(new URL(clientId));
       } catch (e) {
-        const known = KNOWN_CLIENTS[clientId];
+        const known = knownClient(clientId);
         if (!known) {
           cimdFailures.set(clientId, (e as Error).message);
           throw e;

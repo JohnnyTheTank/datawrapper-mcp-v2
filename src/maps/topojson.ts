@@ -22,7 +22,19 @@ export interface Topology {
 export const MAX_TOPOJSON_BYTES = 2_000_000;
 export const RECOMMENDED_TOPOJSON_BYTES = 500_000;
 
+/**
+ * Most points all rings together may have once their arc references are resolved. A ring can name
+ * the same arc any number of times, so a small file could otherwise expand without bound; a real
+ * 2 MB basemap stays far below this.
+ */
+export const MAX_RING_POINTS = 1_000_000;
+
 export class TopoJsonError extends Error {}
+
+const tooLarge = (bytes: number) =>
+  new TopoJsonError(
+    `The TopoJSON is ${(bytes / 1e6).toFixed(1)} MB; Datawrapper accepts at most 2 MB. Simplify it, e.g. with mapshaper (-simplify 5% keep-shapes).`,
+  );
 
 function decodeArcs(t: Topology): Pos[][] {
   if (!t.transform) return t.arcs;
@@ -39,12 +51,22 @@ function decodeArcs(t: Topology): Pos[][] {
   });
 }
 
-function ringCoords(ring: number[], arcs: Pos[][]): Pos[] {
+/** Points still allowed for the rings of one topology (counts down). */
+type Budget = { points: number };
+
+function ringCoords(ring: number[], arcs: Pos[][], budget: Budget): Pos[] {
   const out: Pos[] = [];
   for (const i of ring) {
-    const arc = i >= 0 ? arcs[i] : arcs[~i]?.slice().reverse();
+    const arc = i >= 0 ? arcs[i] : arcs[~i];
     if (!arc) throw new TopoJsonError(`Arc index ${i} does not exist.`);
-    out.push(...(out.length ? arc.slice(1) : arc));
+    budget.points -= arc.length;
+    if (budget.points < 0)
+      throw new TopoJsonError(
+        `The TopoJSON's rings have more than ${MAX_RING_POINTS.toLocaleString("en-US")} points in total (rings that repeat the same arcs?). Simplify it, e.g. with mapshaper.`,
+      );
+    const skip = out.length ? 1 : 0;
+    if (i >= 0) for (let k = skip; k < arc.length; k++) out.push(arc[k]!);
+    else for (let k = arc.length - 1 - skip; k >= 0; k--) out.push(arc[k]!);
   }
   return out;
 }
@@ -86,10 +108,10 @@ const reverseRing = (ring: number[]) =>
     .map((i) => ~i);
 
 /** Wind outer rings and holes the way d3-geo expects. Returns the number of rings reversed. */
-function fixPolygon(rings: number[][], arcs: Pos[][]): number {
+function fixPolygon(rings: number[][], arcs: Pos[][], budget: Budget): number {
   let fixed = 0;
   rings.forEach((ring, k) => {
-    const coords = ringCoords(ring, arcs);
+    const coords = ringCoords(ring, arcs, budget);
     if (coords.length < 4) return;
     const small = sphericalRingArea(coords) < 2 * Math.PI;
     // Outer rings enclose the small side; holes are wound the other way.
@@ -153,8 +175,11 @@ export function geojsonToTopology(input: { type?: string; features?: unknown[] }
 }
 
 export function prepareTopology(input: unknown, keyAttr: string, labelAttr?: string): CustomBasemap {
+  if (!input || typeof input !== "object") throw new TopoJsonError("map.topojson must be a TopoJSON object.");
+  // Checked before any work is done on it. GeoJSON gets some room: its topology is a little smaller.
+  const inputBytes = JSON.stringify(input).length;
+  if (inputBytes > 2 * MAX_TOPOJSON_BYTES) throw tooLarge(inputBytes);
   let t = structuredClone(input) as Topology;
-  if (!t || typeof t !== "object") throw new TopoJsonError("map.topojson must be a TopoJSON object.");
   const geoWarnings: string[] = [];
   if ((t as { type?: string }).type === "FeatureCollection" || (t as { type?: string }).type === "Feature") {
     t = geojsonToTopology(t as never);
@@ -183,11 +208,12 @@ export function prepareTopology(input: unknown, keyAttr: string, labelAttr?: str
       "The coordinates are not longitude/latitude (WGS84), e.g. a projected file in metres. Reproject it first, e.g. in mapshaper: -proj wgs84.",
     );
   let fixed = 0;
+  const budget: Budget = { points: MAX_RING_POINTS };
   const keys: string[] = [];
   let missingKey = 0;
   for (const g of regions) {
-    if (g.type === "Polygon") fixed += fixPolygon(g.arcs as number[][], arcs);
-    else for (const p of g.arcs as number[][][]) fixed += fixPolygon(p, arcs);
+    if (g.type === "Polygon") fixed += fixPolygon(g.arcs as number[][], arcs, budget);
+    else for (const p of g.arcs as number[][][]) fixed += fixPolygon(p, arcs, budget);
     const key = g.properties?.[keyAttr];
     if (key === undefined || key === null || key === "") missingKey++;
     else keys.push(String(key));
@@ -206,10 +232,7 @@ export function prepareTopology(input: unknown, keyAttr: string, labelAttr?: str
   if (fixed)
     warnings.push(`Reversed ${fixed} ring(s) that were wound the wrong way for Datawrapper's renderer.`);
   const json = JSON.stringify(t);
-  if (json.length > MAX_TOPOJSON_BYTES)
-    throw new TopoJsonError(
-      `The TopoJSON is ${(json.length / 1e6).toFixed(1)} MB; Datawrapper accepts at most 2 MB. Simplify it, e.g. with mapshaper (-simplify 5% keep-shapes).`,
-    );
+  if (json.length > MAX_TOPOJSON_BYTES) throw tooLarge(json.length);
   if (json.length > RECOMMENDED_TOPOJSON_BYTES)
     warnings.push(
       `The TopoJSON is ${Math.round(json.length / 1000)} KB; below 500 KB loads faster (simplify it, e.g. with mapshaper).`,

@@ -5,6 +5,7 @@ import { APP_TOOL_META } from "../app/meta.js";
 import { renderPreview } from "../charts/preview.js";
 import { chartUrls, createChart, editorUrl, updateChart } from "../charts/service.js";
 import { chartContentFields, previewField } from "../charts/spec.js";
+import { isGoogleSheetUrl } from "../data/normalize.js";
 import { DatawrapperApiError } from "../dw/client.js";
 import type { Chart, LoginStep } from "../dw/types.js";
 import { plural } from "../lib/text.js";
@@ -32,11 +33,22 @@ const externalConfirmed = z
     "Only used when the call sets a new external_url or external_metadata_url: true means the user explicitly approved letting Datawrapper fetch that exact URL. Without it, clients with elicitation show a confirmation dialog.",
   );
 
-/** URLs Datawrapper's servers would fetch for this call (live data and live metadata), incl. raw metadata. */
+/**
+ * URLs Datawrapper's servers would fetch for this call (live data and live metadata), incl. raw
+ * metadata. The raw sheet field takes any URL, so it counts unless it is a real Google Sheets link
+ * (data.google_sheet accepts nothing else and needs no entry here).
+ */
 function externalUrls(input: { data?: unknown; metadata?: Record<string, unknown> }): string[] {
   const d = (input.data ?? {}) as Record<string, unknown>;
   const raw = (input.metadata?.data ?? {}) as Record<string, unknown>;
-  const urls = [d.external_url, d.external_metadata_url, raw["external-data"], raw["external-metadata"]];
+  const sheet = raw["google-spreadsheet-src"];
+  const urls = [
+    d.external_url,
+    d.external_metadata_url,
+    raw["external-data"],
+    raw["external-metadata"],
+    typeof sheet === "string" && !isGoogleSheetUrl(sheet) ? sheet : undefined,
+  ];
   return [...new Set(urls.filter((u): u is string => typeof u === "string" && u.trim() !== ""))];
 }
 
@@ -220,7 +232,11 @@ export function registerChartTools({ server, client, config }: ToolEnv) {
       if (requested.length) {
         // Only URLs the chart does not use yet need a confirmation.
         const current = (await client().getChart(input.chart_id, signal)).metadata.data ?? {};
-        const known = [current["external-data"], current["external-metadata"]];
+        const known = [
+          current["external-data"],
+          current["external-metadata"],
+          current["google-spreadsheet-src"],
+        ];
         const stop = confirmExternal(
           requested.filter((u) => !known.includes(u)),
           input.user_confirmed,

@@ -52,7 +52,13 @@ function flagEntries(flags: RenderFlags): [string, string][] {
   return out;
 }
 
-const escapeAttr = (s: string) => s.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
+const escapeAttr = (s: string) =>
+  s
+    .replace(/&/g, "&amp;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;");
 
 /** Append render flags as query parameters to every dwcdn iframe `src`. */
 export function withIframeFlags(code: string, flags: RenderFlags): string {
@@ -70,7 +76,11 @@ export function withScriptFlags(code: string, flags: RenderFlags): string {
   const entries = flagEntries(flags);
   if (!entries.length) return code;
   const attrs = entries.map(([k, v]) => ` data-${k}="${escapeAttr(v)}"`).join("");
-  return code.replace(/(<script\b[^>]*\bsrc="[^"]*\/embed\.js"[^>]*?)(\s*>)/, `$1${attrs}$2`);
+  // A function, not a replacement string: flag values may contain "$1" or "$'", which a string would expand.
+  return code.replace(
+    /(<script\b[^>]*\bsrc="[^"]*\/embed\.js"[^>]*?)(\s*>)/,
+    (_m, pre: string, post: string) => `${pre}${attrs}${post}`,
+  );
 }
 
 export function ampCode(o: {
