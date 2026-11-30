@@ -1,0 +1,3 @@
+{"t": "2026-01-01T10:00:00.000Z", "tool": "get_chart", "args": {"chart_id": "line2"}, "isError": false, "chars": 600, "ms": 4}
+{"t": "2026-01-01T10:00:01.000Z", "tool": "update_chart", "args": {"chart_id": "line2", "style": {"series_colors": {"France": "orange-ish"}}}, "isError": true, "chars": 120, "ms": 3}
+{"t": "2026-01-01T10:00:02.000Z", "tool": "update_chart", "args": {"chart_id": "line2", "style": {"series_colors": {"France": "#f28c28"}}}, "isError": false, "chars": 300, "ms": 9}

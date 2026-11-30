@@ -22,6 +22,26 @@ npx vite --config app/harness/vite.config.ts   # chart-viewer dev harness (http:
 
 The harness replays a sample result by default. Open `http://localhost:5199/?live=<chart_id>` to drive the viewer against your local server and a real chart: every button calls the real tools (Publish really publishes), and the token from `.env` stays in the Vite process. `?n=2` mounts two viewers (supersession), `?theme=dark` starts dark, `?fs=0` hides the fullscreen control.
 
+## Agent evals
+
+The evals let an agent solve realistic tasks with this server's tools and check the outcome by machine. They need no Datawrapper token and use no API quota: [`scripts/eval/server.ts`](../scripts/eval/server.ts) is the real server on a fake Datawrapper API ([`scripts/eval/fake-api.ts`](../scripts/eval/fake-api.ts)). The agent is `claude -p`, so the runs use the Claude account the CLI is signed in to.
+
+```bash
+npx tsx scripts/eval/run.ts --dry-run                       # the plan and one claude command, nothing runs
+npx tsx scripts/eval/run.ts --tasks 'update-*' --variants full --reps 1   # a small run
+npx tsx scripts/eval/run.ts --suite all --models haiku,sonnet             # everything: tasks × variants × models × 3 repetitions
+npx tsx scripts/eval/score.ts evals/results/<run> --detail  # score again, with a row per task and the failed checks
+```
+
+`run.ts` prints one table per variant: share of passed checks, fully passed runs, tool calls, error calls, input tokens, result characters and turns per run. Input tokens count everything the model read over all turns (fresh, cache-written and cache-read), so a tool list of 155,000 characters shows up as about 68,000 tokens per turn. Three tasks, run once with Haiku and all schemas in context, used about 0.9 million input tokens. A run that did not finish (timeout, error) fails all its checks and is listed below the table; delete its directory and start `run.ts` with the same `--out` to repeat only that run.
+
+- **Tasks** are in [`evals/tasks.json`](../evals/tasks.json) (21, five of them change a seeded chart with `update_chart`) and [`evals/skills-tasks.json`](../evals/skills-tasks.json) (7 that need a recipe from the skills). A task has a prompt, optional `seed` charts and folders, `checks` and a `budget`. Check kinds are `equals`, `contains`, `matches`, `exists`, `count`, `any` and `custom` (named checkers such as `color-is` or `regions-matched`); the paths they read are described at the top of [`scripts/eval/checks.ts`](../scripts/eval/checks.ts). Seed charts come from [`evals/seeds.json`](../evals/seeds.json), which `npx tsx scripts/eval/make-seeds.ts` rebuilds.
+- **Variants** are in [`evals/variants.json`](../evals/variants.json): environment variables for the eval server (`DW_TOOL_SCHEMA`, `DW_MCP_INSTRUCTIONS`, `EVAL_SKILLS` for another skills folder) and `toolSearch`. Claude Code defers MCP tools by default and loads their schemas through its ToolSearch tool; `"toolSearch": false` starts claude with `ENABLE_TOOL_SEARCH=false`, which puts every tool schema into the context from the first request. That is the condition in which the size of `tools/list` matters most.
+- **Isolation.** claude gets only the eval server (`--strict-mcp-config`), no built-in tools, no settings or skills, and an empty working directory outside the repository, with `CLAUDE_CODE_DISABLE_CLAUDE_MDS` and `CLAUDE_CODE_DISABLE_AUTO_MEMORY` set. Started inside the repository, the agent read this project's `CLAUDE.md` and the user's memory.
+- **Limits of the fake API.** It knows two basemaps (`germany-states`, `world-2019`), keeps charts, data, folders and publish state, and answers every PNG export with a 1×1 image, so agents cannot judge a preview. Checks look at chart metadata, never at a rendering.
+
+An agent that has only a shell can use the same fake API through [`scripts/eval-tool.ts`](../scripts/eval-tool.ts).
+
 ## Architecture
 
 ```mermaid

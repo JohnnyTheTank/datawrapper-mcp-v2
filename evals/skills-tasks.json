@@ -1,59 +1,204 @@
 {
-  "description": "Tasks that only succeed when the agent finds a recipe or rule in the skills (get_guide). Run offline with scripts/eval-tool.ts (fake Datawrapper API, no quota); checks are verified on the chart state in <run-dir>/charts.json.",
+  "description": "Tasks that only succeed when the agent finds a recipe or rule in the skills (get_guide). Checks are machine-readable (kinds and paths: scripts/eval/checks.ts); `label` says the same in plain words. `seed` names charts from evals/seeds.json and folders that exist before the agent starts. Run and score with scripts/eval/run.ts (see docs/development.md).",
   "tasks": [
     {
       "id": "forecast",
       "prompt": "Line chart of our revenue in million euros. 2025 and 2026 are forecasts and must look clearly different from the actual figures.\nYear,Revenue\n2019,12\n2020,11\n2021,14\n2022,17\n2023,19\n2024,22\n2025,24\n2026,27",
       "checks": [
-        "type == d3-lines",
-        "a forecast column has a dash style in visualize.lines",
-        "the forecast column also holds the last actual value (no gap between the lines)"
+        {
+          "label": "type == d3-lines",
+          "kind": "equals",
+          "path": "chart.type",
+          "value": "d3-lines"
+        },
+        {
+          "label": "a forecast column has a dash style in visualize.lines",
+          "kind": "matches",
+          "path": "chart.metadata.visualize.lines.*.dash",
+          "pattern": "^style[1-9]$"
+        },
+        {
+          "label": "the forecast column also holds the last actual value (no gap between the lines)",
+          "kind": "custom",
+          "name": "series-share-a-point"
+        }
       ]
     },
     {
       "id": "gaps",
       "prompt": "Line chart with two series: a quarterly sentiment index and a yearly GDP index that only has a value in the first quarter of each year. Both should be drawn as continuous lines.\nQuarter,Sentiment,GDP\n2022-Q1,98,100\n2022-Q2,95,\n2022-Q3,93,\n2022-Q4,96,\n2023-Q1,99,101\n2023-Q2,101,\n2023-Q3,100,\n2023-Q4,102,\n2024-Q1,104,103",
       "checks": [
-        "type == d3-lines",
-        "visualize.lines.GDP.connectMissingPoints == true (or the chart-wide flag)"
+        {
+          "label": "type == d3-lines",
+          "kind": "equals",
+          "path": "chart.type",
+          "value": "d3-lines"
+        },
+        {
+          "label": "visualize.lines.GDP.connectMissingPoints == true (or the chart-wide flag)",
+          "kind": "any",
+          "of": [
+            {
+              "label": "lines.GDP.connectMissingPoints",
+              "kind": "equals",
+              "path": "chart.metadata.visualize.lines.GDP.connectMissingPoints",
+              "value": true
+            },
+            {
+              "label": "chart-wide connectMissingPoints",
+              "kind": "equals",
+              "path": "chart.metadata.visualize.connectMissingPoints",
+              "value": true
+            }
+          ]
+        }
       ]
     },
     {
       "id": "reference-line",
       "prompt": "Small multiples of the unemployment rate in North, South, East and West, one panel each. Show the national rate in every panel so readers can compare each region with it.\nYear,National,North,South,East,West\n2019,5.0,4.1,6.2,7.0,3.9\n2020,5.9,5.0,7.1,8.2,4.6\n2021,5.7,4.8,6.9,7.9,4.4\n2022,5.3,4.4,6.5,7.3,4.1\n2023,5.5,4.6,6.6,7.6,4.2",
-      "checks": ["type == multiple-lines", "visualize.lines.National.repeat.enabled == true"]
+      "checks": [
+        {
+          "label": "type == multiple-lines",
+          "kind": "equals",
+          "path": "chart.type",
+          "value": "multiple-lines"
+        },
+        {
+          "label": "visualize.lines.National.repeat.enabled == true",
+          "kind": "equals",
+          "path": "chart.metadata.visualize.lines.National.repeat.enabled",
+          "value": true
+        }
+      ]
     },
     {
       "id": "band",
       "prompt": "Line chart of the estimated number of visitors with its uncertainty: the Low and High columns are the bounds of the estimate.\nYear,Estimate,Low,High\n2020,120,100,140\n2021,135,112,160\n2022,150,121,182\n2023,170,133,210",
       "checks": [
-        "type == d3-lines",
-        "visualize.custom-area-fills has a fill between Low and High",
-        "the Low and High lines are invisible"
+        {
+          "label": "type == d3-lines",
+          "kind": "equals",
+          "path": "chart.type",
+          "value": "d3-lines"
+        },
+        {
+          "label": "visualize.custom-area-fills has a fill between Low and High",
+          "kind": "any",
+          "of": [
+            {
+              "label": "fill from Low to High",
+              "kind": "count",
+              "path": "chart.metadata.visualize.custom-area-fills",
+              "where": {
+                "from": "Low",
+                "to": "High"
+              },
+              "min": 1
+            },
+            {
+              "label": "fill from High to Low",
+              "kind": "count",
+              "path": "chart.metadata.visualize.custom-area-fills",
+              "where": {
+                "from": "High",
+                "to": "Low"
+              },
+              "min": 1
+            }
+          ]
+        },
+        {
+          "label": "the Low line is invisible",
+          "kind": "equals",
+          "path": "chart.metadata.visualize.lines.Low.width",
+          "value": "invisible"
+        },
+        {
+          "label": "the High line is invisible",
+          "kind": "equals",
+          "path": "chart.metadata.visualize.lines.High.width",
+          "value": "invisible"
+        }
       ]
     },
     {
       "id": "colors-other",
       "prompt": "Bar chart of the electricity mix. Give every source its own color.\nSource,Share\nWind,28\nSolar,14\nGas,13\nCoal,22\nNuclear,6\nHydro,4\nOther,13",
       "checks": [
-        "type == d3-bars",
-        "the color of 'Other' is a grey (r, g and b within 12 of each other)",
-        "no pure saturated colors like #ff0000"
+        {
+          "label": "type == d3-bars",
+          "kind": "equals",
+          "path": "chart.type",
+          "value": "d3-bars"
+        },
+        {
+          "label": "the color of 'Other' is a grey (r, g and b within 12 of each other)",
+          "kind": "custom",
+          "name": "color-is",
+          "path": "chart.metadata.visualize.color-category.map.Other",
+          "args": {
+            "family": "grey"
+          }
+        },
+        {
+          "label": "no pure saturated colors like #ff0000",
+          "kind": "custom",
+          "name": "no-saturated-colors",
+          "path": "chart.metadata.visualize.color-category.map.*"
+        }
       ]
     },
     {
       "id": "lollipop",
       "prompt": "Make a lollipop chart of population growth in percent for these cities.\nCity,Growth\nLeipzig,31\nBerlin,27\nMunich,22\nHamburg,18\nCologne,12",
-      "checks": ["type == d3-scatter-plot", "visualize.custom-lines has 5 lines (one stem per city)"]
+      "checks": [
+        {
+          "label": "type == d3-scatter-plot",
+          "kind": "equals",
+          "path": "chart.type",
+          "value": "d3-scatter-plot"
+        },
+        {
+          "label": "visualize.custom-lines has 5 lines (one stem per city)",
+          "kind": "matches",
+          "path": "chart.metadata.visualize.custom-lines",
+          "pattern": "^\\s*(?:[^\\n]+\\n){4}[^\\n]+\\s*$"
+        }
+      ]
     },
     {
       "id": "lines-lockdown",
-      "prompt": "Make a line chart of unemployment in Germany and France (data below), highlight Germany, start the y axis at zero and shade the first lockdown (March–June 2020).\nMonth,Germany,France\n2019-10,3.1,8.4\n2020-01,3.4,7.9\n2020-04,4.1,7.3\n2020-07,4.4,9.0\n2020-10,4.3,8.0\n2021-01,4.0,8.0",
+      "prompt": "Make a line chart of unemployment in Germany and France (data below, source: Eurostat), highlight Germany, start the y axis at zero and shade the first lockdown (March–June 2020).\nMonth,Germany,France\n2019-10,3.1,8.4\n2020-01,3.4,7.9\n2020-04,4.1,7.3\n2020-07,4.4,9.0\n2020-10,4.3,8.0\n2021-01,4.0,8.0",
       "checks": [
-        "type == d3-lines",
-        "visualize.highlighted-series contains Germany",
-        "visualize.custom-range-y[0] == 0",
-        "range-annotations has 1 x range"
+        {
+          "label": "type == d3-lines",
+          "kind": "equals",
+          "path": "chart.type",
+          "value": "d3-lines"
+        },
+        {
+          "label": "visualize.highlighted-series contains Germany",
+          "kind": "contains",
+          "path": "chart.metadata.visualize.highlighted-series",
+          "value": "Germany"
+        },
+        {
+          "label": "visualize.custom-range-y[0] == 0",
+          "kind": "equals",
+          "path": "chart.metadata.visualize.custom-range-y[0]",
+          "value": 0
+        },
+        {
+          "label": "range-annotations has 1 x range",
+          "kind": "count",
+          "path": "chart.metadata.visualize.range-annotations",
+          "where": {
+            "type": "x",
+            "display": "range"
+          },
+          "value": 1
+        }
       ]
     }
   ]
