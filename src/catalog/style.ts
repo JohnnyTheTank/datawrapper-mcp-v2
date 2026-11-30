@@ -25,12 +25,14 @@ export const styleSchema = z
       .record(z.string(), z.string())
       .optional()
       .describe(
-        "Colors per series/category: {'Germany': '#c71e1d'}. Keys are column names (lines, columns) or category values (bars, pies, scatter color column, categorical maps).",
+        "Colors per series/category: {'Germany': '#c71e1d'}. Keys are column names (lines, columns) or category values (bars, pies, scatter color column, categorical maps). Readers tell about 7 colors apart; grey reads as context or as a rest category ('Other', 'No data').",
       ),
     highlight: z
       .array(z.string())
       .optional()
-      .describe("Series (column names) or categories (row labels) to highlight; everything else turns grey."),
+      .describe(
+        "Series (column names) or categories (row labels) to highlight; everything else turns grey. One to three highlighted items keep a chart with many series readable.",
+      ),
     negative_color: z.string().optional().describe("Hex color for negative values (bars/columns)."),
     sort: z
       .enum(["desc", "asc", "none"])
@@ -185,7 +187,9 @@ export const styleSchema = z
         center: z.number().optional().describe("Midpoint for diverging scales."),
       })
       .optional()
-      .describe("Choropleth/symbol maps and table heatmaps: color gradient."),
+      .describe(
+        "Choropleth/symbol maps and table heatmaps: color gradient. Steps suit reading off values, a continuous scale shows the overall pattern; breaks 'quantiles' bring out the regional pattern, 'equidistant' the outliers; values around a midpoint (0, an average) take `center` with a diverging palette.",
+      ),
     tooltip: z
       .union([
         z.literal(false),

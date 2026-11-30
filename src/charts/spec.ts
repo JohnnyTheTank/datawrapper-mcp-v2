@@ -10,12 +10,16 @@ export const describeFields = {
     .string()
     .max(500)
     .optional()
-    .describe("Headline. State the takeaway, e.g. 'Unemployment fell to a 20-year low'."),
+    .describe(
+      "Headline: the takeaway as a sentence with a verb, e.g. 'Unemployment fell to a 20-year low'. About 80 characters fit on two phone lines.",
+    ),
   intro: z
     .string()
     .max(2000)
     .optional()
-    .describe("Description below the title (HTML allowed: <b>, <i>, <a>)."),
+    .describe(
+      "Description below the title: what is shown, the unit and the time frame (HTML allowed: <b>, <i>, <a>).",
+    ),
   notes: z.string().max(2000).optional().describe("Footnote below the chart (methodology, definitions)."),
   byline: z.string().max(300).optional().describe("Author credit."),
   source_name: z.string().max(300).optional().describe("Data source name, e.g. 'Eurostat'."),

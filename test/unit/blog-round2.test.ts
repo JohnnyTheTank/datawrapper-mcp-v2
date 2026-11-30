@@ -263,3 +263,17 @@ describe("checks", () => {
     ).toMatch(/"Sonstige" has a color of its own/);
   });
 });
+
+describe("chart forms without a type of their own", () => {
+  it("point to the recipe instead of 'unknown chart type'", () => {
+    expect(() => resolveTypeOrThrow("lollipop")).toThrow(
+      /not a chart type of its own: it is a scatter plot.*recipes\.md/,
+    );
+    expect(() => resolveTypeOrThrow("beeswarm")).toThrow(/closest form is a strip plot/);
+    expect(() => resolveTypeOrThrow("population pyramid")).toThrow(/d3-bars-split/);
+    expect(() => resolveTypeOrThrow("slope chart")).toThrow(/get_guide\('choosing-a-chart'\)/);
+    expect(() => resolveTypeOrThrow("foo")).toThrow(/Unknown chart type "foo"/);
+    expect(resolveTypeOrThrow("pie").id).toBe("d3-pies");
+    expect(resolveTypeOrThrow("line").id).toBe("d3-lines");
+  });
+});
