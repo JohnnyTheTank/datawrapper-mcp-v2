@@ -34,6 +34,10 @@ From the Datawrapper blog (see `research/blog/findings.md`); every option was re
 - **Tooltips:** the local check accepts lambdas (`f(d) = …`) in array functions; the skill documents SORT/MAP/FILTER/SLICE.
 - **New hints:** a "Total" column inside a stacked chart, titles over 100 characters, skewed values on an evenly spaced choropleth scale, more than 12 panels, area charts with fewer than 6 dates.
 
+### Guidance (third batch)
+
+- Skills: surveys and polls, small multiples, log scales, dual-axis alternatives, titles and where text goes, right-to-left locales, table design, what to map (specific basemaps, small samples, two-party maps, cartograms), locator-map tips, a second signal besides color, and two rendered scatter recipes (strip plot with jitter, lollipop).
+
 ### Usage statistics (HTTP)
 
 - **Each user is counted once, also across restarts and deploys.** Users are counted through keyed hashes of the user id (HMAC-SHA256, key `STATS_SECRET` or derived from `OAUTH_SECRET`) instead of a random salt per process: one hash per day and a separate one per month, which cannot be linked to each other. Before, everyone active before and after a restart was counted twice that day.

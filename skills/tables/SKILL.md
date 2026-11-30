@@ -96,3 +96,7 @@ Live-updating sparklines/heatmaps: add placeholder date columns filled with 0 so
 - Heatmap only one meaningful column or a block of comparable columns — not IDs or years.
 - Hide low-value columns on mobile; keep ≤ 4 columns visible on phones.
 - Long tables: search + pagination; highlight the reader's likely row with `rows`.
+- Wide tables (many columns): light row stripes or a heatmap help the eye stay in the row. Colored cells: pastel backgrounds with dark text; saturated colors only for text or small marks.
+- One color gradient across comparable columns (same unit) so colors compare; separate gradients per column only when units differ — and say so.
+- Sparklines each have their own scale unless `rangeMin`/`rangeMax` are set in `visualize.columns` — shapes compare, heights do not. Add first/last or change columns for the numbers.
+- An explanatory column ("What it means") can do more than a second number column.

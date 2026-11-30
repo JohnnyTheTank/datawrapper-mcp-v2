@@ -66,6 +66,13 @@ Preparing files in mapshaper: `-simplify 5% keep-shapes` (size), `-dissolve <id>
 - `map.zoomable: true` lets readers zoom; `map.mini_map: {type: "region"}` then shows the visible part.
 - Translated region names: match on the basemap's key column (codes or English names) and show your translated column in tooltips and labels; `language` only translates footer and separators.
 - Mention the year of boundaries if regions changed (district reforms).
+- Use the most specific basemap (one country's districts, not the world with everything else hidden) and the finest region level the data supports — averages over large regions hide the pattern.
+- Regions with too few observations (small samples, few listings): leave them without a value so they stay grey, and say why in the notes.
+- Two parties or options: map the winner's margin (diverging scale, centered on 0) rather than one party's share, or one map per party.
+- When the message is "how many people", not "where": a cartogram basemap (`find_basemap("cartogram")`) or a symbol map sized by population; a choropleth gives empty land the most ink.
+- Two variables at once: a scatter plot shows the relationship better than a bivariate map; keep the map for the one variable where geography matters.
+- Symbol maps next to each other need the same size scale, or sizes cannot be compared.
+- Several points at the same address hide each other: nudge them apart slightly or group them (`map.group_symbols`).
 
 ## Symbol maps (`d3-maps-symbols`)
 

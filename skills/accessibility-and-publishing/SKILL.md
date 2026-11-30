@@ -34,6 +34,8 @@ Do not repeat the title verbatim; do include the numbers the reader would otherw
 - The server warns when two of your colors look alike for colorblind readers, when a sequential scale's lightness is not monotonic and when diverging data has no `center`.
 - Transparency: 8-digit hex (`#cc000080` = 50 %).
 - Dark mode: `style.dark_mode: "auto"` adapts your colors automatically; `"auto_keep_colors"` keeps them (text and backgrounds still adapt). Only use `auto` if the host site has a dark mode that follows `prefers-color-scheme`; sites with their own light/dark toggle set `?dark=true/false` (or `data-dark`) themselves. Colored HTML in titles is not adapted — use `class="hide-in-dark"`/`"hide-in-light"` variants.
+- Color is never the only signal: add direct labels, line dashes (`series_styles`), symbols or patterns, and sort so position tells the same story.
+- Complex charts and maps: offer the numbers too — a table next to it, or `style.footer_buttons: ["get-the-data"]`.
 
 ## Publishing
 

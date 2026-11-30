@@ -77,8 +77,9 @@ The server handles annotations for you: `annotations` are **appended** to existi
 
 ## Writing
 
-- **Title** states the finding: "Rents rose fastest in Leipzig", not "Rents 2015–2024".
-- **Intro**: what is shown, unit, time frame. One or two sentences.
+- **Title** states the finding with a verb: "Rents rose fastest in Leipzig", not "Rents 2015–2024". One or two lines on a phone (about 60–80 characters); the rest goes to the intro.
+- **Intro**: what is shown, unit, time frame. One or two sentences. Say what is easy to miss: "selected countries", the last data year, an axis that does not start at zero, panels with their own scales.
+- **Where text goes**: what the chart already shows, said again where it happens → annotation. Additional facts → intro. How it was measured → notes. Units belong in the number format (`number_append`), not only in the title.
 - **Notes**: definitions, methodology, data gaps.
 - **Source** always. **Alt text** always (see accessibility-and-publishing).
 - Rename columns before upload: `gdp_pc_ppp` → `GDP per capita (PPP)`.
@@ -95,6 +96,8 @@ The server handles annotations for you: `annotations` are **appended** to existi
 - **Durations** (race or travel times) as `h:mm:ss` cells are uploaded as seconds and shown as `2:21:33` (number format `00:00:00`) on axes, bar labels and tooltips; ticks fall on whole minutes.
 - **Times of day**: a line chart over one day (`2025-01-01 06:00` …) gets an hour axis (`H:mm`); annotations keep the time.
 - **Calendar / strip of days**: scatter plot with a date `x`, the value as `y` and a category column as `color` (weekday, holiday) — every day is a dot; `trend_line: "quadratic"` shows the seasonal curve.
+- **Strip plot (distribution per group)**: scatter with the value as `x` and the group as a number `y` (1, 2, 3) plus a small random offset you add to the data (±0.25) so dots do not hide each other; `color` = group column. `axis_position: {y: "off"}`, `grid: "labels"` (keeps the x labels; `"off"` removes them too), `y_range: [0.4, groups + 0.6]`, group names as text annotations (`x` left of the data, `align: "mr"`) with an `x_range` that leaves room for them. A short vertical `custom_lines` segment per group marks the median.
+- **Lollipop**: scatter with the value as `x` and the row number as `y`; one `custom_lines` entry per row `{points: [[0, row], [value, row]]}`, labels as text annotations right of the dot (`dx: 12, align: "ml"`), `axis_position: {y: "off"}`, `grid: "labels"`, and an `x_range` about 40 % beyond the largest value so the labels fit. Sorted bars say the same with less work — use this when the dot position matters more than the bar length.
 - **Missing data**: empty cells leave gaps in lines; `step-after` interpolation or symbols show where real data points are. Connecting gaps suggests data that does not exist — except when series just have different intervals (yearly next to monthly values): `connect_gaps: true`, or per series `series_styles: {Yearly: {connect_gaps: true, symbols: "every"}}`; lines without it keep their gaps.
 - **Reference line in every panel** (small multiples): `multiple-lines` + `panels: {repeat: [{column: "Total", dash: "dotted"}]}` draws the total/average grey in each panel and drops its own panel; `panels.hide: [...]` removes panels, `panels.titles: {DE: "Germany<br>−18 %"}` renames them.
 - **Recurring chart** (weekly numbers, monthly report): `copy_chart` the last edition (or a template chart kept in a folder), then `update_chart` with only the new data, title, annotations and alt text — style, colors and sizes stay identical.
@@ -104,7 +107,7 @@ The server handles annotations for you: `annotations` are **appended** to existi
 ## Writing extras
 
 - Several sources: put them as `<a href>` links in `notes`; bylines take no links.
-- `language` sets separators, month names, the locale's currency and footer words — use the publication's locale.
+- `language` sets separators, month names, the locale's currency and footer words — use the publication's locale. Right-to-left locales (`ar-AE`, `he-IL`, `fa-IR` …) flip the layout — axes, bars, tables, alignment — on their own; leave the data and column order as they are. A custom theme may be needed for the fonts.
 - "Tabs" between charts: links in the intro, `<a target="_self" href="https://datawrapper.dwcdn.net/<id>/">2023</a>` (styled with inline CSS); tables accept `?search=` links.
 - `<details><summary>Methodology</summary>…</details>` in intro or notes hides long text.
 - Footnote markers: Unicode ¹ ² ³ † (not `<sup>`, which breaks SVG/PDF export).

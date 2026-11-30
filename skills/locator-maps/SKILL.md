@@ -85,5 +85,10 @@ All under `map`:
 - One focus point in an accent color; context markers small and grey (`circle-sm`, `#666666`).
 - Label only what the story needs; the basemap already has place names.
 - Use an inset map when readers may not know the region.
+- Help readers find themselves: a landmark or city they know, a scale bar, north up unless there is a reason (`view.bearing` — with the `mountains` layer a rotated map makes the relief look inverted, valleys as ridges).
+- Size comparisons: a `circle` with `radius_km` or an `area` of known size placed over a familiar place ("the burned area over Berlin").
+- Hatched areas (`pattern`) for disputed, claimed or provisional zones; solid fills for what is certain.
+- Routes and outlines from GeoJSON: simplify the geometry before sending it (fewer vertices, same look at map scale) and merge lines that share a style into one MultiLineString marker.
+- Long distances and polar routes: `projection: "globe"` — Mercator stretches the north.
 - **Mobile**: most readers see 320–400 px. Use a taller map (`view.height` 100–130), a key (`legend`) instead of many labels, and keep labels further from the edge than their markers. Check with `preview_chart(width: 360)`.
 - **Readers cannot zoom a locator map.** For many points use a symbol map; for detail, make a zoomed-in copy and link it (`<a target="_self" href="https://datawrapper.dwcdn.net/<id>/">zoom in</a>`).

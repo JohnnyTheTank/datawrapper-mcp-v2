@@ -29,6 +29,16 @@ server's own tools with 4 test charts (4 creates, 4 exports, deleted). F-011 (to
 F-015 (GitHub links) are local logic with unit tests only: tooltips are not part of a PNG, and the
 URL rewrite was not fetched by Datawrapper. C-05 (contrast, neon colors) is still open.
 
+## Implemented (round 3, 2026-11-30, unreleased)
+
+Guidance in the skills: G-02 and G-03 (covered by the "Colors" section of round 1), G-06, G-07,
+G-08, G-09, G-10, G-11, G-13, G-14, G-15, plus the notes for F-012 (right-to-left locales) and F-013
+(dual-axis alternatives). G-11: two recipes were rendered (strip plot with jitter, lollipop;
+2 creates, 4 exports, deleted) — beeswarm, radar, calendar heatmap and network graph are not written
+up because they were not rendered. Learned: `grid: "off"` on a scatter also removes the axis labels
+(`"labels"` keeps them); text annotations outside the data range are clipped unless `x_range`
+leaves room. Still open: C-05, F-014, F-016.
+
 ## Top picks
 
 | # | Finding | Effort |
