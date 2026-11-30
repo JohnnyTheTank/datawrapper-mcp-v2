@@ -1,0 +1,433 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="dashboard-token" content="__DASHBOARD_TOKEN__">
+<title>Usage stats</title>
+<style>
+  :root {
+    color-scheme: light;
+    --page: #f9f9f7;
+    --surface: #fcfcfb;
+    --ink-1: #0b0b0b;
+    --ink-2: #52514e;
+    --muted: #898781;
+    --grid: #e1e0d9;
+    --axis: #c3c2b7;
+    --border: rgba(11, 11, 11, 0.1);
+    --series: #2a78d6;
+    --series-hover: #1c5cab;
+    --wash: rgba(42, 120, 214, 0.08);
+    --good: #006300;
+    --critical: #d03b3b;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      color-scheme: dark;
+      --page: #0d0d0d;
+      --surface: #1a1a19;
+      --ink-1: #f0efec;
+      --ink-2: #c3c2b7;
+      --grid: #2c2c2a;
+      --axis: #383835;
+      --border: rgba(255, 255, 255, 0.1);
+      --series: #3987e5;
+      --series-hover: #6da7ec;
+      --wash: rgba(57, 135, 229, 0.12);
+      --good: #0ca30c;
+      --critical: #e66767;
+    }
+  }
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --page: #0d0d0d;
+    --surface: #1a1a19;
+    --ink-1: #f0efec;
+    --ink-2: #c3c2b7;
+    --grid: #2c2c2a;
+    --axis: #383835;
+    --border: rgba(255, 255, 255, 0.1);
+    --series: #3987e5;
+    --series-hover: #6da7ec;
+    --wash: rgba(57, 135, 229, 0.12);
+    --good: #0ca30c;
+    --critical: #e66767;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--page);
+    color: var(--ink-1);
+    font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+  main { max-width: 1120px; margin: 0 auto; padding: 24px 16px 48px; }
+  header { display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: flex-end; justify-content: space-between; margin-bottom: 20px; }
+  h1 { font-size: 20px; margin: 0 0 4px; font-weight: 650; }
+  h2 { font-size: 14px; margin: 0 0 12px; font-weight: 600; }
+  .sub { color: var(--ink-2); font-size: 13px; }
+  .sub a { color: inherit; }
+  .controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .seg { display: inline-flex; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; background: var(--surface); }
+  .seg button { border: 0; background: none; color: var(--ink-2); font: inherit; padding: 6px 12px; cursor: pointer; }
+  .seg button[aria-pressed="true"] { background: var(--wash); color: var(--ink-1); font-weight: 600; }
+  .primary {
+    display: inline-flex; align-items: center; gap: 8px;
+    border: 0; border-radius: 8px; padding: 7px 14px; font: inherit; font-weight: 600;
+    background: var(--series); color: #fff; cursor: pointer;
+  }
+  .primary:disabled { opacity: 0.7; cursor: progress; }
+  .spinner { width: 14px; height: 14px; border: 2px solid rgba(255,255,255,.45); border-top-color: #fff; border-radius: 50%; animation: spin .8s linear infinite; display: none; }
+  .busy .spinner { display: inline-block; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .banner { border: 1px solid var(--border); border-left: 3px solid var(--critical); background: var(--surface); padding: 10px 14px; border-radius: 8px; margin-bottom: 16px; }
+  .banner[hidden] { display: none; }
+  .tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 16px; }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 16px; min-width: 0; }
+  .tile .label { color: var(--ink-2); font-size: 13px; }
+  .tile .value { font-size: 28px; font-weight: 650; margin-top: 2px; }
+  .tile .note { color: var(--muted); font-size: 12px; }
+  .charts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-bottom: 16px; }
+  .chart { position: relative; }
+  .chart svg { display: block; width: 100%; height: 220px; overflow: visible; }
+  .chart .foot { color: var(--muted); font-size: 12px; margin-top: 8px; }
+  .tick { fill: var(--muted); font-size: 11px; font-variant-numeric: tabular-nums; }
+  .tooltip {
+    position: absolute; pointer-events: none; z-index: 2; white-space: nowrap;
+    background: var(--surface); color: var(--ink-1); border: 1px solid var(--border);
+    box-shadow: 0 4px 16px rgba(0,0,0,.12); border-radius: 8px; padding: 8px 10px; font-size: 12px;
+  }
+  .tooltip[hidden] { display: none; }
+  .tooltip b { display: block; margin-bottom: 2px; }
+  .tooltip .row { display: flex; justify-content: space-between; gap: 16px; color: var(--ink-2); }
+  .tooltip .row span:last-child { color: var(--ink-1); font-variant-numeric: tabular-nums; }
+  .lists { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-bottom: 16px; }
+  .rank { list-style: none; margin: 0; padding: 0; }
+  .rank li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 8px; margin-bottom: 8px; }
+  .rank .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .rank .num { color: var(--ink-2); font-variant-numeric: tabular-nums; }
+  .rank .bar { grid-column: 1 / -1; height: 6px; background: var(--grid); border-radius: 3px; overflow: hidden; }
+  .rank .bar i { display: block; height: 100%; background: var(--series); border-radius: 3px; }
+  .empty { color: var(--muted); }
+  table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+  th, td { text-align: right; padding: 6px 8px; border-bottom: 1px solid var(--grid); }
+  th { color: var(--ink-2); font-weight: 600; font-size: 12px; }
+  th:first-child, td:first-child { text-align: left; }
+  td.restart, .tooltip .restart, .tooltip .restart span:last-child { color: var(--critical); }
+  .table-wrap { overflow-x: auto; }
+  @media (max-width: 860px) {
+    .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .charts, .lists { grid-template-columns: minmax(0, 1fr); }
+  }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div>
+      <h1>Datawrapper MCP · usage</h1>
+      <div class="sub" id="status">Loading…</div>
+    </div>
+    <div class="controls">
+      <div class="seg" role="group" aria-label="Range">
+        <button type="button" data-range="7">7 days</button>
+        <button type="button" data-range="30" aria-pressed="true">30 days</button>
+        <button type="button" data-range="90">90 days</button>
+        <button type="button" data-range="0">All</button>
+      </div>
+      <button type="button" class="primary" id="refresh"><span class="spinner"></span><span id="refresh-label">Fetch latest</span></button>
+    </div>
+  </header>
+
+  <div class="banner" id="error" role="alert" hidden></div>
+
+  <section class="tiles" aria-label="Summary">
+    <div class="card tile"><div class="label">Users today (UTC)</div><div class="value" id="k-today">–</div><div class="note" id="k-today-note">&nbsp;</div></div>
+    <div class="card tile"><div class="label">Users per day</div><div class="value" id="k-avg">–</div><div class="note" id="k-avg-note">&nbsp;</div></div>
+    <div class="card tile"><div class="label">Tool calls</div><div class="value" id="k-calls">–</div><div class="note" id="k-calls-note">&nbsp;</div></div>
+    <div class="card tile"><div class="label">Requests</div><div class="value" id="k-req">–</div><div class="note" id="k-req-note">&nbsp;</div></div>
+  </section>
+
+  <section class="charts">
+    <div class="card chart" id="chart-users"><h2>Users per day</h2><svg role="img" aria-label="Users per day"></svg><div class="tooltip" hidden></div><div class="foot">Distinct users per UTC day. ▲ = server restart that day; users active before and after it are counted twice.</div></div>
+    <div class="card chart" id="chart-calls"><h2>Tool calls per day</h2><svg role="img" aria-label="Tool calls per day"></svg><div class="tooltip" hidden></div><div class="foot">All tools/call requests.</div></div>
+  </section>
+
+  <section class="lists">
+    <div class="card"><h2>Tool calls by tool</h2><ul class="rank" id="l-tools"></ul></div>
+    <div class="card"><h2>Clients <span class="sub">(user-days)</span></h2><ul class="rank" id="l-clients"></ul></div>
+    <div class="card"><h2>Countries <span class="sub">(user-days)</span></h2><ul class="rank" id="l-countries"></ul></div>
+  </section>
+
+  <section class="card">
+    <h2>Per day</h2>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Date</th><th>Users</th><th>Tool calls</th><th>Requests</th><th>Restarts</th></tr></thead>
+      <tbody id="t-days"></tbody>
+    </table></div>
+  </section>
+</main>
+
+<script>
+const TOKEN = document.querySelector('meta[name="dashboard-token"]').content;
+const SVGNS = "http://www.w3.org/2000/svg";
+const fmt = new Intl.NumberFormat("en");
+const $ = (id) => document.getElementById(id);
+let data = null;
+let range = 30;
+
+async function api(path, init = {}) {
+  const res = await fetch(path, { ...init, headers: { "x-dashboard-token": TOKEN } });
+  const body = await res.json().catch(() => ({}));
+  if (!res.ok) throw Object.assign(new Error(body.error || `HTTP ${res.status}`), { runUrl: body.runUrl });
+  return body;
+}
+
+function showError(e) {
+  const el = $("error");
+  if (!e) { el.hidden = true; return; }
+  el.hidden = false;
+  el.textContent = e.message;
+  if (e.runUrl) {
+    const a = document.createElement("a");
+    a.href = e.runUrl; a.target = "_blank"; a.rel = "noopener"; a.textContent = " Open workflow run";
+    el.append(a);
+  }
+}
+
+const ago = (iso) => {
+  const s = (Date.now() - Date.parse(iso)) / 1000;
+  if (s < 90) return "just now";
+  if (s < 5400) return `${Math.round(s / 60)} min ago`;
+  if (s < 129600) return `${Math.round(s / 3600)} h ago`;
+  return `${Math.round(s / 86400)} days ago`;
+};
+const utcToday = () => new Date().toISOString().slice(0, 10);
+const addDays = (date, n) => new Date(Date.parse(`${date}T00:00:00Z`) + n * 86400000).toISOString().slice(0, 10);
+const shortDate = (date) => new Date(`${date}T00:00:00Z`).toLocaleDateString("en", { month: "short", day: "numeric", timeZone: "UTC" });
+
+/** Days from the first collected day (or the range start) to today, missing days as zero. */
+function visibleDays() {
+  const byDate = new Map(data.days.map((d) => [d.date, d]));
+  const first = data.days[0]?.date;
+  if (!first) return [];
+  const today = utcToday();
+  let start = range ? addDays(today, -(range - 1)) : first;
+  if (start < first) start = first;
+  const out = [];
+  for (let d = start; d <= today; d = addDays(d, 1))
+    out.push(byDate.get(d) ?? { date: d, users: 0, toolCalls: 0, requests: 0, segments: 0, tools: {}, clients: {}, countries: {} });
+  return out;
+}
+
+function renderStatus() {
+  const parts = [];
+  if (data.changedAt) parts.push(`Last change collected ${ago(data.changedAt)}`);
+  const r = data.lastRun;
+  if (r) {
+    const state = r.status !== "completed" ? r.status.replace("_", " ") : r.conclusion === "success" ? "✓ succeeded" : `✕ ${r.conclusion}`;
+    parts.push(`last run <a href="${encodeURI(r.url)}" target="_blank" rel="noopener">${state}</a> ${ago(r.updatedAt)}`);
+  }
+  $("status").innerHTML = parts.join(" · ") || "No data yet";
+}
+
+function sum(days, f) { return days.reduce((n, d) => n + d[f], 0); }
+
+function renderTiles(days) {
+  const today = days.at(-1);
+  const restarts = days.filter((d) => d.segments > 1).length;
+  $("k-today").textContent = today && today.date === utcToday() ? fmt.format(today.users) : "–";
+  $("k-today-note").textContent = today?.segments > 1 ? `▲ ${today.segments - 1} restart(s) today` : " ";
+  const n = days.length;
+  $("k-avg").textContent = n ? fmt.format(Math.round((sum(days, "users") / n) * 10) / 10) : "–";
+  $("k-avg-note").textContent = n ? `average over ${n} day${n === 1 ? "" : "s"}${restarts ? ` · ${restarts} with restarts` : ""}` : " ";
+  $("k-calls").textContent = fmt.format(sum(days, "toolCalls"));
+  $("k-calls-note").textContent = n ? `in ${n} day${n === 1 ? "" : "s"}` : " ";
+  $("k-req").textContent = fmt.format(sum(days, "requests"));
+  $("k-req-note").textContent = n ? `in ${n} day${n === 1 ? "" : "s"}` : " ";
+}
+
+function niceMax(v) {
+  if (v <= 4) return 4;
+  const p = 10 ** Math.floor(Math.log10(v));
+  for (const m of [1, 2, 2.5, 5, 10]) if (m * p >= v) return m * p;
+  return 10 * p;
+}
+
+function el(name, attrs = {}, parent) {
+  const e = document.createElementNS(SVGNS, name);
+  for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v);
+  parent?.append(e);
+  return e;
+}
+
+function renderChart(id, days, field) {
+  const card = $(id);
+  const svg = card.querySelector("svg");
+  const tip = card.querySelector(".tooltip");
+  svg.replaceChildren();
+  const W = svg.clientWidth || 500, H = 220;
+  const m = { top: 8, right: 4, bottom: 34, left: 40 };
+  const iw = W - m.left - m.right, ih = H - m.top - m.bottom;
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+  if (!days.length) return;
+  const max = niceMax(Math.max(...days.map((d) => d[field])));
+  const y = (v) => m.top + ih - (v / max) * ih;
+  for (let i = 0; i <= 4; i++) {
+    const v = (max / 4) * i, yy = y(v);
+    el("line", { x1: m.left, x2: W - m.right, y1: yy, y2: yy, stroke: i ? "var(--grid)" : "var(--axis)", "stroke-width": 1 }, svg);
+    const t = el("text", { x: m.left - 6, y: yy + 4, "text-anchor": "end", class: "tick" }, svg);
+    t.textContent = fmt.format(Math.round(v * 10) / 10);
+  }
+  const step = iw / days.length;
+  const gap = step > 8 ? 2 : step > 3 ? 1 : 0;
+  const bw = Math.max(1, step - gap);
+  const r = Math.min(4, bw / 2);
+  const bars = [];
+  days.forEach((d, i) => {
+    const x = m.left + i * step + gap / 2;
+    const v = d[field];
+    const top = y(v), h = m.top + ih - top;
+    if (h > 0) {
+      // Rounded data end, square at the baseline.
+      const rr = Math.min(r, h);
+      const p = `M${x},${top + h}V${top + rr}Q${x},${top} ${x + rr},${top}H${x + bw - rr}Q${x + bw},${top} ${x + bw},${top + rr}V${top + h}Z`;
+      bars.push(el("path", { d: p, fill: "var(--series)" }, svg));
+    } else bars.push(null);
+    if (d.segments > 1) {
+      const cx = x + bw / 2, by = m.top + ih + 9;
+      el("path", { d: `M${cx},${by - 4}L${cx + 4},${by + 3}L${cx - 4},${by + 3}Z`, fill: "var(--critical)" }, svg);
+    }
+  });
+  const labelIdx = days.length === 1 ? [0] : [0, Math.floor((days.length - 1) / 2), days.length - 1];
+  for (const i of new Set(labelIdx)) {
+    const anchor = i === 0 ? "start" : i === days.length - 1 ? "end" : "middle";
+    const x = i === 0 ? m.left : i === days.length - 1 ? W - m.right : m.left + (i + 0.5) * step;
+    const t = el("text", { x, y: H - 4, "text-anchor": anchor, class: "tick" }, svg);
+    t.textContent = shortDate(days[i].date);
+  }
+  // Hover: one full-height hit target per day.
+  const hover = el("rect", { y: m.top, height: ih, width: step, fill: "var(--wash)", visibility: "hidden" }, svg);
+  const hits = el("rect", { x: m.left, y: m.top, width: iw, height: ih + 16, fill: "transparent" }, svg);
+  const move = (ev) => {
+    const box = svg.getBoundingClientRect();
+    const px = ((ev.clientX - box.left) / box.width) * W;
+    const i = Math.max(0, Math.min(days.length - 1, Math.floor((px - m.left) / step)));
+    const d = days[i];
+    hover.setAttribute("x", m.left + i * step);
+    hover.setAttribute("visibility", "visible");
+    for (const [j, b] of bars.entries()) b?.setAttribute("fill", j === i ? "var(--series-hover)" : "var(--series)");
+    tip.innerHTML = `<b>${shortDate(d.date)}${d.date === utcToday() ? " (today)" : ""}</b>` +
+      [["Users", d.users], ["Tool calls", d.toolCalls], ["Requests", d.requests]]
+        .map(([k, v]) => `<div class="row"><span>${k}</span><span>${fmt.format(v)}</span></div>`).join("") +
+      (d.segments > 1 ? `<div class="row restart"><span>▲ Restarts</span><span>${d.segments - 1}</span></div>` : "");
+    tip.hidden = false;
+    const cardBox = card.getBoundingClientRect();
+    const left = ev.clientX - cardBox.left + 12;
+    tip.style.left = `${Math.min(left, card.clientWidth - tip.offsetWidth - 8)}px`;
+    tip.style.top = `${ev.clientY - cardBox.top - tip.offsetHeight - 12}px`;
+  };
+  const leave = () => {
+    tip.hidden = true;
+    hover.setAttribute("visibility", "hidden");
+    for (const b of bars) b?.setAttribute("fill", "var(--series)");
+  };
+  hits.addEventListener("pointermove", move);
+  hits.addEventListener("pointerleave", leave);
+}
+
+function renderRank(id, days, field, limit = 10) {
+  const totals = {};
+  for (const d of days) for (const [k, v] of Object.entries(d[field])) totals[k] = (totals[k] ?? 0) + v;
+  let rows = Object.entries(totals).filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]);
+  if (rows.length > limit) {
+    const rest = rows.slice(limit - 1).reduce((n, [, v]) => n + v, 0);
+    rows = [...rows.slice(0, limit - 1), [`Other (${rows.length - limit + 1})`, rest]];
+  }
+  const ul = $(id);
+  ul.replaceChildren();
+  if (!rows.length) { ul.innerHTML = '<li class="empty">No data in this range</li>'; return; }
+  const max = Math.max(...rows.map(([, v]) => v));
+  for (const [name, v] of rows) {
+    const li = document.createElement("li");
+    li.innerHTML = '<span class="name"></span><span class="num"></span><span class="bar"><i></i></span>';
+    li.querySelector(".name").textContent = name;
+    li.querySelector(".name").title = name;
+    li.querySelector(".num").textContent = fmt.format(v);
+    li.querySelector("i").style.width = `${Math.max(2, (v / max) * 100)}%`;
+    ul.append(li);
+  }
+}
+
+function renderTable(days) {
+  const tb = $("t-days");
+  tb.replaceChildren();
+  for (const d of [...days].reverse()) {
+    const tr = document.createElement("tr");
+    const restarts = d.segments > 1 ? d.segments - 1 : 0;
+    for (const v of [d.date, fmt.format(d.users), fmt.format(d.toolCalls), fmt.format(d.requests), restarts ? `▲ ${restarts}` : "–"]) {
+      const td = document.createElement("td");
+      td.textContent = v;
+      tr.append(td);
+    }
+    if (restarts) tr.lastChild.className = "restart";
+    tb.append(tr);
+  }
+  if (!days.length) tb.innerHTML = '<tr><td colspan="5" class="empty">No data yet</td></tr>';
+}
+
+function render() {
+  if (!data) return;
+  const days = visibleDays();
+  renderStatus();
+  renderTiles(days);
+  renderChart("chart-users", days, "users");
+  renderChart("chart-calls", days, "toolCalls");
+  renderRank("l-tools", days, "tools");
+  renderRank("l-clients", days, "clients");
+  renderRank("l-countries", days, "countries");
+  renderTable(days);
+}
+
+async function load() {
+  try {
+    data = await api("/api/data");
+    showError(null);
+    render();
+  } catch (e) {
+    $("status").textContent = "Could not load the stats.";
+    showError(e);
+  }
+}
+
+$("refresh").addEventListener("click", async () => {
+  const btn = $("refresh");
+  btn.disabled = true;
+  btn.classList.add("busy");
+  $("refresh-label").textContent = "Running workflow…";
+  showError(null);
+  try {
+    data = await api("/api/refresh", { method: "POST" });
+    render();
+  } catch (e) {
+    showError(e);
+  } finally {
+    btn.disabled = false;
+    btn.classList.remove("busy");
+    $("refresh-label").textContent = "Fetch latest";
+  }
+});
+
+for (const b of document.querySelectorAll("[data-range]"))
+  b.addEventListener("click", () => {
+    range = Number(b.dataset.range);
+    for (const o of document.querySelectorAll("[data-range]")) o.setAttribute("aria-pressed", String(o === b));
+    render();
+  });
+
+let resizeTimer;
+addEventListener("resize", () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(render, 100); });
+load();
+</script>
+</body>
+</html>

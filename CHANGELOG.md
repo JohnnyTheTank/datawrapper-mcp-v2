@@ -4,6 +4,7 @@
 
 - **`GET /stats` reports `instance` and `startedAt`**, a random id and start time of the process whose in-memory counts it returns, so a collector can tell the counts before and after a restart apart.
 - **The public instance's usage counts survive deploys.** `stats.yml` copies them hourly, and `deploy.yml` once more right before the new version goes live, into an AES-256-GCM encrypted file on the `stats` branch (`scripts/collect-stats.ts`; read with `node scripts/collect-stats.ts show`). Deploys now build the image first, then collect, then switch.
+- **`npm run stats`** opens a local dashboard on `127.0.0.1` with users and tool calls per day, the top tools, clients and countries, and days with restarts. Its “Fetch latest” button starts the stats workflow through the `gh` CLI, waits for it and reloads.
 
 ## 2.1.1 — 2026-11-30
 

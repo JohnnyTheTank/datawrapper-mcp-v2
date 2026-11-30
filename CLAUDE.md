@@ -5,6 +5,7 @@ MCP server for Datawrapper on `@modelcontextprotocol/server` v2 (spec 2026-07-28
 ## Commands
 - `npm test` — unit + in-process integration tests (fake Datawrapper API via `test/helpers.ts`)
 - `npm run e2e` — live API tests (reads `.env`), creates and permanently deletes ~6 charts
+- `npm run stats` — local usage dashboard (decrypts the `stats` branch with `STATS_ENC_KEY` from `.env`; uses `gh`)
 - `npm run typecheck`, `npm run lint`, `npm run build`
 
 ## Rules
