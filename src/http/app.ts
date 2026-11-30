@@ -11,7 +11,7 @@
  *   /stats                                       anonymous daily usage counts (Bearer STATS_TOKEN)
  *   /healthz                                     liveness (answers for any Host)
  */
-import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
+import { createHash, createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import { dirname, resolve } from "node:path";
 import { serve } from "@hono/node-server";
 import {
@@ -46,7 +46,8 @@ import { type LegalLinks, privacyPage } from "./pages.js";
 import { ipRateKey, RateLimiter } from "./rate-limit.js";
 import { type DrainableServer, gracefulShutdown } from "./shutdown.js";
 import { pageCsp, SITE_CSS, setAssetVersion } from "./site.js";
-import { UsageStats } from "./stats.js";
+import { handOver, importLegacyCounts, UsageStats } from "./stats.js";
+import { statsStoreFromEnv } from "./stats-store.js";
 import { loadToolCatalog, type ToolCatalog } from "./tool-catalog.js";
 
 export interface HttpOptions {
@@ -71,8 +72,10 @@ export interface HttpOptions {
   legal?: LegalLinks;
   /** Anonymous daily usage counts (see stats.ts). */
   stats?: UsageStats;
-  /** Datawrapper user ids whose requests are left out of the usage counts (e.g. the operator's own). */
+  /** Datawrapper user ids whose requests are left out of the usage counts. */
   statsExcludeUsers?: string[];
+  /** Datawrapper user ids counted as admins (the operator's own): reported with and without them. */
+  statsAdminUsers?: string[];
   /** Offline IP → country lookup for the statistics. */
   countryLookup?: CountryLookup;
   /** GitHub star count for the landing page; without it the page shows no count. */
@@ -81,6 +84,11 @@ export interface HttpOptions {
   assets?: Map<string, Asset>;
   /** Bearer token for GET /stats; the endpoint is off without it. */
   statsToken?: string;
+  /**
+   * Bearer token for POST /stats/handover, where a process that shuts down sends its counts to
+   * its successor. Off without it and with a store that all processes share.
+   */
+  statsHandoverToken?: string;
   fetch?: typeof fetch;
   /** Largest accepted `/mcp` request body in bytes (default `MCP_BODY_LIMIT`). */
   mcpBodyLimit?: number;
@@ -150,6 +158,7 @@ export function createHttpApp(config: Config, opts: HttpOptions) {
   );
 
   const statsExclude = new Set(opts.statsExcludeUsers ?? []);
+  const statsAdmins = new Set(opts.statsAdminUsers ?? []);
   const gate = requireBearerAuth({
     verifier: {
       async verifyAccessToken(token: string): Promise<AuthInfo> {
@@ -321,6 +330,7 @@ export function createHttpApp(config: Config, opts: HttpOptions) {
         // Tokens issued before statistics existed carry no country: fall back to the request IP.
         country: (extra.country as string | undefined) ?? countryOf(c),
         tools: await calledTools(req),
+        admin: !!extra.userId && statsAdmins.has(String(extra.userId)),
       });
     }
     return handler.fetch(req, { authInfo: auth });
@@ -429,26 +439,72 @@ export function createHttpApp(config: Config, opts: HttpOptions) {
     );
   });
 
-  app.get("/stats", (c) => {
+  app.get("/stats", async (c) => {
     const auth = c.req.header("authorization") ?? "";
     if (!opts.stats || !opts.statsToken) return c.notFound();
     if (!auth.startsWith("Bearer ") || !sameSecret(auth.slice(7).trim(), opts.statsToken))
       return c.json({ error: "unauthorized" }, 401, { "WWW-Authenticate": "Bearer" });
     const days = Number(c.req.query("days") ?? 30);
+    let report: Awaited<ReturnType<UsageStats["report"]>>;
+    let months: Awaited<ReturnType<UsageStats["reportMonths"]>>;
+    try {
+      [report, months] = await Promise.all([
+        opts.stats.report(Number.isFinite(days) ? days : 30),
+        opts.stats.reportMonths(),
+      ]);
+    } catch (e) {
+      // Partial counts would replace complete ones at the collector: report nothing instead.
+      console.error(`[stats] ${opts.stats.store.label} failed: ${(e as Error).message}`);
+      return c.json({ error: "stats_store_unavailable" }, 503, {
+        "Retry-After": "60",
+        "Cache-Control": "no-store",
+      });
+    }
     return c.json(
       {
         timezone: "UTC",
-        note: "Anonymous counts. users = distinct users per day; countries and clients count distinct users; countries with fewer users than minCountryUsers are merged into 'other'.",
+        note: "Counts only. users = distinct users per day; countries and clients count distinct users; countries with fewer users than minCountryUsers are merged into 'other'. excludingAdmins = the same without the operator's own accounts. months = distinct users per month.",
         minCountryUsers: opts.stats.minCountryUsers,
         instance: opts.stats.instance,
         startedAt: opts.stats.startedAt,
-        days: opts.stats
-          .report(Number.isFinite(days) ? days : 30)
-          .map(({ date, stats }) => ({ date, ...stats })),
+        // true: the counts cover all server processes (shared store). false: this process and
+        // the earlier ones in `includes`, whose counts were handed over to it.
+        merged: opts.stats.store.durable,
+        includes: opts.stats.includes,
+        days: report.map(({ date, stats }) => ({ date, ...stats })),
+        months,
       },
       200,
       { "Cache-Control": "no-store" },
     );
+  });
+
+  // A process that shuts down sends its counts here; the platform routes the request to its
+  // successor (the old machine no longer receives requests when it gets the signal).
+  app.use("/stats/handover", bodyLimit({ maxSize: 64 * 1024 * 1024 }));
+  app.post("/stats/handover", async (c) => {
+    const stats = opts.stats;
+    if (!stats || !opts.statsHandoverToken || stats.store.durable) return c.notFound();
+    const auth = c.req.header("authorization") ?? "";
+    if (!auth.startsWith("Bearer ") || !sameSecret(auth.slice(7).trim(), opts.statsHandoverToken))
+      return c.json({ error: "unauthorized" }, 401, { "WWW-Authenticate": "Bearer" });
+    let body: unknown;
+    try {
+      body = await c.req.json();
+    } catch {
+      return c.json({ error: "invalid_json" }, 400);
+    }
+    if ((body as { from?: unknown } | null)?.from === stats.instance)
+      return c.json({ error: "same_instance" }, 409); // no successor: the request came back
+    try {
+      const objects = await stats.absorb(body);
+      console.error(
+        `[stats] took over ${objects} object(s) from instance ${String((body as { from: string }).from).slice(0, 8)}`,
+      );
+      return c.json({ instance: stats.instance, objects }, 200, { "Cache-Control": "no-store" });
+    } catch (e) {
+      return c.json({ error: (e as Error).message }, 400);
+    }
   });
 
   return { app, handler, resourceUrl };
@@ -470,6 +526,12 @@ export function intEnv(
   );
   return fallback;
 }
+
+const idList = (raw: string | undefined) =>
+  (raw ?? "")
+    .split(",")
+    .map((s) => s.trim())
+    .filter(Boolean);
 
 export async function startHttpServer(config: Config): Promise<void> {
   const port = intEnv("PORT", 3000, 1);
@@ -497,8 +559,23 @@ export async function startHttpServer(config: Config): Promise<void> {
     console.error(
       "[datawrapper-mcp] MCP_AUTH=none — local single-user mode, using DATAWRAPPER_API_KEY for every request.",
     );
+  const statsStore = statsStoreFromEnv(process.env);
+  console.error(
+    `[stats] counts are kept in ${statsStore.label}${statsStore.durable ? "" : " and handed to the next process on shutdown"}`,
+  );
+  // A pre-2.5 STATS_FILE: take over its counts before the first write.
+  if (process.env.STATS_FILE && !process.env.STATS_DIR && statsStore.durable)
+    await importLegacyCounts(statsStore, process.env.STATS_FILE);
+  // The same key in every process, so a user is recognised after a restart.
+  const statsKey: string | Buffer | undefined =
+    process.env.STATS_SECRET ||
+    (oauthSecret ? createHmac("sha256", oauthSecret).update("datawrapper-mcp/stats/v1").digest() : undefined);
+  const statsHandoverToken = statsKey
+    ? createHmac("sha256", statsKey).update("datawrapper-mcp/stats/handover/v1").digest("hex")
+    : undefined;
   const stats = new UsageStats({
-    file: process.env.STATS_FILE || undefined,
+    store: statsStore,
+    secret: statsKey,
     minCountryUsers: intEnv("STATS_MIN_COUNTRY_USERS", 5),
   });
   stats.start();
@@ -529,22 +606,29 @@ export async function startHttpServer(config: Config): Promise<void> {
     stars,
     countryLookup,
     statsToken: process.env.STATS_TOKEN || undefined,
-    statsExcludeUsers: (process.env.STATS_EXCLUDE_USERS ?? "")
-      .split(",")
-      .map((s) => s.trim())
-      .filter(Boolean),
+    statsHandoverToken,
+    statsExcludeUsers: idList(process.env.STATS_EXCLUDE_USERS),
+    statsAdminUsers: idList(process.env.STATS_ADMIN_USERS),
   });
   const server = serve({ fetch: app.fetch, port, hostname: host }, () => {
     console.error(
       `[datawrapper-mcp] ${config.version} listening on http://${host}:${port} — public URL ${publicUrl.href}mcp`,
     );
   });
+  const passOn = async () => {
+    await stats.flush();
+    if (statsHandoverToken && !statsStore.durable)
+      await handOver(stats, { url: new URL("stats/handover", publicUrl).href, token: statsHandoverToken });
+  };
   // Fly sends SIGTERM and kills after kill_timeout (30 s in fly.toml): drain for a little less.
   const shutdown = gracefulShutdown(server as DrainableServer, {
     timeoutMs: intEnv("SHUTDOWN_TIMEOUT_SECONDS", 25) * 1000,
+    // Pass the counts on right away (the successor is already serving), and once more after the
+    // last request has finished. With a shared store this only writes them.
+    onDrain: () => void passOn(),
     beforeExit: () => {
       stats.logSummary("shutdown");
-      stats.flush();
+      return passOn();
     },
   });
   for (const signal of ["SIGINT", "SIGTERM"] as const) process.on(signal, () => shutdown(signal));

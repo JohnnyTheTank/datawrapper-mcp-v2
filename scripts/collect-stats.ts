@@ -5,30 +5,36 @@
  *
  *   node scripts/collect-stats.ts collect [--file stats.json.enc]   (STATS_TOKEN, STATS_ENC_KEY)
  *   node scripts/collect-stats.ts show [--file stats.json.enc] [--days 30] [--json]   (STATS_ENC_KEY)
- *   node scripts/collect-stats.ts dashboard [--port 4321] [--no-open]   (STATS_ENC_KEY, git, gh)
+ *   node scripts/collect-stats.ts dashboard [--port 4321] [--no-open] [--file F]   (STATS_ENC_KEY, git, gh)
  *
  * `dashboard` (npm run stats) serves scripts/stats-dashboard.html on 127.0.0.1. It reads the file
  * from origin/stats; its "Fetch latest" button starts stats.yml with the logged-in `gh`, waits for
- * the run and reloads.
+ * the run and reloads. With `--file` it shows a local file instead (written by `collect --file`,
+ * e.g. from a local server through STATS_URL) and the button re-reads it.
  *
- * The server reports per-day counts for its own process only; after a restart they start again from
- * zero under a new `instance` id. The file therefore keeps one snapshot per day and instance
- * (replaced on every fetch), and a day's total is the sum of its instances. Distinct users who
- * used the server both before and after a restart on the same day are counted in both segments.
+ * The file keeps one segment per day (and month) and server process (`instance`), replaced on
+ * every fetch; a day's total is the sum of its segments.
  *
- * Deploys are blue-green (fly.toml): for a short time an old and a new instance run side by side.
- * A collection may reach either; each has its own instance id and segment, so nothing is counted
- * twice. The old instance's counts after the last pre-deploy collection are not collected; it logs
- * them as `[stats] shutdown …` when it exits.
+ * Since 2.5 a process that shuts down hands its counts to its successor, which reports them as
+ * its own and lists the earlier processes in `includes`. Their segments are then dropped: one
+ * segment is left, with every user counted once. Only a process that dies without a handover
+ * (a crash, or a server before 2.5) leaves a second segment behind: users active before and after
+ * are then counted in both, and what it counted after the last collection is lost.
+ *
+ * A server whose processes share a store (STATS_DIR) reports all of them at once (`merged: true`);
+ * its reports replace each other in one segment named `merged`.
+ *
+ * `excludingAdmins` is the same count without the operator's own accounts (STATS_ADMIN_USERS);
+ * days collected before 2.5 have no such split and count as "no admins".
  *
  * Runs on plain Node ≥ 23.6 (type stripping), no dependencies. Reads `.env` when present.
  * STATS_ENC_KEY: 32 random bytes, base64 (`openssl rand -base64 32`).
  */
 import { execFile, spawn } from "node:child_process";
 import { createCipheriv, createDecipheriv, randomBytes, timingSafeEqual } from "node:crypto";
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
-import { dirname } from "node:path";
+import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 interface DayStats {
@@ -39,14 +45,22 @@ interface DayStats {
   clients: Record<string, number>;
   countries: Record<string, number>;
 }
+/** A day as the server reports it: everyone, and the same without the admins (2.5 and later). */
+type DayReport = DayStats & { excludingAdmins?: DayStats };
+interface MonthStats {
+  users: number;
+  excludingAdmins: { users: number };
+}
 interface Segment {
   startedAt?: string;
   fetchedAt: string;
-  stats: DayStats;
+  stats: DayReport;
 }
-interface Store {
+export interface Store {
   version: 1;
   days: Record<string, { segments: Record<string, Segment> }>;
+  /** Distinct users per month (YYYY-MM), per server process like the days (2.5 and later). */
+  months?: Record<string, { segments: Record<string, MonthStats> }>;
 }
 interface Envelope {
   version: 1;
@@ -121,6 +135,61 @@ function sortKeys<T>(o: Record<string, T>): Record<string, T> {
   return Object.fromEntries(Object.entries(o).sort(([a], [b]) => a.localeCompare(b)));
 }
 
+export interface StatsResponse {
+  instance?: string;
+  startedAt?: string;
+  merged?: boolean;
+  includes?: string[];
+  days: (DayReport & { date: string })[];
+  months?: (MonthStats & { month: string })[];
+}
+
+/** Reports of all processes replace each other; servers before 2.1.2 report no instance id. */
+const segmentId = (body: StatsResponse) => (body.merged ? "merged" : (body.instance ?? "unknown"));
+
+/**
+ * Puts a server's report into the store and returns how many days and months changed. Segments
+ * of the processes in `includes` are dropped for the reported days and months: the report
+ * contains their counts.
+ */
+export function merge(store: Store, body: StatsResponse, now: string): number {
+  const id = segmentId(body);
+  const included = (body.includes ?? []).filter((i) => i !== id);
+  let changed = 0;
+  const put = <T>(segments: Record<string, T>, value: T, same: (prev: T) => boolean) => {
+    let dirty = false;
+    for (const i of included)
+      if (segments[i]) {
+        delete segments[i];
+        dirty = true;
+      }
+    if (!segments[id] || !same(segments[id])) {
+      segments[id] = value;
+      dirty = true;
+    }
+    if (dirty) changed++;
+    return sortKeys(segments);
+  };
+  for (const { date, ...stats } of body.days) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) continue;
+    const day = (store.days[date] ??= { segments: {} });
+    day.segments = put(
+      day.segments,
+      { startedAt: body.startedAt, fetchedAt: now, stats },
+      (prev) => JSON.stringify(prev.stats) === JSON.stringify(stats),
+    );
+  }
+  for (const { month, ...stats } of body.months ?? []) {
+    if (!/^\d{4}-\d{2}$/.test(month)) continue;
+    const months = (store.months ??= {});
+    const m = (months[month] ??= { segments: {} });
+    m.segments = put(m.segments, stats, (prev) => JSON.stringify(prev) === JSON.stringify(stats));
+    store.months = sortKeys(months);
+  }
+  store.days = sortKeys(store.days);
+  return changed;
+}
+
 async function collect(file: string) {
   const k = key();
   const token = process.env.STATS_TOKEN?.trim();
@@ -145,52 +214,40 @@ async function collect(file: string) {
     console.error(`::warning::GET ${url.pathname}: HTTP ${res.status}. Nothing collected.`);
     return;
   }
-  const body = (await res.json()) as {
-    instance?: string;
-    startedAt?: string;
-    days: (DayStats & { date: string })[];
-  };
-  // Servers before 2.1.2 report no instance id; their snapshots share one key.
-  const instance = body.instance ?? "unknown";
-  const now = new Date().toISOString();
-
+  const body = (await res.json()) as StatsResponse;
   const store = decrypt(file, k);
-  let changed = 0;
-  for (const { date, ...stats } of body.days) {
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) continue;
-    const day = (store.days[date] ??= { segments: {} });
-    const prev = day.segments[instance];
-    if (prev && JSON.stringify(prev.stats) === JSON.stringify(stats)) continue;
-    day.segments[instance] = { startedAt: body.startedAt, fetchedAt: now, stats };
-    day.segments = sortKeys(day.segments);
-    changed++;
-  }
+  const changed = merge(store, body, new Date().toISOString());
   if (!changed) {
     console.log("No new counts.");
     return;
   }
-  store.days = sortKeys(store.days);
   encrypt(file, k, store);
-  console.log(`Updated ${changed} day(s) from instance ${instance.slice(0, 8)}.`);
+  console.log(`Updated ${changed} day(s) or month(s) from instance ${segmentId(body).slice(0, 8)}.`);
 }
 
-function total(segments: Record<string, Segment>): DayStats & { segments: number } {
-  const t: DayStats & { segments: number } = {
+type DayTotal = DayStats & { excludingAdmins: DayStats; segments: number };
+
+export function total(segments: Record<string, Segment>): DayTotal {
+  const zero = (): DayStats => ({
     requests: 0,
     toolCalls: 0,
     users: 0,
     tools: {},
     clients: {},
     countries: {},
-    segments: 0,
-  };
-  for (const { stats: s } of Object.values(segments)) {
-    t.segments++;
+  });
+  const add = (t: DayStats, s: DayStats) => {
     t.requests += s.requests;
     t.toolCalls += s.toolCalls;
     t.users += s.users;
     for (const f of ["tools", "clients", "countries"] as const)
       for (const [name, n] of Object.entries(s[f])) t[f][name] = (t[f][name] ?? 0) + n;
+  };
+  const t: DayTotal = { ...zero(), excludingAdmins: zero(), segments: 0 };
+  for (const { stats: s } of Object.values(segments)) {
+    t.segments++;
+    add(t, s);
+    add(t.excludingAdmins, s.excludingAdmins ?? s); // before 2.5: no admins known
   }
   return t;
 }
@@ -251,17 +308,37 @@ async function lastRun(): Promise<LastRun | undefined> {
   }
 }
 
-async function dashboardData(k: Buffer) {
-  await run("git", ["fetch", "-q", "origin", "stats"]);
-  const [text, changedAt, last] = await Promise.all([
-    run("git", ["show", "origin/stats:stats.json.enc"]),
-    run("git", ["log", "-1", "--format=%cI", "origin/stats"]),
-    lastRun(),
-  ]);
-  const days = Object.entries(decryptText(text, k).days)
+async function dashboardData(k: Buffer, localFile?: string) {
+  let text: string;
+  let changedAt: string;
+  let last: LastRun | undefined;
+  if (localFile) {
+    text = readFileSync(localFile, "utf8");
+    changedAt = statSync(localFile).mtime.toISOString();
+  } else {
+    await run("git", ["fetch", "-q", "origin", "stats"]);
+    [text, changedAt, last] = await Promise.all([
+      run("git", ["show", "origin/stats:stats.json.enc"]),
+      run("git", ["log", "-1", "--format=%cI", "origin/stats"]),
+      lastRun(),
+    ]);
+  }
+  const store = decryptText(text, k);
+  const days = Object.entries(store.days)
     .sort(([a], [b]) => a.localeCompare(b))
     .map(([date, d]) => ({ date, ...total(d.segments) }));
-  return { changedAt: changedAt.trim(), lastRun: last, days };
+  const months = Object.entries(store.months ?? {})
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([month, m]) => {
+      const parts = Object.values(m.segments);
+      return {
+        month,
+        users: parts.reduce((n, p) => n + p.users, 0),
+        excludingAdmins: { users: parts.reduce((n, p) => n + p.excludingAdmins.users, 0) },
+        segments: parts.length,
+      };
+    });
+  return { changedAt: changedAt.trim(), lastRun: last, days, months };
 }
 
 /** Starts stats.yml, waits for the run and returns its URL. */
@@ -288,7 +365,7 @@ async function triggerCollect(): Promise<string> {
   throw new Error("The stats workflow did not start within a minute.");
 }
 
-function dashboard() {
+function dashboard(localFile?: string) {
   const k = key();
   const token = randomBytes(24).toString("hex");
   const page = readFileSync(new URL("stats-dashboard.html", import.meta.url), "utf8").replace(
@@ -331,8 +408,11 @@ function dashboard() {
     // The token is only in the served page, so other websites cannot call the API (CSRF).
     if (!authorized(req)) return send(res, 403, { error: "forbidden" });
     try {
-      if (req.method === "GET" && path === "/api/data") return send(res, 200, await dashboardData(k));
+      if (req.method === "GET" && path === "/api/data")
+        return send(res, 200, await dashboardData(k, localFile));
       if (req.method === "POST" && path === "/api/refresh") {
+        // A local file is filled by `collect --file`; re-read it.
+        if (localFile) return send(res, 200, await dashboardData(k, localFile));
         if (refreshing) return send(res, 409, { error: "A refresh is already running." });
         refreshing = true;
         try {
@@ -361,15 +441,18 @@ function dashboard() {
   server.listen(Number(arg("port") ?? 4321), "127.0.0.1", ready);
 }
 
-try {
-  process.loadEnvFile(".env");
-} catch {}
-const file = arg("file") ?? "stats.json.enc";
-const cmd = process.argv[2];
-if (cmd === "collect") await collect(file);
-else if (cmd === "show") show(file);
-else if (cmd === "dashboard") dashboard();
-else
-  fail(
-    "Usage: node scripts/collect-stats.ts collect|show|dashboard [--file F] [--days N] [--json] [--port P]",
-  );
+// Only when run as a script (the tests import `merge`).
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  try {
+    process.loadEnvFile(".env");
+  } catch {}
+  const file = arg("file") ?? "stats.json.enc";
+  const cmd = process.argv[2];
+  if (cmd === "collect") await collect(file);
+  else if (cmd === "show") show(file);
+  else if (cmd === "dashboard") dashboard(arg("file"));
+  else
+    fail(
+      "Usage: node scripts/collect-stats.ts collect|show|dashboard [--file F] [--days N] [--json] [--port P]",
+    );
+}

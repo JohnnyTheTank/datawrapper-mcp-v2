@@ -1,5 +1,19 @@
 # Changelog — Datawrapper MCP V2
 
+## Unreleased
+
+### Usage statistics (HTTP)
+
+- **Each user is counted once, also across restarts and deploys.** Users are counted through keyed hashes of the user id (HMAC-SHA256, key `STATS_SECRET` or derived from `OAUTH_SECRET`) instead of a random salt per process: one hash per day and a separate one per month, which cannot be linked to each other. Before, everyone active before and after a restart was counted twice that day.
+- **Nothing is lost on a deploy.** A server that shuts down sends its counts to its successor (`POST /stats/handover` on its own public URL, bearer token derived from the statistics key), once at the signal and once after the last request. Before, everything since the last hourly collection was gone, and a `fly secrets set` lost up to an hour. A crash still loses what was not collected. `STATS_DIR` keeps the counts in a directory that all processes share instead.
+- **Distinct users per month** (`months` in `/stats`, a tile and a table in the dashboard).
+- **Admins:** `STATS_ADMIN_USERS` marks the operator's own Datawrapper user ids. They are counted like everyone else and every count is also reported as `excludingAdmins`; the dashboard has an "Exclude admins" switch. `STATS_EXCLUDE_USERS` still leaves accounts out entirely.
+- `/stats` lists in `includes` the earlier processes whose counts it reports; the collector drops their segments, so a day has one segment again. It answers 503 while the store cannot be read.
+- Two days after a day or month has ended, its hashes are deleted and only the counts remain.
+- `STATS_FILE` is deprecated: its counts are taken over into the directory `<STATS_FILE>.d`.
+- The privacy policy describes the hashes and their lifetime.
+- `collect-stats.ts dashboard --file F` shows a local file (launch config `stats-dashboard-local`).
+
 ## 2.4.0 — 2026-11-30
 
 ### Locator maps
