@@ -131,6 +131,39 @@ const pattern = z
   .enum(AREA_PATTERNS)
   .optional()
   .describe("Hatch the fill (e.g. disputed or partially recognized territory). Default solid.");
+const patternWidth = z.number().min(1).max(10).optional().describe("Hatch line width in px (default 3).");
+const patternGap = z
+  .number()
+  .min(1)
+  .max(20)
+  .optional()
+  .describe("Space between hatch lines in px (default 3).");
+
+const group = z
+  .string()
+  .min(1)
+  .max(100)
+  .optional()
+  .describe("Name of a marker group; groups organize the marker list in the Datawrapper editor.");
+const pie = z
+  .object({
+    value: z.number().min(0).max(1).describe("Share of the circle filled with the marker color, 0–1."),
+    start: z
+      .number()
+      .min(-360)
+      .max(360)
+      .optional()
+      .describe("Where the filled wedge begins, in degrees clockwise from 12 o'clock (default 0)."),
+    direction: z
+      .enum(["clockwise", "counterclockwise"])
+      .optional()
+      .describe("Direction the filled wedge grows from `start` (default clockwise)."),
+    background: z.string().optional().describe("Color of the unfilled part (default '#ffffff')."),
+  })
+  .optional()
+  .describe(
+    "Draw the marker as a small pie chart (replaces `icon`); size it per marker with `size`. Pies keep their pixel size at every zoom.",
+  );
 
 export const markerSchema = z.discriminatedUnion("type", [
   z.object({
@@ -144,6 +177,8 @@ export const markerSchema = z.discriminatedUnion("type", [
       .describe(`Icon id (default 'circle'). Available: ${ICON_IDS.join(", ")}.`),
     color: z.string().optional().describe("Marker color (hex). Default '#333333'."),
     size: z.number().min(0.3).max(12).optional().describe("Icon scale (default 1)."),
+    pie,
+    stroke: z.string().optional().describe("Outline color around the icon (default none)."),
     label: z
       .enum([
         "right",
@@ -179,6 +214,7 @@ export const markerSchema = z.discriminatedUnion("type", [
       .optional()
       .describe("plain (default, text with a halo) or box (text on a white box, stands out on busy maps)."),
     show_on: showOn,
+    group,
   }),
   z.object({
     type: z.literal("line"),
@@ -197,6 +233,7 @@ export const markerSchema = z.discriminatedUnion("type", [
       .describe("true/'dashed' for a dashed line, 'dotted' for dots."),
     tooltip: z.string().optional(),
     show_on: showOn,
+    group,
   }),
   z.object({
     type: z.literal("area"),
@@ -217,8 +254,11 @@ export const markerSchema = z.discriminatedUnion("type", [
       .optional()
       .describe("Keep every vertex (Datawrapper simplifies shapes otherwise, so small islands can vanish)."),
     pattern,
+    pattern_width: patternWidth,
+    pattern_gap: patternGap,
     tooltip: z.string().optional(),
     show_on: showOn,
+    group,
   }),
   z.object({
     type: z.literal("circle"),
@@ -229,10 +269,14 @@ export const markerSchema = z.discriminatedUnion("type", [
     fill: z.string().optional(),
     opacity: z.number().min(0).max(1).optional(),
     stroke: z.string().optional(),
+    stroke_width: z.number().min(0).max(10).optional().describe("Border width px (default 1)."),
     dashed: z.union([z.boolean(), z.enum(["dashed", "dotted"])]).optional(),
     pattern,
+    pattern_width: patternWidth,
+    pattern_gap: patternGap,
     tooltip: z.string().optional(),
     show_on: showOn,
+    group,
   }),
   z.object({
     type: z.literal("boundary"),
@@ -257,8 +301,11 @@ export const markerSchema = z.discriminatedUnion("type", [
     stroke_width: z.number().min(0).max(10).optional(),
     dashed: z.union([z.boolean(), z.enum(["dashed", "dotted"])]).optional(),
     pattern,
+    pattern_width: patternWidth,
+    pattern_gap: patternGap,
     tooltip: z.string().optional(),
     show_on: showOn,
+    group,
   }),
   z.object({
     type: z.literal("geojson"),
@@ -271,8 +318,11 @@ export const markerSchema = z.discriminatedUnion("type", [
     color: z.string().optional().describe("Line/fill color."),
     opacity: z.number().min(0).max(1).optional(),
     pattern,
+    pattern_width: patternWidth,
+    pattern_gap: patternGap,
     tooltip: z.string().optional(),
     show_on: showOn,
+    group,
   }),
   z.object({
     type: z.literal("arrow"),
@@ -303,6 +353,7 @@ export const markerSchema = z.discriminatedUnion("type", [
     bidirectional: z.boolean().optional().describe("line style only: heads on both ends."),
     gradient: z.boolean().optional().describe("flow style only: fade from tail to tip."),
     show_on: showOn,
+    group,
   }),
 ]);
 
@@ -356,10 +407,14 @@ export function expandMarkers(inputs: MarkerInput[], warnings: string[]): Basic[
           fill: m.fill,
           opacity: m.opacity,
           stroke: m.stroke,
+          stroke_width: m.stroke_width,
           dashed: m.dashed,
           pattern: m.pattern,
+          pattern_width: m.pattern_width,
+          pattern_gap: m.pattern_gap,
           tooltip: m.tooltip,
           show_on: m.show_on,
+          group: m.group,
         },
       ];
     // Boundaries are looked up (resolveBoundaries) before markers are built.
@@ -372,7 +427,7 @@ export function expandMarkers(inputs: MarkerInput[], warnings: string[]): Basic[
       | { type?: string; coordinates?: unknown }
       | undefined;
     const c = g?.coordinates as never;
-    const base = { title: m.title, tooltip: m.tooltip, show_on: m.show_on };
+    const base = { title: m.title, tooltip: m.tooltip, show_on: m.show_on, group: m.group };
     switch (g?.type) {
       case "Point":
         return [
@@ -391,7 +446,16 @@ export function expandMarkers(inputs: MarkerInput[], warnings: string[]): Basic[
       case "Polygon":
       case "MultiPolygon":
         return [
-          { type: "area", ...base, coordinates: c, fill: m.color, opacity: m.opacity, pattern: m.pattern },
+          {
+            type: "area",
+            ...base,
+            coordinates: c,
+            fill: m.color,
+            opacity: m.opacity,
+            pattern: m.pattern,
+            pattern_width: m.pattern_width,
+            pattern_gap: m.pattern_gap,
+          },
         ];
       default:
         warnings.push(`geojson marker "${m.title ?? ""}": unsupported geometry type "${g?.type}"; skipped.`);
@@ -405,6 +469,45 @@ const visibility = (m: { show_on?: "all" | "desktop" | "mobile" }) => ({
   viewport: m.show_on && m.show_on !== "all" ? m.show_on : false,
 });
 
+type PieInput = NonNullable<Extract<MarkerInput, { type: "point" }>["pie"]>;
+
+/**
+ * A two-color pie icon in Datawrapper's icon space (1000 × 700, circle of radius 500 around
+ * 500/350, y pointing up like a font glyph). Path 0 is the unfilled circle (colorIndex 1), path 1
+ * the wedge in the marker color (colorIndex 0) — the shape the editor stores for custom icons.
+ */
+export function pieIcon(p: PieInput): Record<string, unknown> {
+  const v = Math.min(1, Math.max(0, p.value));
+  const start = p.start ?? 0;
+  const ccw = p.direction === "counterclockwise";
+  const at = (deg: number) => {
+    const r = (deg * Math.PI) / 180;
+    return `${(500 + 500 * Math.sin(r)).toFixed(3)} ${(350 + 500 * Math.cos(r)).toFixed(3)}`;
+  };
+  const circle = "M 500 350 m -500 0 a 500 500 0 1 1 1000 0 a 500 500 0 1 1 -1000 0 Z";
+  const end = start + (ccw ? -360 : 360) * v;
+  // Clockwise on screen is a counterclockwise sweep (flag 0) in the y-up icon space.
+  const wedge =
+    v >= 1
+      ? circle
+      : v <= 0
+        ? "M 500 350 Z"
+        : `M 500 350 L ${at(start)} A 500 500 0 ${v > 0.5 ? 1 : 0} ${ccw ? 1 : 0} ${at(end)} Z`;
+  const key = `${Math.round(v * 1000)}-${Math.round(start)}-${ccw ? "ccw" : "cw"}`;
+  return {
+    id: `custom:pie-${key}`,
+    enabled: true,
+    width: 1000,
+    height: 700,
+    "horiz-adv-x": 1000,
+    path: [
+      { data: circle, colorIndex: 1, opacity: 1, fillRule: "nonzero" },
+      { data: wedge, colorIndex: 0, opacity: 1, fillRule: "nonzero" },
+    ],
+    useDefaultColors: false,
+  };
+}
+
 export function buildMarkers(raw: MarkerInput[], warnings: string[]): Record<string, unknown>[] {
   const inputs = expandMarkers(raw, warnings);
   const points = inputs.filter((m) => m.type === "point").length;
@@ -415,8 +518,9 @@ export function buildMarkers(raw: MarkerInput[], warnings: string[]): Record<str
   const built = inputs.map((m) => {
     if (m.type === "arrow") return buildArrow(m, warnings);
     if (m.type === "point") {
+      if (m.pie && m.icon) warnings.push(`Point "${m.title}": \`pie\` replaces \`icon\`; icon ignored.`);
       const iconId = m.icon ?? "circle";
-      let icon = ICONS[iconId];
+      let icon = m.pie ? ICONS.circle : ICONS[iconId];
       if (!icon) {
         warnings.push(
           `Unknown icon "${iconId}"; using "circle". Known icons: ${ICON_IDS.slice(0, 20).join(", ")}.`,
@@ -424,6 +528,7 @@ export function buildMarkers(raw: MarkerInput[], warnings: string[]): Record<str
         icon = ICONS.circle!;
       }
       const color = m.color ?? "#333333";
+      const pieColors = m.pie ? [color, m.pie.background ?? "#ffffff"] : undefined;
       return {
         id: annotationId(),
         type: "point",
@@ -431,21 +536,25 @@ export function buildMarkers(raw: MarkerInput[], warnings: string[]): Record<str
         name: "",
         coordinates: [m.lon, m.lat],
         orgLatLng: [m.lon, m.lat],
-        icon: {
-          id: m.icon && ICONS[m.icon] ? m.icon : "circle",
-          enabled: true,
-          keepTrueStrokeSize: true,
-          width: 1000,
-          height: 1000,
-          "horiz-adv-x": 1000,
-          ...icon,
-        },
-        iconStroke: { enabled: false, opacity: 1, weight: "style0" },
+        icon: m.pie
+          ? { ...pieIcon(m.pie), defaultColors: pieColors }
+          : {
+              id: m.icon && ICONS[m.icon] ? m.icon : "circle",
+              enabled: true,
+              keepTrueStrokeSize: true,
+              width: 1000,
+              height: 1000,
+              "horiz-adv-x": 1000,
+              ...icon,
+            },
+        iconStroke: m.stroke
+          ? { enabled: true, color: m.stroke, opacity: 1, weight: "style0" }
+          : { enabled: false, opacity: 1, weight: "style0" },
         iconBackground: { enabled: false, style: "circle" },
         iconText: { content: m.icon_text ?? "" },
         // "circle-sm" shares the circle's path; Datawrapper's small variant is a smaller scale.
         scale: m.size ?? (iconId === "circle-sm" ? 0.5 : 1),
-        markerColor: color,
+        markerColor: pieColors ?? color,
         anchor: ANCHOR[m.label ?? "right"],
         offsetX: m.offset?.[0] ?? 0,
         offsetY: m.offset?.[1] ?? 0,
@@ -528,8 +637,8 @@ export function buildMarkers(raw: MarkerInput[], warnings: string[]): Record<str
         "stroke-opacity": 1,
         "stroke-dasharray": DASH[m.dashed === true ? "dashed" : m.dashed || "none"],
         pattern: m.pattern ?? "solid",
-        "pattern-line-width": 3,
-        "pattern-line-gap": 3,
+        "pattern-line-width": m.pattern_width ?? 3,
+        "pattern-line-gap": m.pattern_gap ?? 3,
       },
       tooltip: { enabled: !!m.tooltip, text: m.tooltip ?? "" },
       feature: {
@@ -539,6 +648,22 @@ export function buildMarkers(raw: MarkerInput[], warnings: string[]): Record<str
       },
     };
   });
+  const groupIds = new Map<string, string>();
+  inputs.forEach((m, i) => {
+    if (!m.group) return;
+    if (!groupIds.has(m.group)) groupIds.set(m.group, annotationId());
+    (built[i] as Record<string, unknown>).groupId = groupIds.get(m.group);
+  });
+  if (groupIds.size)
+    built.unshift(
+      ...[...groupIds].map(([title, id]) => ({
+        id,
+        type: "group",
+        title,
+        visibility: { enabled: true, viewport: false },
+        locked: false,
+      })),
+    );
   const bytes = JSON.stringify(built).length;
   if (bytes > MAX_MARKER_BYTES)
     throw new MarkerLimitError(
@@ -677,6 +802,32 @@ function lonExtent(lons: number[]): [number, number] {
 }
 
 /** Compute a locator-map view (center/zoom) that fits all markers. */
+/**
+ * The visible bounds Datawrapper's editor keeps in `view.fit`: a 600 px wide map (512 px tiles)
+ * that is `height` % as tall, around `center` at `zoom` (verified against editor-saved views).
+ * The editor re-derives the view from these bounds, so they must agree with center and zoom.
+ */
+export function fitBounds(
+  center: [number, number],
+  zoom: number,
+  height = 75,
+): Record<string, [number, number]> {
+  const world = 512 * 2 ** zoom;
+  const toY = (lat: number) => Math.log(Math.tan(Math.PI / 4 + (lat * Math.PI) / 360));
+  const toLat = (y: number) => (Math.atan(Math.exp(y)) * 360) / Math.PI - 90;
+  const halfLon = (300 / world) * 360;
+  const halfY = ((600 * height) / 100 / 2 / world) * 2 * Math.PI;
+  const [lon, lat] = center;
+  const y = toY(Math.max(-85, Math.min(85, lat)));
+  const r = (v: number) => Math.round(v * 1e6) / 1e6;
+  return {
+    top: [r(lon), r(toLat(y + halfY))],
+    bottom: [r(lon), r(toLat(y - halfY))],
+    left: [r(lon - halfLon), r(lat)],
+    right: [r(lon + halfLon), r(lat)],
+  };
+}
+
 export function fitView(raw: MarkerInput[], height = 75): Record<string, unknown> {
   const inputs = expandMarkers(raw, []);
   const pts: [number, number][] = [];
@@ -716,5 +867,12 @@ export function fitView(raw: MarkerInput[], height = 75): Record<string, unknown
   let zoom = Math.log2(360 / (span * 1.35)) - 0.3;
   if (pts.length === 1 || !Number.isFinite(zoom)) zoom = 12;
   zoom = Math.max(1, Math.min(16, Math.round(zoom * 10) / 10));
-  return { center, zoom, height, pitch: 0, bearing: 0 };
+  return {
+    center,
+    zoom,
+    height,
+    pitch: 0,
+    bearing: 0,
+    fit: fitBounds(center as [number, number], zoom, height),
+  };
 }

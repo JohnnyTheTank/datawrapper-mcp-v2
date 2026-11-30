@@ -313,7 +313,9 @@ export const chartContentFields = {
     .array(markerSchema)
     .max(1000)
     .optional()
-    .describe("Locator maps only: points (max 500), lines, areas, circles, arrows and GeoJSON shapes."),
+    .describe(
+      "Locator maps only: points (max 500), lines, areas, circles, arrows and GeoJSON shapes. Areas and circles earlier in the list are drawn on top of later ones; point markers stay above them.",
+    ),
   map: mapFields.optional(),
   axes: maxKeys(
     z.record(z.string(), z.union([z.string(), z.array(z.string()).max(MAX_INPUT_COLUMNS)])),

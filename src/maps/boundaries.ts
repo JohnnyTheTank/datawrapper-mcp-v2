@@ -149,8 +149,11 @@ export async function resolveBoundaries(
       stroke_width: m.stroke_width,
       dashed: m.dashed,
       pattern: m.pattern,
+      pattern_width: m.pattern_width,
+      pattern_gap: m.pattern_gap,
       tooltip: m.tooltip,
       show_on: m.show_on,
+      group: m.group,
     };
     out.push(area);
     notes.push(
