@@ -73,7 +73,9 @@ export const extraStyleFields = {
   flags: z
     .union([z.boolean(), z.enum(["4x3", "1x1", "circle"])])
     .optional()
-    .describe("Replace :de:-style country codes in labels with flags (bars, dot/range/arrow plots)."),
+    .describe(
+      "Replace two-letter ISO codes in colons (:de:, :jp:) anywhere in labels with flags (bars, dot/range/arrow plots; tables: first column unless table.flags). Country names are not replaced.",
+    ),
   // ---------------------------------------------------------------- lines
   area_fills: z
     .array(

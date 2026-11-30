@@ -40,7 +40,7 @@ Defaults are Datawrapper's own; "Values" lists valid or commonly used values. Pr
 | `range-annotations` | array | `[]` |  | Highlighted x/y ranges or reference lines. Prefer the `annotations` helper. Range annotations carry no text — pair them with a text annotation. |
 | `range-extent` | string | `"nice"` | `nice`, `custom`, `data` | Axis extent. |
 | `range-value-labels` | string | `"start"` | `start`, `end`, `both`, `diff`, `change` | Which values range/arrow plots label. |
-| `replace-flags` | object | `{"enabled":false,"style":"4x3"}` |  | Replace country names/codes in labels with flag icons: {enabled: bool, style: '4x3'\|'1x1'\|'circle'}. |
+| `replace-flags` | object | `{"enabled":false,"style":"4x3"}` |  | Replace two-letter ISO codes in colons (:de:, :jp:) in labels with flag icons; country names are not replaced: {enabled: bool, style: '4x3'\|'1x1'\|'circle'}. |
 | `reverse-order` | boolean | `false` |  | Reverse the order of bars/rows. |
 | `show-color-key` | boolean | `false` |  | Show a color legend (key) above the chart. |
 | `show-group-labels` | boolean | `true` |  | Show group headings when bars are grouped. |

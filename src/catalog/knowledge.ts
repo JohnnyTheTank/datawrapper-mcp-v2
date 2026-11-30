@@ -74,7 +74,7 @@ export const KEY_DOCS: Record<string, KeyDoc> = {
   "label-colors": { description: "Color line/direct labels like their series." },
   "replace-flags": {
     description:
-      "Replace country names/codes in labels with flag icons: {enabled: bool, style: '4x3'|'1x1'|'circle'}.",
+      "Replace two-letter ISO codes in colons (:de:, :jp:) in labels with flag icons; country names are not replaced: {enabled: bool, style: '4x3'|'1x1'|'circle'}.",
     example: { enabled: true, style: "4x3" },
   },
   "sort-by": {
