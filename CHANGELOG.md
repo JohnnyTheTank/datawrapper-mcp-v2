@@ -1,6 +1,6 @@
 # Changelog — Datawrapper MCP V2
 
-## Unreleased
+## 2.5.0 — 2026-11-30
 
 From the Datawrapper blog (see `research/blog/findings.md`); every option was rendered against the live API.
 
