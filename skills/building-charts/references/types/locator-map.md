@@ -8,6 +8,17 @@ Showing where a few places, routes or areas are (pins, lines, polygons) on a det
 {"markers":[{"type":"point","title":"Brandenburger Tor","lat":52.5163,"lon":13.3777}]}
 ```
 
+## `style` fields
+
+The fields of `style` (create_chart, update_chart) that this type supports; other fields are ignored with a warning.
+
+| Field | Type | Description |
+|---|---|---|
+| `dark_mode` | "auto" \| "auto_keep_colors" \| "light" | 'auto' follows the reader's OS dark mode (colors adapted); 'auto_keep_colors' too but keeps your colors; 'light' always light. |
+| `footer_buttons` | "get-the-data" \| "download-image" \| "download-pdf" \| "download-svg"… | Footer links shown under the chart (others are hidden). |
+| `hide_title` | boolean | Hide the title but keep it for search (e.g. when the article has a headline). |
+| `share_buttons` | boolean | Show social share buttons. |
+
 ## `metadata.visualize` options
 
 Defaults are Datawrapper's own; "Values" lists valid or commonly used values. Prefer the semantic `style` field of create_chart where it covers an option.

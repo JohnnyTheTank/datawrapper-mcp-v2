@@ -433,6 +433,51 @@ export const chartContentFields = {
   folder_id: z.number().int().optional().describe("Folder to put the chart in (see list_folders)."),
 };
 
+const names = (shape: Record<string, unknown>) => Object.keys(shape).join(", ");
+const byType = (options: readonly { shape: Record<string, z.ZodType> }[]) =>
+  options
+    .map((o) => {
+      const { type, ...rest } = o.shape;
+      const tag = (z.toJSONSchema(type!) as { const?: string }).const ?? "?";
+      return `'${tag}' (${names(rest)})`;
+    })
+    .join("; ");
+
+/**
+ * The same four fields as in `chartContentFields`, described for `tools/list` without their nested
+ * schemas: the names of their fields and where the details are. update_chart advertises these in
+ * the compact tool schema (`DW_TOOL_SCHEMA=compact`); arguments are validated against the full
+ * schemas either way, so both variants accept and reject exactly the same input.
+ */
+export const compactContentFields = {
+  markers: z
+    .array(z.record(z.string(), z.unknown()))
+    .max(1000)
+    .optional()
+    .describe(
+      `Locator maps only: the map's markers, in the same form as create_chart's \`markers\` (the list replaces the current markers). One object per marker, by \`type\`: ${byType(markerSchema.options)}. Details: create_chart or get_guide('locator-maps').`,
+    ),
+  map: z
+    .record(z.string(), z.unknown())
+    .optional()
+    .describe(
+      `Map settings, the same fields as create_chart's \`map\`: ${names(mapFields.shape)}. Details: create_chart or get_guide('choropleth-and-symbol-maps').`,
+    ),
+  style: z
+    .record(z.string(), z.unknown())
+    .optional()
+    .describe(
+      `Styling, the same fields as create_chart's \`style\`: ${names(styleSchema.shape)}. describe_chart_type lists the fields the chart's type supports with their values; a field that does not exist is rejected with the closest names.`,
+    ),
+  annotations: z
+    .array(z.record(z.string(), z.unknown()))
+    .max(100)
+    .optional()
+    .describe(
+      `Text labels, shaded ranges and reference lines, in the same form as create_chart's \`annotations\`. One object per annotation, by \`type\`: ${byType(annotationSchema.options)}. Details: create_chart or get_guide('annotations-and-highlights').`,
+    ),
+};
+
 export const previewField = z
   .enum(["auto", "png", "none"])
   .optional()

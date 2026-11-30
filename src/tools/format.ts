@@ -3,6 +3,7 @@
 import { getChartType } from "../catalog/registry.js";
 import { chartUrls } from "../charts/service.js";
 import type { Chart } from "../dw/types.js";
+import type { ChartSummary } from "./output.js";
 
 export function chartStatus(c: Chart): string {
   if (c.publishedAt || c.publicVersion) {
@@ -31,7 +32,10 @@ export function chartHeader(c: Chart): string {
     .join("\n");
 }
 
-/** Structured chart summary used by the MCP App and machine consumers. */
+/**
+ * Structured chart summary used by the MCP App and machine consumers. Its fields are the output
+ * schema `chartSummary` (src/tools/output.ts): `satisfies` keeps the two from drifting apart.
+ */
 export function chartStructured(c: Chart, extra: Record<string, unknown> = {}) {
   const urls = chartUrls(c);
   return {
@@ -50,7 +54,7 @@ export function chartStructured(c: Chart, extra: Record<string, unknown> = {}) {
       folder_id: c.folderId ?? null,
       embed_height:
         (c.metadata?.publish as { "embed-height"?: number } | undefined)?.["embed-height"] ?? null,
-    },
+    } satisfies ChartSummary,
     ...extra,
   };
 }

@@ -20,6 +20,40 @@ C,12,15
 | `groups` | text | no | yes |
 | `labels` | text, date | no | no |
 
+## `style` fields
+
+The fields of `style` (create_chart, update_chart) that this type supports; other fields are ignored with a warning.
+
+| Field | Type | Description |
+|---|---|---|
+| `base_color` | string \| number | Main color for all marks. |
+| `series_colors` | {…} | Colors per series/category: {'Germany': '#c71e1d'}. Keys are column names (lines, columns) or category values (bars, pies, scatter color column, categorical maps). Readers tell about 7 colors apart; grey reads as context or as a rest category ('Other', 'No data'). |
+| `highlight` | string[] | Series (column names) or categories (row labels) to highlight; everything else turns grey. One to three highlighted items keep a chart with many series readable. |
+| `sort` | "desc" \| "asc" \| "none" | Sort bars/columns/ranges/slices/table rows by value. |
+| `sort_by` | string | Tables and grouped/stacked/split bars: column to sort by. Arrow/range/dot plots: 'start'\|'end'\|'difference'\|'change'. Small multiples: also 'range'\|'title'. |
+| `value_labels` | boolean \| "always" \| "hover" \| "off" | Show value labels on bars/columns/lines/pies (true = always, 'hover', false = off). |
+| `number_format` | string | numeral.js format for values, e.g. '0,0', '0.0', '0.[00]', '0%' (adds a % sign; values are not multiplied — 0–1 shares also need number_divisor: -2), '0.0a' (1.2k). |
+| `number_prepend` | string | Text before numbers, e.g. '$' or '€ '. |
+| `number_append` | string | Text after numbers, e.g. ' %' or ' Mio.'. |
+| `number_divisor` | number | Divide values by 10^n before display: 3 = thousands, 6 = millions, 9 = billions, -2 = multiply by 100. |
+| `number_columns` | string[] | Columns the number format applies to (default: all numeric columns). |
+| `y_range` | [number,string,null, number,string,null] | Value axis range [min, max]; null = automatic, e.g. [0, null] to start at zero. |
+| `x_range` | [number,string,null, number,string,null] | X axis range [min, max] (lines, area, scatter, columns). |
+| `x_format` | string | X axis label format, e.g. 'YYYY', "MMM 'YY" for dates, '0,0' for numbers. |
+| `legend` | boolean \| {enabled, title, position, labels, custom_labels, orienta… | Show the color key / legend (true/false), or an object with title, position and labels. Column and line charts: false labels series directly. |
+| `dark_mode` | "auto" \| "auto_keep_colors" \| "light" | 'auto' follows the reader's OS dark mode (colors adapted); 'auto_keep_colors' too but keeps your colors; 'light' always light. |
+| `footer_buttons` | "get-the-data" \| "download-image" \| "download-pdf" \| "download-svg"… | Footer links shown under the chart (others are hidden). |
+| `overlays` | {type, column, from, to, title, color, opacity, pattern, label_dire… | Bars/columns: targets or error ranges drawn on top of the bars (confidence intervals). |
+| `group_by` | string | Bars/dot plots: column whose values group the rows under headings. |
+| `color_by` | string | Bars/dot plots/scatter: text column whose values color the bars/symbols (colors via series_colors). |
+| `label_position` | "left" \| "right" \| "above" \| "direct" | Bars: category labels left/right or 'above' the bar (long labels); range/arrow plots: 'direct'. |
+| `bar_thickness` | "normal" \| "thick" | Bars: thicker bars. |
+| `mirror` | boolean | Split bars: mirror the first column to the left (population pyramid). |
+| `independent_scales` | boolean | Split bars and small multiples: one scale per column/panel (default shared; harder to compare). |
+| `flags` | boolean \| "4x3" \| "1x1" \| "circle" | Replace two-letter ISO codes in colons (:de:, :jp:) anywhere in labels with flags (bars, dot/range/arrow plots; tables: first column unless table.flags). Country names are not replaced. |
+| `hide_title` | boolean | Hide the title but keep it for search (e.g. when the article has a headline). |
+| `share_buttons` | boolean | Show social share buttons. |
+
 ## `metadata.visualize` options
 
 Defaults are Datawrapper's own; "Values" lists valid or commonly used values. Prefer the semantic `style` field of create_chart where it covers an option.

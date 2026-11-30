@@ -22,6 +22,7 @@ import { registerChartTools } from "./tools/charts.js";
 import { registerDiscoveryTools } from "./tools/discovery.js";
 import { registerMapTools } from "./tools/maps.js";
 import { registerOrganizeTools } from "./tools/organize.js";
+import { conformOutput, outputSchemaFor } from "./tools/output.js";
 import { registerPublishTools } from "./tools/publish.js";
 import { CHART_ID_RE, safe, type ToolEnv, text } from "./tools/util.js";
 
@@ -119,18 +120,28 @@ export async function createServer(deps: ServerDeps, reqCtx: McpRequestContext):
     },
   };
 
-  // Every tool carries its display title in annotations.title too (Claude directory requirement).
+  // Every tool carries its display title in annotations.title too (Claude directory requirement),
+  // and the tools listed in OUTPUT_SHAPES get their output schema here: one place that makes every
+  // result fit the schema before the SDK checks it (see src/tools/output.ts).
   const register = server.registerTool.bind(server);
   server.registerTool = ((
     name: string,
     config: { title?: string; annotations?: Record<string, unknown> },
-    cb: unknown,
-  ) =>
-    register(
+    cb: (args: unknown, ctx: unknown) => Promise<{ content?: unknown }>,
+  ) => {
+    const outputSchema = outputSchemaFor(name);
+    return register(
       name,
-      { ...config, annotations: { title: config.title, ...config.annotations } } as never,
-      cb as never,
-    )) as typeof server.registerTool;
+      {
+        ...config,
+        annotations: { title: config.title, ...config.annotations },
+        ...(outputSchema ? { outputSchema } : {}),
+      } as never,
+      (outputSchema
+        ? async (args: unknown, ctx: unknown) => conformOutput(name, outputSchema, await cb(args, ctx))
+        : cb) as never,
+    );
+  }) as typeof server.registerTool;
 
   registerDiscoveryTools(env);
   registerMapTools(env);

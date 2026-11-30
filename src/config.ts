@@ -22,7 +22,17 @@ export interface Config {
   publicDir: string;
   /** Timeout per Datawrapper API request in ms (`DW_REQUEST_TIMEOUT_MS`, default 30,000). */
   requestTimeoutMs?: number;
+  /**
+   * What `tools/list` shows for update_chart (`DW_TOOL_SCHEMA`): `full` repeats the nested schemas
+   * of create_chart, `compact` names their fields and points to create_chart. Validation is the
+   * same in both.
+   */
+  toolSchema: ToolSchemaVariant;
 }
+
+export type ToolSchemaVariant = "full" | "compact";
+/** The variant a server uses when `DW_TOOL_SCHEMA` is not set. */
+export const DEFAULT_TOOL_SCHEMA: ToolSchemaVariant = "full";
 
 /** A positive whole number from the environment; anything else is ignored with a warning. */
 function positiveInt(name: string, raw: string | undefined): number | undefined {
@@ -33,6 +43,16 @@ function positiveInt(name: string, raw: string | undefined): number | undefined 
     `[datawrapper-mcp] ${name}=${JSON.stringify(raw)} is not a positive whole number; ignoring it.`,
   );
   return undefined;
+}
+
+function toolSchemaVariant(raw: string | undefined): ToolSchemaVariant {
+  const value = raw?.trim().toLowerCase();
+  if (!value) return DEFAULT_TOOL_SCHEMA;
+  if (value === "full" || value === "compact") return value;
+  console.error(
+    `[datawrapper-mcp] DW_TOOL_SCHEMA=${JSON.stringify(raw)} is neither "full" nor "compact"; using "${DEFAULT_TOOL_SCHEMA}".`,
+  );
+  return DEFAULT_TOOL_SCHEMA;
 }
 
 function packageRoot(): string {
@@ -70,5 +90,6 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     appHtmlPath: resolve(root, "dist/app/chart-viewer.html"),
     publicDir: resolve(root, "public"),
     requestTimeoutMs: positiveInt("DW_REQUEST_TIMEOUT_MS", env.DW_REQUEST_TIMEOUT_MS),
+    toolSchema: toolSchemaVariant(env.DW_TOOL_SCHEMA),
   };
 }

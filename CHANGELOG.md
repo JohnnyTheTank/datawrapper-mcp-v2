@@ -1,5 +1,22 @@
 # Changelog — Datawrapper MCP V2
 
+## Unreleased
+
+### Unknown fields are reported
+
+- `create_chart` and `update_chart` reject fields they do not know, at any depth, before anything is sent to Datawrapper: `style: {sortt: true}` now answers `style: unknown field "sortt" … Did you mean "sort" or "sort_by"?`. Before, such a field was dropped without a word and the chart missed what was asked for. Free-form parts (series names in `series_colors`, `visualize`, `metadata`, data rows) accept any key as before.
+- `describe_chart_type` lists the `style` fields a chart type supports, with their values. The list is derived from what the server does with each field for that type; the type references of the `building-charts` skill carry it too.
+
+### Output schemas
+
+- 16 tools declare what they return in `structuredContent` (`outputSchema`): the chart tools (`create_chart`, `update_chart`, `get_chart`, `preview_chart`, `copy_chart`, `search_charts`, `publish_chart`, `get_embed_code`), folders, comments, `analyze_data`, `find_basemap` and `match_regions`. Clients that process results in code know the fields.
+- A result always fits its schema: a success without structured content carries its text as `message`, and content that does not fit is sent in that form and logged (field names only) instead of failing a call that already changed the chart.
+
+### Smaller tool list (opt-in)
+
+- `DW_TOOL_SCHEMA=compact`: `update_chart` names the fields of `style`, `map`, `markers` and `annotations` and points to `create_chart` instead of repeating their schemas. The tool list shrinks from about 166,000 to 117,000 characters. Arguments are validated against the full schemas in both variants; the same call gives the same result and the same Datawrapper requests. The default stays `full` until agent evals confirm that charts are built equally well.
+- `npx tsx scripts/tool-budget.ts` prints the size of every tool definition; a test keeps the list below a ceiling.
+
 ## 2.5.3 — 2026-11-30
 
 ### Documentation
