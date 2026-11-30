@@ -131,6 +131,30 @@ export const PLAN_ONLY_TYPES: Record<string, { title: string; alternatives: stri
   },
 };
 
+/** Chart forms people ask for by name that are built on another type (recipes in the skills). */
+const RECIPES = "get_guide('building-charts', 'references/recipes.md')";
+const RECIPE_FORMS: [RegExp, string, string][] = [
+  [/lollipop/i, "it is a scatter plot (d3-scatter-plot) with one custom line per row", RECIPES],
+  [
+    /strip|jitter|bee.?swarm/i,
+    "the closest form is a strip plot, a scatter plot (d3-scatter-plot) with the group as y plus a small offset",
+    RECIPES,
+  ],
+  [/ridge|joy/i, "it is a line chart (d3-lines) with style.ridgeline", RECIPES],
+  [/pyramid/i, "it is a split bar chart (d3-bars-split) with style.mirror", RECIPES],
+  [
+    /forecast|projection/i,
+    "it is a line chart (d3-lines) with a dashed second series (style.series_styles)",
+    RECIPES,
+  ],
+  [/confidence|uncertainty|error.?band/i, "it is a line chart (d3-lines) with style.band", RECIPES],
+  [
+    /slope|bump/i,
+    "it is a line chart (d3-lines): slope = two dates with x ticks at the ends, bump = ranks on a reversed y axis with symbols",
+    "get_guide('choosing-a-chart')",
+  ],
+];
+
 export function resolveTypeOrThrow(input: string): ChartTypeInfo {
   const { type, suggestions } = resolveChartType(input);
   const planOnly = Object.entries(PLAN_ONLY_TYPES).find(([id]) =>
@@ -143,6 +167,10 @@ export function resolveTypeOrThrow(input: string): ChartTypeInfo {
     throw new ChartInputError(
       `${planOnly[1].title}s are only available on Datawrapper Business and Enterprise plans, and this server does not create them. Alternatives: ${planOnly[1].alternatives}.`,
     );
+  }
+  const form = !type ? RECIPE_FORMS.find(([re]) => re.test(input)) : undefined;
+  if (form) {
+    throw new ChartInputError(`"${input}" is not a chart type of its own: ${form[1]}. Steps: ${form[2]}.`);
   }
   if (!type) {
     throw new ChartInputError(

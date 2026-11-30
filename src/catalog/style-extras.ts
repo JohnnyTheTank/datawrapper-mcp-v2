@@ -290,7 +290,9 @@ export const extraStyleFields = {
       label: z.string().optional().describe("Default 'Other'."),
     })
     .optional()
-    .describe("Pies/donuts: show at most `max` slices, the rest as one 'Other' slice."),
+    .describe(
+      "Pies/donuts: show at most `max` slices, the rest as one 'Other' slice. Pies read well with up to 5 slices.",
+    ),
   center_label: z
     .union([
       z.literal(false),

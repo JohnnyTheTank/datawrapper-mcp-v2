@@ -122,7 +122,11 @@ export function registerChartTools({ server, client, config }: ToolEnv) {
         "The chart is created as an unpublished draft and a PNG preview is returned; publishing is a separate, confirmed step (publish_chart). In clients that support MCP Apps the result opens in an interactive chart viewer.",
       ].join(" "),
       inputSchema: z.object({
-        type: z.string().describe("Chart type id or alias, e.g. 'd3-lines', 'bar', 'choropleth', 'table'."),
+        type: z
+          .string()
+          .describe(
+            "Chart type id or alias, e.g. 'd3-lines', 'bar', 'choropleth', 'table'. Forms without a type of their own (forecast, confidence band, lollipop, strip plot, population pyramid, ridgeline) are recipes on these types: get_guide('building-charts', 'references/recipes.md').",
+          ),
         ...chartContentFields,
         team_id: z
           .string()

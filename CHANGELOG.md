@@ -48,6 +48,14 @@ From the Datawrapper blog (see `research/blog/findings.md`); every option was re
 - `scripts/eval-tool.ts` runs the server's tools against a fake Datawrapper API (no token, no quota) and logs every call, so agents with only a shell can be evaluated; `evals/skills-tasks.json` has seven tasks for it.
 - New hint: a rest category ("Other", "Sonstige", "No data" …) with a color of its own.
 
+### Rules where agents read them
+
+Agents built most eval charts from the tool schema alone, without opening a skill. The rules they need most now sit in the schema and in error hints:
+
+- Field descriptions state them as facts: `series_colors` (about 7 colors, grey for rest categories), `highlight`, `title` (a sentence with a verb, about 80 characters), `intro`, `group_slices` (up to 5 slices), `color_scale` (steps vs. continuous, which breaks show what), and `type` (which forms are recipes).
+- Asking for a form that has no type of its own — lollipop, strip plot, beeswarm, ridgeline, population pyramid, forecast, confidence band, slope or bump chart — returns what it is built from and where the steps are, instead of "Unknown chart type".
+- The server instructions list the rules agents miss most.
+
 ### Usage statistics (HTTP)
 
 - **Each user is counted once, also across restarts and deploys.** Users are counted through keyed hashes of the user id (HMAC-SHA256, key `STATS_SECRET` or derived from `OAUTH_SECRET`) instead of a random salt per process: one hash per day and a separate one per month, which cannot be linked to each other. Before, everyone active before and after a restart was counted twice that day.
