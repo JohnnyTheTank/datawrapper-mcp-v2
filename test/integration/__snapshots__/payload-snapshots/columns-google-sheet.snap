@@ -1,0 +1,36 @@
+{
+  "tool": "create_chart",
+  "requests": [
+    {
+      "method": "POST",
+      "path": "/charts",
+      "body": {
+        "title": "Weekly newsletter sign-ups",
+        "type": "column-chart",
+        "theme": "datawrapper-data",
+        "language": "de-DE",
+        "folderId": 123456,
+        "organizationId": "newsroom",
+        "externalData": "https://docs.google.com/spreadsheets/d/1AbCdEfGhIjKlMnOpQrStUvWxYz0123456789abcdEFG/edit#gid=0",
+        "metadata": {
+          "data": {
+            "upload-method": "google-spreadsheet",
+            "google-spreadsheet-src": "https://docs.google.com/spreadsheets/d/1AbCdEfGhIjKlMnOpQrStUvWxYz0123456789abcdEFG/edit#gid=0"
+          },
+          "custom": {
+            "article_id": "2026-0142",
+            "desk": "Economy"
+          }
+        }
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/charts/snp01/data/refresh"
+    },
+    {
+      "method": "GET",
+      "path": "/charts/snp01?openComments=true"
+    }
+  ]
+}

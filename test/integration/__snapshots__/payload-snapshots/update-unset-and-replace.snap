@@ -1,0 +1,27 @@
+{
+  "tool": "update_chart",
+  "on": "arrow-plot",
+  "requests": [
+    {
+      "method": "GET",
+      "path": "/charts/snp01?openComments=true"
+    },
+    {
+      "method": "PATCH",
+      "path": "/charts/snp01",
+      "body": {
+        "metadata": {
+          "visualize": {
+            "color-category": {
+              "map": {
+                "Sweden": "#f00"
+              }
+            },
+            "custom-range": [0, 30],
+            "sort-range": null
+          }
+        }
+      }
+    }
+  ]
+}

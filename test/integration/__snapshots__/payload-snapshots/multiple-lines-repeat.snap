@@ -1,0 +1,120 @@
+{
+  "tool": "create_chart",
+  "requests": [
+    {
+      "method": "POST",
+      "path": "/charts",
+      "body": {
+        "title": "Only France kept its birth rate above the EU average",
+        "type": "multiple-lines",
+        "metadata": {
+          "describe": {
+            "intro": "Births per woman; grey: EU average",
+            "source-name": "Eurostat",
+            "number-format": "0.00"
+          },
+          "visualize": {
+            "tooltip-number-format": "0.00",
+            "custom-range-y": [1, 2.2],
+            "symbols": {
+              "enabled": true,
+              "on": "both",
+              "size": 3.5,
+              "opacity": 1,
+              "shape": "circle",
+              "style": "fill",
+              "onRepeatedLines": true
+            },
+            "lines": {
+              "DE": {
+                "width": "style2"
+              },
+              "FR": {
+                "width": "style2"
+              },
+              "IT": {
+                "width": "style2"
+              },
+              "ES": {
+                "width": "style2"
+              },
+              "EU": {
+                "width": "style2",
+                "repeat": {
+                  "enabled": true,
+                  "color": "#999999",
+                  "dash": "style1",
+                  "width": "style0",
+                  "showInLegend": true
+                }
+              }
+            },
+            "independentYScales": false,
+            "gridLayout": "minimumWidth",
+            "gridColumnMinWidth": 120,
+            "panels": {
+              "EU": {
+                "showOnDesktop": false,
+                "showOnMobile": false
+              },
+              "ES": {
+                "showOnDesktop": false,
+                "showOnMobile": false
+              },
+              "DE": {
+                "title": "Germany"
+              },
+              "FR": {
+                "title": "France"
+              },
+              "IT": {
+                "title": "Italy"
+              }
+            },
+            "x-grid-format": "YYYY",
+            "custom-ticks-x": "2010,2012,2014,2016,2018,2020,2022"
+          },
+          "data": {
+            "column-format": {
+              "DE": {
+                "type": "number",
+                "number-format": "0.00"
+              },
+              "FR": {
+                "type": "number",
+                "number-format": "0.00"
+              },
+              "IT": {
+                "type": "number",
+                "number-format": "0.00"
+              },
+              "ES": {
+                "type": "number",
+                "number-format": "0.00"
+              },
+              "EU": {
+                "type": "number",
+                "number-format": "0.00"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "method": "PUT",
+      "path": "/charts/snp01/data",
+      "lines": [
+        "Year,DE,FR,IT,ES,EU",
+        "2010,1.39,2.03,1.46,1.37,1.57",
+        "2014,1.47,2,1.37,1.32,1.54",
+        "2018,1.57,1.87,1.29,1.26,1.54",
+        "2022,1.46,1.79,1.24,1.16,1.46"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/charts/snp01?openComments=true"
+    }
+  ]
+}

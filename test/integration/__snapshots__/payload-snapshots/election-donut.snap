@@ -1,0 +1,54 @@
+{
+  "tool": "create_chart",
+  "requests": [
+    {
+      "method": "POST",
+      "path": "/charts",
+      "body": {
+        "title": "CDU/CSU and SPD hold a narrow majority",
+        "type": "election-donut-chart",
+        "metadata": {
+          "describe": {
+            "intro": "Seats in the 21st German Bundestag (630 seats, majority 316)",
+            "source-name": "Bundeswahlleiterin"
+          },
+          "visualize": {
+            "color-category": {
+              "map": {
+                "Die Linke": "#be3075",
+                "SPD": "#e3000f",
+                "Grüne": "#46962b",
+                "SSW": "#003c8f",
+                "CDU/CSU": "#32302e",
+                "AfD": "#009ee0"
+              }
+            },
+            "color-by-column": true,
+            "group": {
+              "num_slices": 6,
+              "text": null
+            },
+            "sort-values": false
+          }
+        }
+      }
+    },
+    {
+      "method": "PUT",
+      "path": "/charts/snp01/data",
+      "lines": [
+        "Party,Seats",
+        "Die Linke,64",
+        "SPD,120",
+        "Grüne,85",
+        "SSW,1",
+        "CDU/CSU,208",
+        "AfD,152"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/charts/snp01?openComments=true"
+    }
+  ]
+}

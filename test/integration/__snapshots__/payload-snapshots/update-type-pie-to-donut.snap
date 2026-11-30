@@ -1,0 +1,33 @@
+{
+  "tool": "update_chart",
+  "on": "pie",
+  "requests": [
+    {
+      "method": "GET",
+      "path": "/charts/snp01?openComments=true"
+    },
+    {
+      "method": "GET",
+      "path": "/charts/snp01/data"
+    },
+    {
+      "method": "PATCH",
+      "path": "/charts/snp01",
+      "body": {
+        "type": "d3-donuts",
+        "metadata": {
+          "visualize": {
+            "donut_center_label": {
+              "enabled": true,
+              "type": "total",
+              "total_text": null,
+              "single_selected_row": null,
+              "custom_text": null
+            },
+            "donut_hole_size": 55
+          }
+        }
+      }
+    }
+  ]
+}

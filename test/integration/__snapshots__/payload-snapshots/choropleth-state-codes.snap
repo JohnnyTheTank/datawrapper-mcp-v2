@@ -1,0 +1,120 @@
+{
+  "tool": "create_chart",
+  "requests": [
+    {
+      "method": "POST",
+      "path": "/charts",
+      "body": {
+        "title": "The east is ageing fastest",
+        "type": "d3-maps-choropleth",
+        "metadata": {
+          "describe": {
+            "intro": "Share of people aged 65 and older in %, 2024",
+            "source-name": "Destatis",
+            "number-format": "0.0"
+          },
+          "visualize": {
+            "basemap": "germany-states",
+            "map-key-attr": "AGS",
+            "mapView": "full",
+            "map-label-format": "0.0",
+            "legends": {
+              "combined": {
+                "orientation": "horizontal"
+              },
+              "color": {
+                "enabled": true,
+                "reverse": true,
+                "interactive": false,
+                "title": "",
+                "size": 170,
+                "labels": "ranges",
+                "orientation": "horizontal",
+                "position": "top-left",
+                "labelMin": "low",
+                "labelCenter": "medium",
+                "labelMax": "high",
+                "offsetX": 0,
+                "offsetY": 0,
+                "customLabels": [],
+                "hideItems": [],
+                "titleEnabled": false,
+                "labelFormat": "0.0"
+              },
+              "pattern": {
+                "enabled": true,
+                "title": "",
+                "titleEnabled": false,
+                "interactive": false,
+                "size": 170,
+                "orientation": "horizontal",
+                "position": "above",
+                "useColorLegendPosition": true,
+                "offsetX": 0,
+                "offsetY": 0
+              }
+            },
+            "colorscale": {
+              "map": {},
+              "mode": "continuous",
+              "stops": "quantiles",
+              "interpolation": "equidistant",
+              "colors": [],
+              "palette": 3,
+              "rangeMin": "",
+              "rangeMax": "",
+              "stopCount": 5,
+              "customStops": [],
+              "rangeCenter": "",
+              "categoryOrder": [],
+              "categoryLabels": {}
+            }
+          },
+          "data": {
+            "column-format": {
+              "AGS": {
+                "type": "number",
+                "number-format": "0.0"
+              },
+              "Share": {
+                "type": "number",
+                "number-format": "0.0"
+              }
+            }
+          },
+          "axes": {
+            "keys": "AGS",
+            "values": "Share"
+          }
+        }
+      }
+    },
+    {
+      "method": "PUT",
+      "path": "/charts/snp01/data",
+      "lines": [
+        "AGS,Share",
+        "01,23.8",
+        "02,18.2",
+        "03,22.8",
+        "04,21.2",
+        "05,21.9",
+        "06,21.2",
+        "07,23",
+        "08,21",
+        "09,21.1",
+        "10,24.8",
+        "11,19.1",
+        "12,25.6",
+        "13,26.5",
+        "14,26.7",
+        "15,27.6",
+        "16,27.2"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/charts/snp01?openComments=true"
+    }
+  ]
+}

@@ -1,0 +1,240 @@
+{
+  "tool": "create_chart",
+  "requests": [
+    {
+      "method": "POST",
+      "path": "/charts",
+      "body": {
+        "title": "The EU at a glance",
+        "type": "tables",
+        "metadata": {
+          "describe": {
+            "intro": "Population 2025 in millions, real GDP growth 2015–2025 and unemployment and inflation 2025 in %",
+            "source-name": "Eurostat",
+            "source-url": "https://ec.europa.eu/eurostat/databrowser/view/tec00115/default/table",
+            "number-format": "0.0"
+          },
+          "visualize": {
+            "columns": {
+              "2015": {
+                "sparkline": {
+                  "enabled": true,
+                  "type": "columns",
+                  "title": "GDP growth"
+                },
+                "format": "0,0.0"
+              },
+              "2016": {
+                "sparkline": {
+                  "enabled": true,
+                  "type": "columns",
+                  "title": "GDP growth"
+                },
+                "format": "0,0.0"
+              },
+              "2017": {
+                "sparkline": {
+                  "enabled": true,
+                  "type": "columns",
+                  "title": "GDP growth"
+                },
+                "format": "0,0.0"
+              },
+              "2018": {
+                "sparkline": {
+                  "enabled": true,
+                  "type": "columns",
+                  "title": "GDP growth"
+                },
+                "format": "0,0.0"
+              },
+              "2019": {
+                "sparkline": {
+                  "enabled": true,
+                  "type": "columns",
+                  "title": "GDP growth"
+                },
+                "format": "0,0.0"
+              },
+              "2020": {
+                "sparkline": {
+                  "enabled": true,
+                  "type": "columns",
+                  "title": "GDP growth"
+                },
+                "format": "0,0.0"
+              },
+              "2021": {
+                "sparkline": {
+                  "enabled": true,
+                  "type": "columns",
+                  "title": "GDP growth"
+                },
+                "format": "0,0.0"
+              },
+              "2022": {
+                "sparkline": {
+                  "enabled": true,
+                  "type": "columns",
+                  "title": "GDP growth"
+                },
+                "format": "0,0.0"
+              },
+              "2023": {
+                "sparkline": {
+                  "enabled": true,
+                  "type": "columns",
+                  "title": "GDP growth"
+                },
+                "format": "0,0.0"
+              },
+              "2024": {
+                "sparkline": {
+                  "enabled": true,
+                  "type": "columns",
+                  "title": "GDP growth"
+                },
+                "format": "0,0.0"
+              },
+              "2025": {
+                "sparkline": {
+                  "enabled": true,
+                  "type": "columns",
+                  "title": "GDP growth"
+                },
+                "format": "0,0.0"
+              },
+              "Unemployment": {
+                "format": "0.0",
+                "heatmap": {
+                  "enabled": true
+                }
+              },
+              "Inflation": {
+                "format": "0.0",
+                "heatmap": {
+                  "enabled": true
+                }
+              },
+              "Population": {
+                "showAsBar": true,
+                "format": "0,0.0"
+              },
+              "Country": {
+                "replaceFlags": true,
+                "minWidth": 190
+              }
+            },
+            "legend": {
+              "enabled": true,
+              "reverse": false,
+              "interactive": false,
+              "titleEnabled": true,
+              "title": "Unemployment and inflation in %",
+              "size": 170,
+              "labels": "ranges",
+              "position": "above",
+              "labelMin": "low",
+              "labelCenter": "medium",
+              "labelMax": "high",
+              "customLabels": [],
+              "hideItems": [],
+              "labelFormat": "0.0"
+            },
+            "heatmap": {
+              "map": {},
+              "mode": "continuous",
+              "stops": "equidistant",
+              "interpolation": "equidistant",
+              "colors": [
+                {
+                  "color": "#fff5eb",
+                  "position": 0
+                },
+                {
+                  "color": "#e0a339",
+                  "position": 0.5
+                },
+                {
+                  "color": "#c71e1d",
+                  "position": 1
+                }
+              ],
+              "palette": 0,
+              "rangeMin": "",
+              "rangeMax": "",
+              "stopCount": 5,
+              "customStops": [],
+              "rangeCenter": "",
+              "categoryOrder": [],
+              "categoryLabels": {},
+              "hideValues": false,
+              "valueTooltips": false,
+              "gradient": [
+                "#fff5eb",
+                "#e0a339",
+                "#c71e1d"
+              ]
+            },
+            "searchable": true,
+            "perPage": 8,
+            "pagination": {
+              "enabled": true,
+              "position": "top"
+            }
+          },
+          "data": {
+            "column-format": {
+              "Unemployment": {
+                "type": "number",
+                "number-format": "0.0"
+              },
+              "Inflation": {
+                "type": "number",
+                "number-format": "0.0"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "method": "PUT",
+      "path": "/charts/snp01/data",
+      "lines": [
+        "Country,Population,2015,2016,2017,2018,2019,2020,2021,2022,2023,2024,2025,Unemployment,Inflation",
+        ":de: Germany,83.6,1.8,2.3,2.9,1.2,1.1,-4,4,1.9,-1,0,0.2,3.8,2.3",
+        ":fr: France,68.9,1.1,0.9,2.1,1.6,2,-7.4,6.9,2.7,1.6,1.5,0.8,7.7,0.9",
+        ":it: Italy,58.9,1,1.5,1.7,1,0.6,-8.7,9.2,4.9,1,1.1,0.6,6.1,1.7",
+        ":es: Spain,49.1,4.1,2.9,2.9,2.4,2,-10.9,6.7,6.4,2.4,3.7,2.6,10.5,2.7",
+        ":pl: Poland,36.5,4.4,3,5.2,6.2,4.6,-2,6.9,5.3,0.2,3.2,3.8,3.1,3.3",
+        ":ro: Romania,19,3.2,2.9,8.2,5.3,4.4,-3.4,5.9,4.9,2.5,1.1,0.8,6.1,6.8",
+        ":nl: Netherlands,18,2.1,2.4,2.8,2.3,2.3,-3.9,6.3,5,-0.6,1.1,1.6,3.9,3",
+        ":be: Belgium,11.9,1.5,1.2,1.5,1.9,2.4,-4.8,6.3,4,1.6,0.9,0.9,6.2,3",
+        ":pt: Portugal,11.4,1.6,2,3.3,2.9,2.7,-8.2,5.6,7,3.1,2.7,1.9,6,2.2",
+        ":cz: Czechia,10.9,5,2.6,5.2,2.8,3.6,-5.3,4,2.8,0,1.3,2.6,2.8,2.3",
+        ":se: Sweden,10.6,4.4,2.1,1.9,1.8,2.6,-1.9,5.2,1.3,-0.2,2,1.6,8.8,2.6",
+        ":gr: Greece,10.4,-0.2,0,1.5,2.1,2.3,-9.2,8.7,5.5,2,2.1,2.1,8.9,2.9",
+        ":hu: Hungary,9.5,3.7,2.4,4.1,5.6,5.1,-4.3,7.2,4.1,-0.7,0.7,0.7,4.4,4.4",
+        ":at: Austria,9.2,1.3,2.1,2.3,2.5,1.8,-6.3,4.9,5.5,-0.7,-0.3,0.7,5.7,3.6",
+        ":bg: Bulgaria,6.4,3.4,3,2.7,2.6,3.3,-2.5,6.1,3.3,2,3.3,3,3.5,3.5",
+        ":dk: Denmark,6,2.1,3.1,3.1,1.9,1.7,-1.8,6.5,0.4,1.1,3.9,3.5,6.4,1.8",
+        ":fi: Finland,5.6,0.5,2.6,3.3,1.2,1.3,-2.5,2.7,0.6,-1.2,1,0.8,9.7,1.8",
+        ":ie: Ireland,5.4,24.6,1.2,10.1,7.7,5,7,16.6,8.2,-3.3,3.6,8,4.7,2.1",
+        ":sk: Slovakia,5.4,5.2,1.9,2.9,3.9,2.3,-2.2,5.5,0.6,2.5,2.6,0.9,5.4,4.2",
+        ":hr: Croatia,3.9,2.4,3.6,3.3,3.3,3.2,-8.6,13.3,7.4,3.8,3.9,3.5,4.9,4.4",
+        ":lt: Lithuania,2.9,2.8,2.7,4.6,4.9,4.8,0.5,5.4,1.2,2.9,3,3,6.9,3.4",
+        ":si: Slovenia,2.1,2.4,3,5.2,4.4,3.5,-4.1,8.4,2.6,2.6,2,1.5,3.9,2.5",
+        ":lv: Latvia,1.9,3.8,2.6,3.4,4.3,0.7,-3.5,6.9,1.7,-1,0.5,2.2,6.9,3.8",
+        ":ee: Estonia,1.4,1.8,3.1,5.6,3.7,3.7,-2.9,8.3,0.7,-2.9,0.1,1.3,7.5,4.8",
+        ":cy: Cyprus,1,3.4,6.6,5.8,6.3,5.9,-3.2,11.4,8.9,6,6.6,4.8,4.4,0.8",
+        ":lu: Luxembourg,0.7,2.3,5,1.3,1.6,2.7,-0.5,6.9,-1.1,0.1,2.1,1.4,6.5,2.5",
+        ":mt: Malta,0.6,9.6,4.1,13,7.2,4.1,-3.5,13.3,4.1,7.1,5.3,4.7,3.1,2.4"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/charts/snp01?openComments=true"
+    }
+  ]
+}

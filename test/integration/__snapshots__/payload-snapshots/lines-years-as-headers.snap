@@ -1,0 +1,68 @@
+{
+  "tool": "create_chart",
+  "requests": [
+    {
+      "method": "POST",
+      "path": "/charts",
+      "body": {
+        "title": "Rents rose fastest in Berlin",
+        "type": "d3-lines",
+        "metadata": {
+          "describe": {
+            "source-name": "empirica regio",
+            "number-prepend": "€"
+          },
+          "visualize": {
+            "highlighted-series": [
+              "Berlin"
+            ],
+            "color-category": {
+              "map": {
+                "Berlin": "#1d81a2",
+                "Hamburg": "#c4c4c4",
+                "Munich": "#c4c4c4"
+              }
+            },
+            "scale-y": "linear",
+            "x-grid-format": "YYYY",
+            "custom-ticks-x": "2015,2016,2017,2018,2019,2020,2021,2022,2023,2024"
+          },
+          "data": {
+            "column-format": {
+              "Berlin": {
+                "type": "number",
+                "number-format": "auto",
+                "number-prepend": "€"
+              },
+              "Hamburg": {
+                "type": "number",
+                "number-format": "auto",
+                "number-prepend": "€"
+              },
+              "Munich": {
+                "type": "number",
+                "number-format": "auto",
+                "number-prepend": "€"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "method": "PUT",
+      "path": "/charts/snp01/data",
+      "lines": [
+        "Year,Berlin,Hamburg,Munich",
+        "2015,8.5,10.6,14.2",
+        "2018,10.3,11.8,17.1",
+        "2021,11.6,12.9,18.6",
+        "2024,14.1,14,20.4"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/charts/snp01?openComments=true"
+    }
+  ]
+}

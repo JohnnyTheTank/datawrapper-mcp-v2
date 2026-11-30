@@ -1,0 +1,101 @@
+{
+  "tool": "create_chart",
+  "requests": [
+    {
+      "method": "POST",
+      "path": "/charts",
+      "body": {
+        "title": "Sweden leads the EU with 63 % renewables",
+        "type": "d3-bars",
+        "metadata": {
+          "describe": {
+            "intro": "Share of renewables in gross final energy consumption in %, 2024; black lines: 2014",
+            "source-name": "Eurostat",
+            "source-url": "https://ec.europa.eu/eurostat/databrowser/view/nrg_ind_ren/default/table",
+            "number-format": "0.0",
+            "number-append": " %"
+          },
+          "visualize": {
+            "highlighted-values": [
+              ":de: Germany"
+            ],
+            "sort-bars": true,
+            "reverse-order": false,
+            "value-label-format": "0.0",
+            "overlays": [
+              {
+                "id": "<id:1>",
+                "type": "value",
+                "from": "--zero-baseline--",
+                "to": "2014",
+                "title": "2014",
+                "color": "#333333",
+                "opacity": 1,
+                "pattern": "solid",
+                "labelDirectly": true,
+                "showInColorKey": true,
+                "invisible": false
+              }
+            ],
+            "replace-flags": {
+              "enabled": true,
+              "style": "4x3"
+            }
+          },
+          "data": {
+            "column-format": {
+              "2014": {
+                "type": "number",
+                "number-format": "0.0",
+                "number-append": " %"
+              },
+              "2024": {
+                "type": "number",
+                "number-format": "0.0",
+                "number-append": " %"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "method": "PUT",
+      "path": "/charts/snp01/data",
+      "lines": [
+        "Country,2024,2014",
+        ":se: Sweden,62.8,51.2",
+        ":fi: Finland,52.1,38.6",
+        ":dk: Denmark,46.5,29.3",
+        ":lv: Latvia,45.5,38.6",
+        ":at: Austria,43,33.5",
+        ":ee: Estonia,42.2,26.1",
+        ":pt: Portugal,36.3,29.5",
+        ":lt: Lithuania,35.4,23.6",
+        ":hr: Croatia,26.5,27.8",
+        ":gr: Greece,25.4,15.7",
+        ":es: Spain,25.4,15.9",
+        ":ro: Romania,25.4,24.8",
+        ":si: Slovenia,25,22.5",
+        ":bg: Bulgaria,23.2,18.1",
+        ":fr: France,23.2,14.4",
+        ":de: Germany,22.5,14.4",
+        ":cy: Cyprus,20.8,9.1",
+        ":nl: Netherlands,20.2,5.4",
+        ":it: Italy,19.4,17.1",
+        ":cz: Czechia,19.2,15.1",
+        ":hu: Hungary,18.3,14.6",
+        ":sk: Slovakia,18.1,11.7",
+        ":pl: Poland,17.8,11.6",
+        ":mt: Malta,17.2,4.7",
+        ":ie: Ireland,16.1,8.5",
+        ":lu: Luxembourg,14.7,4.5",
+        ":be: Belgium,14.3,8"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/charts/snp01?openComments=true"
+    }
+  ]
+}

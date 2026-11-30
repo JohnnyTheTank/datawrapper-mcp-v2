@@ -1,0 +1,58 @@
+{
+  "tool": "update_chart",
+  "on": "bars-highlight",
+  "requests": [
+    {
+      "method": "GET",
+      "path": "/charts/snp01?openComments=true"
+    },
+    {
+      "method": "GET",
+      "path": "/charts/snp01/data"
+    },
+    {
+      "method": "PATCH",
+      "path": "/charts/snp01",
+      "body": {
+        "metadata": {
+          "describe": {
+            "number-format": "0,0"
+          },
+          "visualize": {
+            "base-color": "#15607a",
+            "highlighted-values": [
+              "India",
+              "China"
+            ],
+            "color-category": {
+              "map": {
+                "China": "#1d81a2",
+                "India": "#c71e1d",
+                "USA": "#c4c4c4",
+                "Indonesia": "#c4c4c4",
+                "Pakistan": "#c4c4c4"
+              },
+              "categoryLabels": {},
+              "categoryOrder": [],
+              "excludeFromKey": []
+            },
+            "color-by-column": true,
+            "sort-bars": true,
+            "reverse-order": true,
+            "show-value-labels": true,
+            "value-label-format": "0,0",
+            "thick": true
+          },
+          "data": {
+            "column-format": {
+              "Population (m)": {
+                "type": "number",
+                "number-format": "0,0"
+              }
+            }
+          }
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,292 @@
+{
+  "tool": "create_chart",
+  "requests": [
+    {
+      "method": "POST",
+      "path": "/charts",
+      "body": {
+        "title": "Berlin landmarks",
+        "type": "locator-map",
+        "metadata": {
+          "visualize": {
+            "view": {
+              "center": [13.3897, 52.5129],
+              "zoom": 12.4,
+              "height": 75,
+              "pitch": 30,
+              "bearing": 0,
+              "fit": {
+                "top": [13.3897, 52.53071],
+                "bottom": [13.3897, 52.495082],
+                "left": [13.350672, 52.5129],
+                "right": [13.428728, 52.5129]
+              }
+            },
+            "compass": true,
+            "scale": true,
+            "key": {
+              "enabled": true,
+              "title": "Legend",
+              "position": "bottom",
+              "style": "list",
+              "items": [
+                {
+                  "id": "<id:1>",
+                  "type": "point",
+                  "text": "Landmark",
+                  "icon": {
+                    "id": "circle",
+                    "width": 1000,
+                    "height": 700,
+                    "horiz-adv-x": 1000,
+                    "path": "M1000 350a500 500 0 0 0-500-500 500 500 0 0 0-500 500 500 500 0 0 0 500 500 500 500 0 0 0 500-500z",
+                    "scale": 1,
+                    "text": {
+                      "enabled": false
+                    }
+                  },
+                  "markerColor": "#333333",
+                  "stroke": "none",
+                  "iconText": "",
+                  "highlight": false,
+                  "fillOpacity": 1,
+                  "markerPattern": false,
+                  "strokeOpacity": 1,
+                  "backgroundColor": "none",
+                  "markerTextColor": ""
+                }
+              ]
+            }
+          },
+          "data": {
+            "json": true
+          }
+        }
+      }
+    },
+    {
+      "method": "PUT",
+      "path": "/charts/snp01/data",
+      "body": {
+        "markers": [
+          {
+            "id": "<id:2>",
+            "type": "point",
+            "title": "Brandenburger Tor",
+            "name": "",
+            "coordinates": [13.3777, 52.5163],
+            "orgLatLng": [13.3777, 52.5163],
+            "icon": {
+              "id": "circle",
+              "enabled": true,
+              "keepTrueStrokeSize": true,
+              "width": 1000,
+              "height": 700,
+              "horiz-adv-x": 1000,
+              "path": "M1000 350a500 500 0 0 0-500-500 500 500 0 0 0-500 500 500 500 0 0 0 500 500 500 500 0 0 0 500-500z"
+            },
+            "iconStroke": {
+              "enabled": false,
+              "opacity": 1,
+              "weight": "style0"
+            },
+            "iconBackground": {
+              "enabled": false,
+              "style": "circle"
+            },
+            "iconText": {
+              "content": ""
+            },
+            "scale": 1,
+            "markerColor": "#333333",
+            "anchor": "middle-right",
+            "offsetX": 0,
+            "offsetY": 0,
+            "labelStyle": "plain",
+            "rotate": 0,
+            "class": "",
+            "preset": "-",
+            "locked": false,
+            "text": {
+              "enabled": true,
+              "bold": false,
+              "italic": false,
+              "uppercase": false,
+              "space": false,
+              "color": "#333333",
+              "fontSize": 14,
+              "halo": "#f2f3f0"
+            },
+            "visibility": {
+              "enabled": true,
+              "viewport": false
+            },
+            "tooltip": {
+              "enabled": false,
+              "text": ""
+            },
+            "connectorLine": {
+              "enabled": false,
+              "arrowHead": "lines",
+              "type": "curveRight",
+              "targetPadding": 3,
+              "stroke": 1,
+              "lineLength": 0
+            }
+          },
+          {
+            "id": "<id:3>",
+            "type": "point",
+            "title": "Fernsehturm",
+            "name": "",
+            "coordinates": [13.4094, 52.5208],
+            "orgLatLng": [13.4094, 52.5208],
+            "icon": {
+              "id": "city",
+              "enabled": true,
+              "keepTrueStrokeSize": true,
+              "width": 1000,
+              "height": 700,
+              "horiz-adv-x": 1000,
+              "path": "M500 850C224 850 0 626 0 350 0 74 224-150 500-150 776-150 1000 74 1000 350 1000 626 776 850 500 850ZM500 761C728 761 911 578 911 350 911 122 728-61 500-61 272-61 89 122 89 350 89 578 272 761 500 761ZM802 350C802 269.9 770.18 193.09 713.55 136.45 656.91 79.82 580.1 48 500 48 419.9 48 343.09 79.82 286.45 136.45 229.82 193.09 198 269.9 198 350 198 430.1 229.82 506.91 286.45 563.55 343.09 620.18 419.9 652 500 652 580.1 652 656.91 620.18 713.55 563.55 770.18 506.91 802 430.1 802 350Z"
+            },
+            "iconStroke": {
+              "enabled": false,
+              "opacity": 1,
+              "weight": "style0"
+            },
+            "iconBackground": {
+              "enabled": false,
+              "style": "circle"
+            },
+            "iconText": {
+              "content": ""
+            },
+            "scale": 1,
+            "markerColor": "#333333",
+            "anchor": "middle-right",
+            "offsetX": 0,
+            "offsetY": 0,
+            "labelStyle": "plain",
+            "rotate": 0,
+            "class": "",
+            "preset": "-",
+            "locked": false,
+            "text": {
+              "enabled": true,
+              "bold": false,
+              "italic": false,
+              "uppercase": false,
+              "space": false,
+              "color": "#333333",
+              "fontSize": 14,
+              "halo": "#f2f3f0"
+            },
+            "visibility": {
+              "enabled": true,
+              "viewport": false
+            },
+            "tooltip": {
+              "enabled": false,
+              "text": ""
+            },
+            "connectorLine": {
+              "enabled": false,
+              "arrowHead": "lines",
+              "type": "curveRight",
+              "targetPadding": 3,
+              "stroke": 1,
+              "lineLength": 0
+            }
+          },
+          {
+            "id": "<id:4>",
+            "type": "line",
+            "title": "Unter den Linden",
+            "visibility": {
+              "enabled": true,
+              "viewport": false
+            },
+            "exactShape": false,
+            "properties": {
+              "stroke": "#c71e1d",
+              "stroke-width": 3,
+              "stroke-opacity": 1,
+              "stroke-dasharray": "none"
+            },
+            "tooltip": {
+              "enabled": false,
+              "text": ""
+            },
+            "feature": {
+              "type": "Feature",
+              "properties": {},
+              "geometry": {
+                "type": "LineString",
+                "coordinates": [
+                  [13.3777, 52.5163],
+                  [13.3995, 52.5175]
+                ]
+              }
+            }
+          },
+          {
+            "id": "<id:5>",
+            "type": "arrow",
+            "title": "",
+            "coordinates": {
+              "tail": [13.3777, 52.5163],
+              "tip": [13.4094, 52.5208]
+            },
+            "color": "#333333",
+            "opacity": 1,
+            "curve": {
+              "angle": 135,
+              "offset": 0.5
+            },
+            "visibility": {
+              "enabled": true,
+              "viewport": false
+            },
+            "arrowType": "line",
+            "head": "lines",
+            "bidirectional": false,
+            "lineWeight": "style0"
+          },
+          {
+            "id": "<id:6>",
+            "type": "arrow",
+            "title": "",
+            "coordinates": {
+              "tail": [13.37, 52.505],
+              "tip": [13.4, 52.515]
+            },
+            "color": "#333333",
+            "opacity": 1,
+            "curve": {
+              "angle": 0,
+              "offset": 0.5
+            },
+            "visibility": {
+              "enabled": true,
+              "viewport": false
+            },
+            "arrowType": "flow",
+            "head": "triangle",
+            "flowWeight": 12,
+            "gradient": false,
+            "taper": {
+              "direction": "tail",
+              "headStrength": 1.5,
+              "tailStrength": 0.9
+            }
+          }
+        ]
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/charts/snp01?openComments=true"
+    }
+  ]
+}

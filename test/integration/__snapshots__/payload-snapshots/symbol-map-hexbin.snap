@@ -1,0 +1,137 @@
+{
+  "tool": "create_chart",
+  "requests": [
+    {
+      "method": "POST",
+      "path": "/charts",
+      "body": {
+        "title": "Most strong quakes strike along the Pacific rim",
+        "type": "d3-maps-symbols",
+        "metadata": {
+          "describe": {
+            "intro": "Earthquakes of magnitude 7 and above, 2024",
+            "source-name": "USGS"
+          },
+          "visualize": {
+            "basemap": "world-2019",
+            "symbol-shape": "hexagon",
+            "fixed-size": 12,
+            "symbol-opacity": 0.8,
+            "clustering": {
+              "enabled": true,
+              "type": "hexbin",
+              "size": 20,
+              "aggregation": "none",
+              "color": 0,
+              "gridSize": 15,
+              "iterations": 4,
+              "tolerance": 0,
+              "showCount": true
+            },
+            "legends": {
+              "color": {
+                "enabled": true,
+                "reverse": false,
+                "interactive": false,
+                "title": "Magnitude",
+                "size": 170,
+                "labels": "custom",
+                "orientation": "horizontal",
+                "position": "above",
+                "labelMin": "low",
+                "labelCenter": "medium",
+                "labelMax": "high",
+                "offsetX": 0,
+                "offsetY": 0,
+                "customLabels": [
+                  "7.0",
+                  "7.5"
+                ],
+                "hideItems": [],
+                "titleEnabled": true
+              },
+              "size": {
+                "enabled": true,
+                "position": "above",
+                "type": "stacked",
+                "valuesSetting": "auto",
+                "values": null,
+                "titleEnabled": false,
+                "title": null,
+                "titlePosition": "left",
+                "titleWidth": 200,
+                "labelFormat": "auto",
+                "labelPosition": "right",
+                "offsetX": 0,
+                "offsetY": 0,
+                "divergingTitle": {
+                  "positive": "",
+                  "negative": ""
+                },
+                "showValues": true
+              }
+            },
+            "colorscale": {
+              "map": {},
+              "mode": "discrete",
+              "stops": "equidistant",
+              "interpolation": "equidistant",
+              "colors": [
+                {
+                  "color": "#fee5d9",
+                  "position": 0
+                },
+                {
+                  "color": "#a50f15",
+                  "position": 1
+                }
+              ],
+              "palette": 0,
+              "rangeMin": "",
+              "rangeMax": "",
+              "stopCount": 3,
+              "customStops": [],
+              "rangeCenter": 7.25,
+              "categoryOrder": [],
+              "categoryLabels": {},
+              "gradient": [
+                "#fee5d9",
+                "#a50f15"
+              ]
+            },
+            "tooltip": {
+              "enabled": false,
+              "sticky": true,
+              "title": "",
+              "body": ""
+            }
+          },
+          "axes": {
+            "lat": "lat",
+            "lon": "lon",
+            "area": "Magnitude",
+            "labels": "Place"
+          }
+        }
+      }
+    },
+    {
+      "method": "PUT",
+      "path": "/charts/snp01/data",
+      "lines": [
+        "Place,lat,lon,Magnitude",
+        "Noto,37.49,137.27,7.5",
+        "Hualien,23.82,121.56,7.4",
+        "Port Vila,-17.69,168.03,7.3",
+        "Antofagasta,-23.05,-67.9,7.4",
+        "Mindanao,8.53,126.42,7.1",
+        "Cape Mendocino,40.37,-125.02,7",
+        "Hyuganada,31.72,131.52,7.1"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/charts/snp01?openComments=true"
+    }
+  ]
+}

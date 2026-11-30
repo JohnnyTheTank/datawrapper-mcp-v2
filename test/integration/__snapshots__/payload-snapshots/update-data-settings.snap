@@ -1,0 +1,40 @@
+{
+  "tool": "update_chart",
+  "on": "table-heatmap",
+  "requests": [
+    {
+      "method": "GET",
+      "path": "/charts/snp01?openComments=true"
+    },
+    {
+      "method": "PATCH",
+      "path": "/charts/snp01",
+      "body": {
+        "theme": "datawrapper-data",
+        "language": "en-GB",
+        "folderId": 654321,
+        "metadata": {
+          "describe": {
+            "computed-columns": [
+              {
+                "name": "Change",
+                "formula": "ROUND(2024 - 2023, 1)"
+              }
+            ]
+          },
+          "data": {
+            "column-format": {
+              "2022": {
+                "type": "number",
+                "ignore": true
+              }
+            }
+          },
+          "custom": {
+            "article_id": "2026-0199"
+          }
+        }
+      }
+    }
+  ]
+}

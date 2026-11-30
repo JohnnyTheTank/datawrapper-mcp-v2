@@ -1,0 +1,170 @@
+{
+  "tool": "create_chart",
+  "requests": [
+    {
+      "method": "POST",
+      "path": "/charts",
+      "body": {
+        "title": "Germany's economy shrank two years in a row",
+        "type": "column-chart",
+        "metadata": {
+          "describe": {
+            "intro": "Real GDP, change on the previous year in %",
+            "byline": "Data desk",
+            "source-name": "Destatis",
+            "source-url": "https://www.destatis.de/EN/Themes/Economy/National-Accounts-Domestic-Product/_node.html",
+            "aria-description": "Column chart of German GDP growth 2018 to 2025 with negative values in 2020, 2023 and 2024.",
+            "number-format": "+0.0"
+          },
+          "visualize": {
+            "base-color": "#15607a",
+            "negativeColor": {
+              "enabled": true,
+              "value": "#c71e1d"
+            },
+            "valueLabels": {
+              "enabled": true,
+              "preventOverlap": true,
+              "format": "+0.0",
+              "placement": "outside",
+              "show": "always"
+            },
+            "custom-range": [-5, 5],
+            "custom-ticks": "-4,-2,0,2,4",
+            "y-grid-format": "0",
+            "grid-lines": "show",
+            "plotHeightMode": "fixed",
+            "plotHeightFixed": 320,
+            "bar-padding": 30,
+            "text-annotations": [
+              {
+                "id": "<id:1>",
+                "text": "Covid-19",
+                "position": {
+                  "yAxis": "y",
+                  "x": "2020/01/01",
+                  "y": "-4.1"
+                },
+                "dx": 0,
+                "dy": 22,
+                "bg": false,
+                "width": 20,
+                "align": "tc",
+                "bold": false,
+                "italic": false,
+                "underline": false,
+                "size": 12,
+                "color": "#666666",
+                "showMobile": true,
+                "showDesktop": true,
+                "mobileFallback": true,
+                "connectorLine": {
+                  "enabled": false,
+                  "type": "straight",
+                  "circle": false,
+                  "stroke": 1,
+                  "arrowHead": "lines",
+                  "circleStyle": "solid",
+                  "circleRadius": 15,
+                  "inheritColor": false,
+                  "targetPadding": 4
+                }
+              },
+              {
+                "id": "<id:2>",
+                "text": "Average 2010–19",
+                "position": {
+                  "yAxis": "y",
+                  "x": "2018/01/01",
+                  "y": "1.2"
+                },
+                "dx": 0,
+                "dy": -2,
+                "bg": false,
+                "width": 20,
+                "align": "bl",
+                "bold": false,
+                "italic": false,
+                "underline": false,
+                "size": 12,
+                "color": "#888888",
+                "showMobile": true,
+                "showDesktop": true,
+                "mobileFallback": true,
+                "connectorLine": {
+                  "enabled": false,
+                  "type": "straight",
+                  "circle": false,
+                  "stroke": 1,
+                  "arrowHead": "lines",
+                  "circleStyle": "solid",
+                  "circleRadius": 15,
+                  "inheritColor": false,
+                  "targetPadding": 4
+                }
+              }
+            ],
+            "range-annotations": [
+              {
+                "id": "<id:3>",
+                "type": "y",
+                "display": "line",
+                "color": "#888888",
+                "opacity": 100,
+                "strokeWidth": 1,
+                "strokeType": "dotted",
+                "pattern": {
+                  "gap": 3,
+                  "type": "solid",
+                  "width": 3
+                },
+                "showMobile": true,
+                "showDesktop": true,
+                "position": {
+                  "x0": "",
+                  "x1": "",
+                  "y0": "1.2",
+                  "y1": "1.2",
+                  "yAxis": "y"
+                }
+              }
+            ]
+          },
+          "data": {
+            "column-format": {
+              "Year": {
+                "type": "text"
+              },
+              "Growth": {
+                "type": "number",
+                "number-format": "+0.0"
+              }
+            }
+          },
+          "annotate": {
+            "notes": "2025: first official estimate."
+          }
+        }
+      }
+    },
+    {
+      "method": "PUT",
+      "path": "/charts/snp01/data",
+      "lines": [
+        "Year,Growth",
+        "2018,1.1",
+        "2019,1",
+        "2020,-4.1",
+        "2021,3.7",
+        "2022,1.4",
+        "2023,-0.3",
+        "2024,-0.2",
+        "2025,0.2"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/charts/snp01?openComments=true"
+    }
+  ]
+}

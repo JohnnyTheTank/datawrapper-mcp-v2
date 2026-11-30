@@ -1,0 +1,518 @@
+{
+  "tool": "create_chart",
+  "requests": [
+    {
+      "method": "POST",
+      "path": "/charts",
+      "body": {
+        "title": "A walk through Berlin's government quarter",
+        "type": "locator-map",
+        "metadata": {
+          "describe": {
+            "intro": "From the main station to the Brandenburg Gate, about 2 km",
+            "source-name": "OpenStreetMap contributors"
+          },
+          "visualize": {
+            "view": {
+              "center": [13.3742, 52.5196],
+              "zoom": 14.6,
+              "height": 80,
+              "pitch": 50,
+              "bearing": -20,
+              "fit": {
+                "top": [13.3742, 52.523735],
+                "bottom": [13.3742, 52.515465],
+                "left": [13.365706, 52.5196],
+                "right": [13.382694, 52.5196]
+              }
+            },
+            "miniMap": {
+              "enabled": true,
+              "opt": "globe"
+            },
+            "visibility": {
+              "building3d": true
+            },
+            "key": {
+              "enabled": true,
+              "title": "",
+              "position": "bottom",
+              "style": "list",
+              "items": [
+                {
+                  "id": "<id:1>",
+                  "type": "point",
+                  "text": "Walking route",
+                  "icon": {
+                    "id": "circle",
+                    "width": 1000,
+                    "height": 700,
+                    "horiz-adv-x": 1000,
+                    "path": "M1000 350a500 500 0 0 0-500-500 500 500 0 0 0-500 500 500 500 0 0 0 500 500 500 500 0 0 0 500-500z",
+                    "scale": 1,
+                    "text": {
+                      "enabled": false
+                    }
+                  },
+                  "markerColor": "#c71e1d",
+                  "stroke": "none",
+                  "iconText": "",
+                  "highlight": false,
+                  "fillOpacity": 1,
+                  "markerPattern": false,
+                  "strokeOpacity": 1,
+                  "backgroundColor": "none",
+                  "markerTextColor": ""
+                },
+                {
+                  "id": "<id:2>",
+                  "type": "point",
+                  "text": "Band des Bundes",
+                  "icon": {
+                    "id": "circle",
+                    "width": 1000,
+                    "height": 700,
+                    "horiz-adv-x": 1000,
+                    "path": "M1000 350a500 500 0 0 0-500-500 500 500 0 0 0-500 500 500 500 0 0 0 500 500 500 500 0 0 0 500-500z",
+                    "scale": 1,
+                    "text": {
+                      "enabled": false
+                    }
+                  },
+                  "markerColor": "#e0a339",
+                  "stroke": "none",
+                  "iconText": "",
+                  "highlight": false,
+                  "fillOpacity": 1,
+                  "markerPattern": false,
+                  "strokeOpacity": 1,
+                  "backgroundColor": "none",
+                  "markerTextColor": ""
+                }
+              ]
+            }
+          },
+          "data": {
+            "json": true
+          }
+        }
+      }
+    },
+    {
+      "method": "PUT",
+      "path": "/charts/snp01/data",
+      "body": {
+        "markers": [
+          {
+            "id": "<id:3>",
+            "type": "area",
+            "title": "Band des Bundes",
+            "visibility": {
+              "enabled": true,
+              "viewport": false
+            },
+            "fill": true,
+            "stroke": true,
+            "exactShape": false,
+            "highlight": false,
+            "properties": {
+              "fill": "#e0a339",
+              "fill-opacity": 0.35,
+              "stroke": "#e0a339",
+              "stroke-width": 1,
+              "stroke-opacity": 1,
+              "stroke-dasharray": "none",
+              "pattern": "solid",
+              "pattern-line-width": 3,
+              "pattern-line-gap": 3
+            },
+            "tooltip": {
+              "enabled": false,
+              "text": ""
+            },
+            "feature": {
+              "type": "Feature",
+              "properties": {},
+              "geometry": {
+                "type": "Polygon",
+                "coordinates": [
+                  [
+                    [13.3655, 52.5214],
+                    [13.3792, 52.5217],
+                    [13.3794, 52.5199],
+                    [13.3657, 52.5193],
+                    [13.3655, 52.5214]
+                  ]
+                ]
+              }
+            }
+          },
+          {
+            "id": "<id:4>",
+            "type": "line",
+            "title": "Walking route",
+            "visibility": {
+              "enabled": true,
+              "viewport": false
+            },
+            "exactShape": false,
+            "properties": {
+              "stroke": "#c71e1d",
+              "stroke-width": 4,
+              "stroke-opacity": 1,
+              "stroke-dasharray": "none"
+            },
+            "tooltip": {
+              "enabled": false,
+              "text": ""
+            },
+            "feature": {
+              "type": "Feature",
+              "properties": {},
+              "geometry": {
+                "type": "LineString",
+                "coordinates": [
+                  [13.3694, 52.5251],
+                  [13.3712, 52.5228],
+                  [13.3722, 52.5208],
+                  [13.3735, 52.5197],
+                  [13.3755, 52.5188],
+                  [13.3777, 52.5163]
+                ]
+              }
+            }
+          },
+          {
+            "id": "<id:5>",
+            "type": "point",
+            "title": "Hauptbahnhof",
+            "name": "",
+            "coordinates": [13.3694, 52.5251],
+            "orgLatLng": [13.3694, 52.5251],
+            "icon": {
+              "id": "circle",
+              "enabled": true,
+              "keepTrueStrokeSize": true,
+              "width": 1000,
+              "height": 700,
+              "horiz-adv-x": 1000,
+              "path": "M1000 350a500 500 0 0 0-500-500 500 500 0 0 0-500 500 500 500 0 0 0 500 500 500 500 0 0 0 500-500z"
+            },
+            "iconStroke": {
+              "enabled": false,
+              "opacity": 1,
+              "weight": "style0"
+            },
+            "iconBackground": {
+              "enabled": false,
+              "style": "circle"
+            },
+            "iconText": {
+              "content": "1"
+            },
+            "scale": 1,
+            "markerColor": "#c71e1d",
+            "anchor": "middle-right",
+            "offsetX": 0,
+            "offsetY": 0,
+            "labelStyle": "plain",
+            "rotate": 0,
+            "class": "",
+            "preset": "-",
+            "locked": false,
+            "text": {
+              "enabled": true,
+              "bold": false,
+              "italic": false,
+              "uppercase": false,
+              "space": false,
+              "color": "#c71e1d",
+              "fontSize": 14,
+              "halo": "#f2f3f0"
+            },
+            "visibility": {
+              "enabled": true,
+              "viewport": false
+            },
+            "tooltip": {
+              "enabled": false,
+              "text": ""
+            },
+            "connectorLine": {
+              "enabled": false,
+              "arrowHead": "lines",
+              "type": "curveRight",
+              "targetPadding": 3,
+              "stroke": 1,
+              "lineLength": 0
+            }
+          },
+          {
+            "id": "<id:6>",
+            "type": "point",
+            "title": "Chancellery",
+            "name": "",
+            "coordinates": [13.3693, 52.5202],
+            "orgLatLng": [13.3693, 52.5202],
+            "icon": {
+              "id": "circle",
+              "enabled": true,
+              "keepTrueStrokeSize": true,
+              "width": 1000,
+              "height": 700,
+              "horiz-adv-x": 1000,
+              "path": "M1000 350a500 500 0 0 0-500-500 500 500 0 0 0-500 500 500 500 0 0 0 500 500 500 500 0 0 0 500-500z"
+            },
+            "iconStroke": {
+              "enabled": false,
+              "opacity": 1,
+              "weight": "style0"
+            },
+            "iconBackground": {
+              "enabled": false,
+              "style": "circle"
+            },
+            "iconText": {
+              "content": "2"
+            },
+            "scale": 1,
+            "markerColor": "#333333",
+            "anchor": "middle-left",
+            "offsetX": 0,
+            "offsetY": 0,
+            "labelStyle": "plain",
+            "rotate": 0,
+            "class": "",
+            "preset": "-",
+            "locked": false,
+            "text": {
+              "enabled": true,
+              "bold": false,
+              "italic": false,
+              "uppercase": false,
+              "space": false,
+              "color": "#333333",
+              "fontSize": 14,
+              "halo": "#f2f3f0"
+            },
+            "visibility": {
+              "enabled": true,
+              "viewport": false
+            },
+            "tooltip": {
+              "enabled": false,
+              "text": ""
+            },
+            "connectorLine": {
+              "enabled": false,
+              "arrowHead": "lines",
+              "type": "curveRight",
+              "targetPadding": 3,
+              "stroke": 1,
+              "lineLength": 0
+            }
+          },
+          {
+            "id": "<id:7>",
+            "type": "point",
+            "title": "Paul-Löbe-Haus",
+            "name": "",
+            "coordinates": [13.3735, 52.5197],
+            "orgLatLng": [13.3735, 52.5197],
+            "icon": {
+              "id": "circle",
+              "enabled": true,
+              "keepTrueStrokeSize": true,
+              "width": 1000,
+              "height": 700,
+              "horiz-adv-x": 1000,
+              "path": "M1000 350a500 500 0 0 0-500-500 500 500 0 0 0-500 500 500 500 0 0 0 500 500 500 500 0 0 0 500-500z"
+            },
+            "iconStroke": {
+              "enabled": false,
+              "opacity": 1,
+              "weight": "style0"
+            },
+            "iconBackground": {
+              "enabled": false,
+              "style": "circle"
+            },
+            "iconText": {
+              "content": "3"
+            },
+            "scale": 1,
+            "markerColor": "#333333",
+            "anchor": "middle-right",
+            "offsetX": 0,
+            "offsetY": 0,
+            "labelStyle": "plain",
+            "rotate": 0,
+            "class": "",
+            "preset": "-",
+            "locked": false,
+            "text": {
+              "enabled": true,
+              "bold": false,
+              "italic": false,
+              "uppercase": false,
+              "space": false,
+              "color": "#333333",
+              "fontSize": 14,
+              "halo": "#f2f3f0"
+            },
+            "visibility": {
+              "enabled": true,
+              "viewport": false
+            },
+            "tooltip": {
+              "enabled": false,
+              "text": ""
+            },
+            "connectorLine": {
+              "enabled": false,
+              "arrowHead": "lines",
+              "type": "curveRight",
+              "targetPadding": 3,
+              "stroke": 1,
+              "lineLength": 0
+            }
+          },
+          {
+            "id": "<id:8>",
+            "type": "point",
+            "title": "Reichstag",
+            "name": "",
+            "coordinates": [13.3762, 52.5186],
+            "orgLatLng": [13.3762, 52.5186],
+            "icon": {
+              "id": "circle",
+              "enabled": true,
+              "keepTrueStrokeSize": true,
+              "width": 1000,
+              "height": 700,
+              "horiz-adv-x": 1000,
+              "path": "M1000 350a500 500 0 0 0-500-500 500 500 0 0 0-500 500 500 500 0 0 0 500 500 500 500 0 0 0 500-500z"
+            },
+            "iconStroke": {
+              "enabled": false,
+              "opacity": 1,
+              "weight": "style0"
+            },
+            "iconBackground": {
+              "enabled": false,
+              "style": "circle"
+            },
+            "iconText": {
+              "content": "4"
+            },
+            "scale": 1,
+            "markerColor": "#333333",
+            "anchor": "middle-right",
+            "offsetX": 0,
+            "offsetY": 0,
+            "labelStyle": "plain",
+            "rotate": 0,
+            "class": "",
+            "preset": "-",
+            "locked": false,
+            "text": {
+              "enabled": true,
+              "bold": false,
+              "italic": false,
+              "uppercase": false,
+              "space": false,
+              "color": "#333333",
+              "fontSize": 14,
+              "halo": "#f2f3f0"
+            },
+            "visibility": {
+              "enabled": true,
+              "viewport": false
+            },
+            "tooltip": {
+              "enabled": false,
+              "text": ""
+            },
+            "connectorLine": {
+              "enabled": false,
+              "arrowHead": "lines",
+              "type": "curveRight",
+              "targetPadding": 3,
+              "stroke": 1,
+              "lineLength": 0
+            }
+          },
+          {
+            "id": "<id:9>",
+            "type": "point",
+            "title": "Brandenburg Gate",
+            "name": "",
+            "coordinates": [13.3777, 52.5163],
+            "orgLatLng": [13.3777, 52.5163],
+            "icon": {
+              "id": "circle",
+              "enabled": true,
+              "keepTrueStrokeSize": true,
+              "width": 1000,
+              "height": 700,
+              "horiz-adv-x": 1000,
+              "path": "M1000 350a500 500 0 0 0-500-500 500 500 0 0 0-500 500 500 500 0 0 0 500 500 500 500 0 0 0 500-500z"
+            },
+            "iconStroke": {
+              "enabled": false,
+              "opacity": 1,
+              "weight": "style0"
+            },
+            "iconBackground": {
+              "enabled": false,
+              "style": "circle"
+            },
+            "iconText": {
+              "content": "5"
+            },
+            "scale": 1,
+            "markerColor": "#c71e1d",
+            "anchor": "middle-left",
+            "offsetX": 0,
+            "offsetY": 0,
+            "labelStyle": "plain",
+            "rotate": 0,
+            "class": "",
+            "preset": "-",
+            "locked": false,
+            "text": {
+              "enabled": true,
+              "bold": false,
+              "italic": false,
+              "uppercase": false,
+              "space": false,
+              "color": "#c71e1d",
+              "fontSize": 14,
+              "halo": "#f2f3f0"
+            },
+            "visibility": {
+              "enabled": true,
+              "viewport": false
+            },
+            "tooltip": {
+              "enabled": false,
+              "text": ""
+            },
+            "connectorLine": {
+              "enabled": false,
+              "arrowHead": "lines",
+              "type": "curveRight",
+              "targetPadding": 3,
+              "stroke": 1,
+              "lineLength": 0
+            }
+          }
+        ]
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/charts/snp01?openComments=true"
+    }
+  ]
+}

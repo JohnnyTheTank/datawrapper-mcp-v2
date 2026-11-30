@@ -1,0 +1,36 @@
+{
+  "tool": "create_chart",
+  "requests": [
+    {
+      "method": "POST",
+      "path": "/charts",
+      "body": {
+        "title": "x",
+        "type": "column-chart",
+        "metadata": {
+          "data": {
+            "column-format": {
+              "Month": {
+                "type": "text"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "method": "PUT",
+      "path": "/charts/snp01/data",
+      "lines": [
+        "Month,T",
+        "Jan,-6",
+        "Feb,-5",
+        "Mar,0"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/charts/snp01?openComments=true"
+    }
+  ]
+}

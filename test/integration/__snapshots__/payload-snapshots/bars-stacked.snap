@@ -1,0 +1,77 @@
+{
+  "tool": "create_chart",
+  "requests": [
+    {
+      "method": "POST",
+      "path": "/charts",
+      "body": {
+        "title": "Germans trust the police far more than political parties",
+        "type": "d3-bars-stacked",
+        "metadata": {
+          "describe": {
+            "intro": "Answers to “Do you tend to trust …?” in %, Germany, spring 2024",
+            "source-name": "Standard Eurobarometer 101",
+            "source-url": "https://europa.eu/eurobarometer/surveys/detail/3216",
+            "aria-description": "Stacked bars of trust in five institutions; 78 % trust the police, 24 % political parties.",
+            "number-append": " %"
+          },
+          "visualize": {
+            "color-category": {
+              "map": {
+                "Tend to trust": "#15607a",
+                "Tend not to trust": "#c71e1d",
+                "Don't know": "#c8c8c8"
+              },
+              "categoryLabels": {},
+              "categoryOrder": []
+            },
+            "color-by-column": true,
+            "sort-bars": true,
+            "reverse-order": false,
+            "sort-by": "Tend to trust",
+            "show-value-labels": true,
+            "value-label-visibility": "always",
+            "show-color-key": true,
+            "block-labels": true,
+            "thick": true
+          },
+          "data": {
+            "column-format": {
+              "Tend to trust": {
+                "type": "number",
+                "number-format": "auto",
+                "number-append": " %"
+              },
+              "Tend not to trust": {
+                "type": "number",
+                "number-format": "auto",
+                "number-append": " %"
+              },
+              "Don't know": {
+                "type": "number",
+                "number-format": "auto",
+                "number-append": " %"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "method": "PUT",
+      "path": "/charts/snp01/data",
+      "lines": [
+        "Institution,Tend to trust,Tend not to trust,Don't know",
+        "Police,78,19,3",
+        "Justice system,64,31,5",
+        "Parliament,47,46,7",
+        "Government,41,53,6",
+        "Political parties,24,69,7"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/charts/snp01?openComments=true"
+    }
+  ]
+}
