@@ -10,7 +10,7 @@ description: How to build and refine Datawrapper charts with this server's creat
 1. **Prepare data** — tidy, one header row, readable column names (headers become labels and legend entries). Aggregate to ≤ 10,000 rows. Rates instead of totals where comparisons need it.
 2. **create_chart in one call** — type, data, `title` (the finding), `intro` (what is shown, unit), `source_name`/`source_url`, `alt_text`, `style`, `annotations`. Validation runs before any API call, so errors cost nothing.
 3. **Look at the preview** — the tool returns a PNG. Check: labels readable? colors meaningful? axis sensible? annotation placement? Fix with `update_chart` on the **same chart_id** (never create duplicates).
-4. **Hand over** — give the editor URL; `open_in_editor` creates a one-time login link for manual fine-tuning.
+4. **Hand over** — give the editor URL; `open_in_editor` creates a one-time login link for manual fine-tuning when the user asks for one.
 5. **Publish only when asked** — `publish_chart` needs the user's confirmation and returns embed codes.
 
 ## Data shapes (first column = labels/x axis)

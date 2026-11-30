@@ -575,8 +575,9 @@ describe("remaining hardening", () => {
     expect((await authorize("x".repeat(43))).status).toBe(200);
     for (const bad of ["x", "x".repeat(42), `${"x".repeat(42)}=`, "x".repeat(44)]) {
       const res = await authorize(bad);
-      expect(res.status, bad).toBe(302);
-      expect(new URL(res.headers.get("location")!).searchParams.get("error")).toBe("invalid_request");
+      expect(res.status, bad).toBe(400);
+      expect(res.headers.get("location")).toBeNull();
+      expect(await res.text()).toContain("code_challenge must be");
     }
   });
 

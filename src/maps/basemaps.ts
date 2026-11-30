@@ -1,14 +1,18 @@
 /**
  * Basemap discovery (4,700+ maps) and region-key matching for choropleth/symbol maps.
  */
+import { createHash } from "node:crypto";
 import type { DatawrapperClient } from "../dw/client.js";
 import type { BasemapKeyValues, BasemapSummary } from "../dw/types.js";
 import { TtlCache } from "../lib/cache.js";
 import { didYouMean, fold, foldCandidates } from "../lib/text.js";
 
 const DAY = 24 * 60 * 60 * 1000;
-const listCache = new TtlCache<BasemapSummary[]>(DAY);
-const valuesCache = new TtlCache<BasemapKeyValues>(DAY, 500);
+// Both caches are per user (`client.cacheScope`): a workspace can have private basemaps, so what one
+// token may list or read is not handed to another. Users with the same list share one copy of it.
+const listCache = new TtlCache<BasemapSummary[]>(DAY, 2000);
+const sharedLists = new TtlCache<BasemapSummary[]>(DAY, 50);
+const valuesCache = new TtlCache<BasemapKeyValues>(DAY, 2000);
 
 /** Multilingual query expansion into the English vocabulary Datawrapper labels use. */
 const SYNONYMS: Record<string, string> = {
@@ -110,7 +114,18 @@ export async function listBasemaps(
   client: DatawrapperClient,
   signal?: AbortSignal,
 ): Promise<BasemapSummary[]> {
-  return listCache.getOrSet(client.baseUrl, (s) => client.basemaps(s), signal);
+  return listCache.getOrSet(
+    client.cacheScope,
+    async (s) => {
+      const list = await client.basemaps(s);
+      const digest = createHash("sha256").update(JSON.stringify(list)).digest("hex");
+      const same = sharedLists.get(digest);
+      if (same) return same;
+      sharedLists.set(digest, list);
+      return list;
+    },
+    signal,
+  );
 }
 
 const STOPWORDS = new Set([
@@ -222,7 +237,11 @@ export async function basemapKeyValues(
   key: string,
   signal?: AbortSignal,
 ): Promise<BasemapKeyValues> {
-  return valuesCache.getOrSet(`${id}/${key}`, (s) => client.basemapKeyValues(id, key, s), signal);
+  return valuesCache.getOrSet(
+    `${client.cacheScope}/${id}/${key}`,
+    (s) => client.basemapKeyValues(id, key, s),
+    signal,
+  );
 }
 
 export interface RegionMatch {

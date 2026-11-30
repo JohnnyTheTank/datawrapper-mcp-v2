@@ -12,6 +12,7 @@ import {
   notConfirmed,
   safe,
   type ToolEnv,
+  teamTarget,
   text,
   userConfirmed,
 } from "./util.js";
@@ -24,14 +25,17 @@ async function folderContents(c: DatawrapperClient, id: number, signal: AbortSig
   let charts = 0;
   const queue = [id];
   let name = "";
+  let teamId: string | null = null;
   for (let i = 0; queue.length && i < 50; i++) {
     const f = await c.folder(queue.shift()!, signal);
-    if (f.id === id) name = f.name ?? "";
-    else folders++;
+    if (f.id === id) {
+      name = f.name ?? "";
+      teamId = f.teamId ?? null;
+    } else folders++;
     charts += Array.isArray(f.charts) ? f.charts.length : 0;
     for (const ch of f.children ?? []) queue.push(ch.id);
   }
-  return { name, folders, charts, truncated: queue.length > 0 };
+  return { name, teamId, folders, charts, truncated: queue.length > 0 };
 }
 
 /** id → parent id for every folder in the compact tree. */
@@ -72,7 +76,7 @@ export function registerOrganizeTools({ server, client, config }: ToolEnv) {
     {
       title: "Rename or move folder",
       description:
-        "Datawrapper: rename a folder and/or move it (with its subfolders and charts) under another folder, to the root, or into a team.",
+        "Datawrapper: rename a folder and/or move it (with its subfolders and charts) under another folder, to the root, or into a team. Moving it into a team it is not in asks for confirmation (a client dialog, or `user_confirmed: true` after the user agreed), because the team's members can then see and edit its charts.",
       inputSchema: z.object({
         folder_id: folderId,
         name: z.string().min(1).max(128).optional().describe("New name."),
@@ -85,15 +89,28 @@ export function registerOrganizeTools({ server, client, config }: ToolEnv) {
           .nullable()
           .optional()
           .describe("Move into this team; null = your personal charts. See whoami for team ids."),
+        user_confirmed: userConfirmed,
       }),
       annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: true },
     },
-    safe(async ({ folder_id, name, parent_id, team_id }, ctx) => {
+    safe(async ({ folder_id, name, parent_id, team_id, user_confirmed }, ctx) => {
       const c = client();
       const signal = ctx.mcpReq.signal;
       if (name === undefined && parent_id === undefined && team_id === undefined)
         return text("Nothing to do: pass name, parent_id and/or team_id.", { isError: true });
       if (parent_id === folder_id) return text("A folder cannot be its own parent.", { isError: true });
+      if (typeof team_id === "string") {
+        const now = await c.folder(folder_id, signal);
+        if ((now.teamId ?? null) !== team_id) {
+          const what = `folder "${now.name ?? ""}" (${folder_id}) with its subfolders and charts into ${teamTarget(team_id, undefined)}, whose members can then see and edit them`;
+          const stop = notConfirmed(
+            confirm(ctx, `Move ${what}?`, user_confirmed),
+            declinedText("Nothing changed.", config.requireElicitation),
+            `Nothing changed. Ask the user to confirm moving ${what}, then call again with user_confirmed: true.`,
+          );
+          if (stop) return stop;
+        }
+      }
       const done: string[] = [];
       if (name !== undefined) {
         await c.updateFolder(folder_id, { name }, signal);
@@ -127,7 +144,7 @@ export function registerOrganizeTools({ server, client, config }: ToolEnv) {
     {
       title: "Copy folder",
       description:
-        "Datawrapper: copy a folder with all its subfolders and charts (the charts become new drafts with new ids) into another folder, the root or a team. Each copied chart counts as a create operation; folders with more than 5 charts ask for confirmation (a client dialog, or `user_confirmed: true` after the user agreed).",
+        "Datawrapper: copy a folder with all its subfolders and charts (the charts become new drafts with new ids) into another folder, the root or a team. Each copied chart counts as a create operation; folders with more than 5 charts, and copies into a team the folder is not in, ask for confirmation (a client dialog, or `user_confirmed: true` after the user agreed).",
       inputSchema: z.object({
         folder_id: folderId,
         parent_id: folderId.nullable().optional().describe("Destination folder id; null or omitted = root."),
@@ -145,8 +162,9 @@ export function registerOrganizeTools({ server, client, config }: ToolEnv) {
       const c = client();
       const signal = ctx.mcpReq.signal;
       const src = await folderContents(c, folder_id, signal);
-      if (src.charts > BULK_COPY_CONFIRM_ABOVE || src.truncated) {
-        const what = `folder "${src.name}" (${folder_id}) with ${src.truncated ? "at least " : ""}${plural(src.charts, "chart")} (one create operation of the monthly API quota each)`;
+      const shared = typeof team_id === "string" && src.teamId !== team_id;
+      if (src.charts > BULK_COPY_CONFIRM_ABOVE || src.truncated || shared) {
+        const what = `folder "${src.name}" (${folder_id}) with ${src.truncated ? "at least " : ""}${plural(src.charts, "chart")} (one create operation of the monthly API quota each)${shared ? ` into ${teamTarget(team_id, undefined)}, whose members can then see and edit the copies` : ""}`;
         const stop = notConfirmed(
           confirm(ctx, `Copy ${what}?`, user_confirmed),
           declinedText("Nothing copied.", config.requireElicitation),

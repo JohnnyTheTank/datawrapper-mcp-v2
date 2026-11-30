@@ -338,7 +338,11 @@ export function createHttpApp(config: Config, opts: HttpOptions) {
   app.all("/mcp", async (c) => {
     const req = c.req.raw;
     const checked = mcpAuth.get(c);
-    if (!checked) return handler.fetch(req); // noAuth: local single-user mode
+    if (!checked) {
+      // Only the local single-user mode has no checked bearer; anywhere else that is a wiring error.
+      if (opts.noAuth) return handler.fetch(req);
+      return c.json({ error: "invalid_token", error_description: "Missing bearer token" }, 401);
+    }
     const { auth, key } = checked;
     const extra = auth.extra ?? {};
     if (opts.stats && !(extra.userId && statsExclude.has(String(extra.userId)))) {
