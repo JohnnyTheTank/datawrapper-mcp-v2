@@ -56,7 +56,16 @@ const state = {
   busy: false,
   superseded: false,
   displayMode: "inline" as string,
+  /** Pixel density of the image shown (results from create/update_chart come at 1). */
+  imageZoom: 1,
 };
+
+/**
+ * Renders the viewer asks for come at 2× pixel density, so the image stays sharp on high-DPI
+ * screens and when fullscreen scales it up. They go only to the viewer, not into the model's
+ * context, so the bigger PNG costs no tokens.
+ */
+const VIEWER_ZOOM = 2;
 
 const app = new App({ name: "datawrapper-chart-viewer", version: "1.0.0" }, {}, { autoResize: true });
 
@@ -129,8 +138,9 @@ function render(result: ToolResult, { keepImage = false } = {}) {
     keepImage && !els.preview.hidden ? undefined : result.content?.find((c) => c.type === "image" && c.data);
   if (image) {
     // Follow the result's render flags (the model may have asked for a chart-only preview).
-    const plain = (sc.preview as { plain?: unknown } | undefined)?.plain;
-    if (typeof plain === "boolean") setPlain(plain);
+    const meta = sc.preview as { plain?: unknown; zoom?: unknown } | undefined;
+    if (typeof meta?.plain === "boolean") setPlain(meta.plain);
+    state.imageZoom = typeof meta?.zoom === "number" ? meta.zoom : 1;
     els.preview.src = `data:${image.mimeType ?? "image/png"};base64,${image.data}`;
     els.preview.alt = `Preview of the chart “${chart.title}”`;
     els.preview.hidden = false;
@@ -184,12 +194,11 @@ async function call(
 
 async function refresh() {
   if (!state.chart) return;
-  const res = await call("preview_chart", {
-    chart_id: state.chart.id,
-    width: state.width,
-    dark: state.dark,
-    plain: state.plain,
-  });
+  const args = { chart_id: state.chart.id, width: state.width, dark: state.dark, plain: state.plain };
+  let res = await call("preview_chart", { ...args, zoom: VIEWER_ZOOM });
+  // A 2× image can exceed the server's preview size limit; fall back to 1×.
+  if (res && !res.isError && !res.content?.some((c) => c.type === "image"))
+    res = await call("preview_chart", args);
   if (res && !res.isError) render(res);
 }
 
@@ -324,10 +333,22 @@ function applyHostContext(ctx: McpUiHostContext | undefined) {
     }
   }
   if (ctx.displayMode) {
+    // Fullscreen scales the image up: replace a 1× image with a sharp 2× render once.
+    if (
+      ctx.displayMode === "fullscreen" &&
+      state.displayMode !== "fullscreen" &&
+      state.imageZoom < VIEWER_ZOOM &&
+      !els.preview.hidden
+    )
+      void refresh();
     state.displayMode = ctx.displayMode;
     document.documentElement.classList.toggle("fullscreen", ctx.displayMode === "fullscreen");
     els.fullscreen.textContent = ctx.displayMode === "fullscreen" ? "⤡" : "⤢";
   }
+  const dims = ctx.containerDimensions as { height?: number; maxHeight?: number } | undefined;
+  const h = dims?.height ?? dims?.maxHeight;
+  // Room left for the image after header, toolbar, message line and paddings.
+  if (h) document.documentElement.style.setProperty("--stage-max-h", `${Math.max(240, h - 170)}px`);
   if (ctx.availableDisplayModes) els.fullscreen.hidden = !ctx.availableDisplayModes.includes("fullscreen");
 }
 
@@ -346,6 +367,26 @@ app.ontoolcancelled = () => {
   if (!state.chart) showPlaceholder("Cancelled.");
 };
 app.ontoolresult = (params) => render(params as ToolResult);
+// The aspect ratio lets fullscreen size the image by width without exceeding the height limit.
+els.preview.addEventListener("load", () => {
+  const { naturalWidth: w, naturalHeight: h } = els.preview;
+  if (w && h) els.preview.style.setProperty("--ar", String(w / h));
+});
+
+// Inline cards stay within 500 px: the image gets whatever header, toolbar, warnings and
+// messages leave over (more on wide hosts with a one-line toolbar, less when it wraps).
+const INLINE_MAX = 500;
+function fitInline() {
+  const img = els.preview.hidden ? 0 : els.preview.offsetHeight;
+  const chrome = els.root.offsetHeight - img;
+  const room = Math.min(420, Math.max(200, INLINE_MAX - chrome));
+  const value = `${Math.floor(room)}px`;
+  if (document.documentElement.style.getPropertyValue("--inline-max-h") !== value)
+    document.documentElement.style.setProperty("--inline-max-h", value);
+}
+// Changing the image height does not change `chrome`, so this settles after one round.
+new ResizeObserver(fitInline).observe(els.root);
+els.preview.addEventListener("load", fitInline);
 app.onhostcontextchanged = (ctx) => applyHostContext(ctx);
 
 (async () => {
