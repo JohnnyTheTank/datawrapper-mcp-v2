@@ -225,17 +225,21 @@ describe("tool schema variants", () => {
     const compact = schemas.compact!.properties;
     expect(Object.keys(compact)).toEqual(Object.keys(full));
     for (const [name, prop] of Object.entries(compact)) {
-      if (["style", "map", "markers", "annotations"].includes(name)) continue;
+      // markers keeps its full schema: agents made a dry run first when it was loose.
+      if (["style", "map", "annotations"].includes(name)) continue;
       expect(prop, name).toEqual(full[name]);
     }
     expect(compact.style!.properties).toBeUndefined();
     expect(compact.map!.properties).toBeUndefined();
     const style = String(compact.style!.description);
     for (const field of Object.keys(full.style!.properties as object)) expect(style).toContain(field);
+    // Values and nested fields are named too: without them agents guessed (mode "discrete").
+    expect(style).toContain('sort: "desc" | "asc" | "none"');
+    expect(style).toMatch(/color_scale \{[^}]*mode: "continuous" \| "steps"[^}]*steps[^}]*\}/);
+    expect(style).toMatch(/series_styles \{[^}]*dash: /);
     const map = String(compact.map!.description);
     for (const field of Object.keys(full.map!.properties as object)) expect(map).toContain(field);
-    expect(String(compact.markers!.description)).toMatch(/'point' \(.*lat, lon.*'boundary' \(/);
     expect(String(compact.annotations!.description)).toMatch(/'text' \(.*'range' \(.*'line' \(/);
-    expect(JSON.stringify(schemas.compact).length).toBeLessThan(JSON.stringify(schemas.full).length / 4);
+    expect(JSON.stringify(schemas.compact).length).toBeLessThan(JSON.stringify(schemas.full).length / 2);
   });
 });

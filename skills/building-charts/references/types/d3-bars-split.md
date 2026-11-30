@@ -41,9 +41,27 @@ The fields of `style` (create_chart, update_chart) that this type supports; othe
 | `x_range` | [number,string,null, number,string,null] | X axis range [min, max] (lines, area, scatter, columns). |
 | `x_format` | string | X axis label format, e.g. 'YYYY', "MMM 'YY" for dates, '0,0' for numbers. |
 | `legend` | boolean \| {enabled, title, position, labels, custom_labels, orienta… | Show the color key / legend (true/false), or an object with title, position and labels. Column and line charts: false labels series directly. |
+| `legend.enabled` | boolean | Default true. |
+| `legend.title` | string | Legend title (maps, tables), e.g. 'Unemployment rate in %'. |
+| `legend.position` | string | Maps: above \| below \| inside-left-top \| inside-right-top \| inside-left-bottom \| inside-right-bottom. Tables: above \| below. Pies: top \| bottom \| left \| right. |
+| `legend.labels` | "ranges" \| "ruler" \| "custom" | Maps/tables: label style. |
+| `legend.custom_labels` | string[] | Maps/tables: one label per step. |
+| `legend.orientation` | "horizontal" \| "vertical" | Maps: legend direction. |
+| `legend.reverse` | boolean |  |
+| `legend.interactive` | boolean | Maps/tables: highlight regions on hover over the legend. |
 | `dark_mode` | "auto" \| "auto_keep_colors" \| "light" | 'auto' follows the reader's OS dark mode (colors adapted); 'auto_keep_colors' too but keeps your colors; 'light' always light. |
 | `footer_buttons` | "get-the-data" \| "download-image" \| "download-pdf" \| "download-svg"… | Footer links shown under the chart (others are hidden). |
 | `overlays` | {type, column, from, to, title, color, opacity, pattern, label_dire… | Bars/columns: targets or error ranges drawn on top of the bars (confidence intervals). |
+| `overlays.type` | "value" \| "range" | 'value' = a marker per bar (target); 'range' = from/to (error range). |
+| `overlays.column` | string | value overlays: column with the value. |
+| `overlays.from` | string | range overlays: lower bound column. |
+| `overlays.to` | string | range overlays: upper bound column. |
+| `overlays.title` | string | Name in the color key. |
+| `overlays.color` | string \| number |  |
+| `overlays.opacity` | number |  |
+| `overlays.pattern` | "solid" \| "diagonal-up" \| "diagonal-down" |  |
+| `overlays.label_directly` | boolean | Label the overlay on the first bar (default true). |
+| `overlays.in_legend` | boolean | Show in the color key (default true). |
 | `group_by` | string | Bars/dot plots: column whose values group the rows under headings. |
 | `color_by` | string | Bars/dot plots/scatter: text column whose values color the bars/symbols (colors via series_colors). |
 | `label_position` | "left" \| "right" \| "above" \| "direct" | Bars: category labels left/right or 'above' the bar (long labels); range/arrow plots: 'direct'. |

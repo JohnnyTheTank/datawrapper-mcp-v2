@@ -17,7 +17,7 @@ Settings for [running the server locally](../README.md#-run-locally) and for [se
 | `DW_REQUIRE_ELICITATION` | `false`                | `true` = publish/unpublish/delete, comments, bulk copies (> 5 charts) and external data URLs only through the client's confirmation dialog |
 | `DW_EXPORT_DIR`          | `./exports`            | Where `export_chart(save_to)` writes files (stdio only)                                     |
 | `DW_REQUEST_TIMEOUT_MS`  | `30000`                | Timeout per Datawrapper API request (synchronous exports: three times as long)              |
-| `DW_TOOL_SCHEMA`         | `full`                 | What the tool list shows for `update_chart`: `full` repeats the nested schemas of `create_chart`; `compact` names their fields and points to `create_chart` (about 50,000 characters less in every client's context). Arguments are validated the same way in both |
+| `DW_TOOL_SCHEMA`         | `compact`              | What the tool list shows for `update_chart`: `compact` names the fields of `style`, `map` and `annotations` with their values and points to `create_chart`; `full` repeats their nested schemas (about 35,000 characters more in every client's context). Arguments are validated the same way in both |
 | `PUBLIC_URL`             | `http://HOST:PORT`     | Public base URL of the HTTP server (OAuth issuer and resource)                              |
 | `OAUTH_SECRET`           | ephemeral on localhost | ≥ 32-byte secret for token encryption; keep it stable across restarts and instances         |
 | `OAUTH_SECRET_PREVIOUS`  | —                      | Earlier secrets, comma-separated: their tokens stay valid during a [rotation](#rotating-oauth_secret) |

@@ -63,6 +63,23 @@ describe("style fields per chart type", () => {
     expect(styleFieldsFor("d3-lines")).toContain("legend");
   });
 
+  it("lists the fields inside object-valued fields with their values", () => {
+    const map = styleFieldDocs("d3-maps-choropleth");
+    const scale = map.find((d) => d.name === "color_scale")!;
+    // Agents guessed mode "discrete" when only the field names were listed.
+    expect(scale.fields?.find((f) => f.name === "mode")?.type).toBe('"continuous" | "steps"');
+    expect(scale.fields?.map((f) => f.name)).toEqual(expect.arrayContaining(["steps", "breaks", "colors"]));
+
+    const lines = styleFieldDocs("d3-lines");
+    // Record values (per series) and array items are objects too.
+    expect(lines.find((d) => d.name === "series_styles")?.fields?.map((f) => f.name)).toContain("dash");
+    expect(lines.find((d) => d.name === "area_fills")?.fields?.length).toBeGreaterThan(1);
+    // A union with an object member lists that member's fields; plain values list none.
+    expect(lines.find((d) => d.name === "legend")?.fields?.map((f) => f.name)).toContain("position");
+    expect(lines.find((d) => d.name === "line_width")?.fields).toBeUndefined();
+    expect(lines.find((d) => d.name === "series_colors")?.fields).toBeUndefined();
+  });
+
   it("documents each supported field with a short type and its description", () => {
     const docs = styleFieldDocs("d3-bars");
     const sort = docs.find((d) => d.name === "sort");

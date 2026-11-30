@@ -196,7 +196,15 @@ export function registerDiscoveryTools({ server, client }: ToolEnv) {
           `Style fields (\`style\` of create_chart and update_chart) this type supports:\n${styleFieldDocs(
             t.id,
           )
-            .map((f) => `- \`${f.name}\` (${truncate(f.type, 90)}) — ${f.description}`)
+            .map((f) =>
+              [
+                `- \`${f.name}\` (${truncate(f.type, 90)}) — ${f.description}`,
+                ...(f.fields ?? []).map(
+                  (n) =>
+                    `  - \`${n.name}\` (${truncate(n.type, 90)})${n.description ? ` — ${truncate(n.description, 160)}` : ""}`,
+                ),
+              ].join("\n"),
+            )
             .join("\n")}`,
           `Options (metadata.visualize${detail === "options" ? "" : ", most important"}):\n${shown.map(fmtOpt).join("\n")}`,
           detail === "options"

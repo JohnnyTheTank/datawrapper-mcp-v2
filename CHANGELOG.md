@@ -12,9 +12,12 @@
 - 16 tools declare what they return in `structuredContent` (`outputSchema`): the chart tools (`create_chart`, `update_chart`, `get_chart`, `preview_chart`, `copy_chart`, `search_charts`, `publish_chart`, `get_embed_code`), folders, comments, `analyze_data`, `find_basemap` and `match_regions`. Clients that process results in code know the fields.
 - A result always fits its schema: a success without structured content carries its text as `message`, and content that does not fit is sent in that form and logged (field names only) instead of failing a call that already changed the chart.
 
-### Smaller tool list (opt-in)
+### Smaller tool list
 
-- `DW_TOOL_SCHEMA=compact`: `update_chart` names the fields of `style`, `map`, `markers` and `annotations` and points to `create_chart` instead of repeating their schemas. The tool list shrinks from about 166,000 to 117,000 characters. Arguments are validated against the full schemas in both variants; the same call gives the same result and the same Datawrapper requests. The default stays `full` until agent evals confirm that charts are built equally well.
+- `update_chart` names the fields of `style` (with their values), `map` and `annotations` and points to `create_chart` instead of repeating their schemas; `markers` keeps its schema. The tool list shrinks from about 167,000 to 133,000 characters, which every client without deferred tool loading sends with each conversation. Arguments are validated against the full schemas as before; the same call gives the same result and the same Datawrapper requests. `DW_TOOL_SCHEMA=full` brings the long form back.
+- Agent evals back the change (Haiku and Sonnet, three runs per task). With tool search, the six tasks that change an existing chart passed as often as with the long form (Sonnet 17 of 18 runs, Haiku 14 of 18, in both forms), with the same number of tool calls and 36–40 % fewer input tokens. An earlier, shorter form that also left `markers` and the `style` values out passed with all schemas in context but needed extra calls for map and marker changes under tool search; that is why those two stayed in.
+- `describe_chart_type` lists the fields inside object-valued `style` fields with their values (`color_scale.mode`: `"continuous" | "steps"`). With the field names alone, agents guessed values.
+- Agent evals: `npx tsx scripts/eval/run.ts` lets `claude -p` solve the tasks in `evals/` against a fake Datawrapper API and scores the charts by machine (see docs/development.md).
 - `npx tsx scripts/tool-budget.ts` prints the size of every tool definition; a test keeps the list below a ceiling.
 
 ### Security

@@ -31,11 +31,43 @@ The fields of `style` (create_chart, update_chart) that this type supports; othe
 | `number_divisor` | number | Divide values by 10^n before display: 3 = thousands, 6 = millions, 9 = billions, -2 = multiply by 100. |
 | `number_columns` | string[] | Columns the number format applies to (default: all numeric columns). |
 | `legend` | boolean \| {enabled, title, position, labels, custom_labels, orienta… | Show the color key / legend (true/false), or an object with title, position and labels. Column and line charts: false labels series directly. |
+| `legend.enabled` | boolean | Default true. |
+| `legend.title` | string | Legend title (maps, tables), e.g. 'Unemployment rate in %'. |
+| `legend.position` | string | Maps: above \| below \| inside-left-top \| inside-right-top \| inside-left-bottom \| inside-right-bottom. Tables: above \| below. Pies: top \| bottom \| left \| right. |
+| `legend.labels` | "ranges" \| "ruler" \| "custom" | Maps/tables: label style. |
+| `legend.custom_labels` | string[] | Maps/tables: one label per step. |
+| `legend.orientation` | "horizontal" \| "vertical" | Maps: legend direction. |
+| `legend.reverse` | boolean |  |
+| `legend.interactive` | boolean | Maps/tables: highlight regions on hover over the legend. |
 | `color_scale` | {palette, colors, mode, breaks, interpolation, quantile_classes, st… | Choropleth/symbol maps and table heatmaps: color gradient. Steps suit reading off values, a continuous scale shows the overall pattern; breaks 'quantiles' bring out the regional pattern, 'equidistant' the outliers; values around a midpoint (0, an average) take `center` with a diverging palette. |
+| `color_scale.palette` | number | Index of a theme gradient (see list_themes). |
+| `color_scale.colors` | string[] | Custom gradient from low to high, e.g. ['#fee8c8','#e34a33']. |
+| `color_scale.mode` | "continuous" \| "steps" |  |
+| `color_scale.breaks` | "equidistant" \| "quantiles" \| "natural" \| "pretty" \| "rounded" \| nu… | How step breaks are computed, or your own break values, e.g. [0, 5, 10, 20] (inner boundaries; implies mode 'steps'). |
+| `color_scale.interpolation` | "linear" \| "natural" \| "quantiles" | Continuous scales: spread colors evenly (linear) or to stress high values (natural/quantiles). |
+| `color_scale.quantile_classes` | number | With interpolation 'quantiles': 2 = median, 4 = quartiles, 5 = quintiles (default), 10 = deciles. |
+| `color_scale.steps` | number |  |
+| `color_scale.min` | number |  |
+| `color_scale.max` | number |  |
+| `color_scale.center` | number | Midpoint for diverging scales. |
 | `dark_mode` | "auto" \| "auto_keep_colors" \| "light" | 'auto' follows the reader's OS dark mode (colors adapted); 'auto_keep_colors' too but keeps your colors; 'light' always light. |
 | `footer_buttons` | "get-the-data" \| "download-image" \| "download-pdf" \| "download-svg"… | Footer links shown under the chart (others are hidden). |
 | `flags` | boolean \| "4x3" \| "1x1" \| "circle" | Replace two-letter ISO codes in colons (:de:, :jp:) anywhere in labels with flags (bars, dot/range/arrow plots; tables: first column unless table.flags). Country names are not replaced. |
 | `table` | {bars, sparklines, flags, hide_on_mobile, cell_colors, min_width, h… | Tables: mini bars, sparklines, flags, mobile columns, search and pagination. |
+| `table.bars` | string[] | Columns shown as mini bar charts. |
+| `table.sparklines` | {columns, type, title} | Columns (e.g. one per year) drawn as a tiny chart in the first of them. |
+| `table.flags` | string[] | Columns with :de:-style codes shown as flags. |
+| `table.hide_on_mobile` | string[] |  |
+| `table.cell_colors` | {…} | Color the cells of a column by the categories of another column, e.g. {'Change': {by: 'Trend', text: {down: '#c71e1d'}, background: {down: '#f9d6d5'}}} (party colors, status cells). |
+| `table.min_width` | {…} | Minimum column width in px. |
+| `table.heatmap` | {hide_values, value_tooltips} | With style.color_scale: hide cell values (show them in tooltips). |
+| `table.markdown` | boolean | Render **bold**, [links](…), ![images](…) and ^small^ in cells. |
+| `table.search` | boolean |  |
+| `table.per_page` | number | Rows per page (turns pagination on). |
+| `table.sticky_first_column` | boolean |  |
+| `table.merge_empty_headers` | boolean | Merge columns with an empty header into the column to their left (double headers). |
+| `table.rows` | {row, pin, bold, italic, color, background, size, border_top, borde… | Row styles: pinned rows, section headers, highlighted rows, separators. |
+| `table.columns` | {…} | Column styles: alignment, fixed width, bold, sorting, separators. |
 | `hide_title` | boolean | Hide the title but keep it for search (e.g. when the article has a headline). |
 | `share_buttons` | boolean | Show social share buttons. |
 
