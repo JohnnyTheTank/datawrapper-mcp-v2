@@ -1,5 +1,30 @@
 # Changelog — Datawrapper MCP V2
 
+## 2.4.0 — 2026-11-30
+
+### Locator maps
+
+- **Pie markers:** point markers take `pie: {value, start, direction, background}` and become a two-color icon in the editor's own pie shape (share 0–1, start angle, clockwise or counter-clockwise, color of the unfilled part). `stroke` outlines any point icon.
+- **Hatch spacing:** areas, circles, boundaries and GeoJSON polygons take `pattern_width` and `pattern_gap` (before fixed at 3 px each); circles take `stroke_width`.
+- **Marker groups:** `group` sorts markers into named groups in the editor's marker list.
+- **Stable views:** the saved view now carries `fit` bounds that match center, zoom and height (the same bounds the editor saves). Without them, opening the map in the editor could re-derive and save a different view.
+- The markers description and the locator-maps skill state the draw order: earlier areas are drawn on top of later ones.
+
+### Flags
+
+- Flag codes like `:de:` are found anywhere in a label (`Germany :de:`, `:gb-sct: Scotland`), as Datawrapper replaces them there too.
+- Bars, dot, range and arrow plots get the same hint as tables when labels contain flag codes but flags are off.
+- The descriptions of `replace-flags` and `style.flags` no longer claim that country names are replaced.
+
+### Viewer
+
+- Active toolbar options (Desktop/Mobile, Light/Dark) get an accent tint, ring and bold text; inactive ones are muted. "Chart only" shows a check box. Before, the active option was hard to see in dark hosts.
+
+### Hosting
+
+- **`STATS_EXCLUDE_USERS`:** comma-separated Datawrapper user ids left out of the usage counts, e.g. the operator's own (HTTP).
+- The Docker image runs on Node 26.
+
 ## 2.3.0 — 2026-11-30
 
 ### Hosting and deploy
