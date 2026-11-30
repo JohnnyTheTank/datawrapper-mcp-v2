@@ -129,11 +129,39 @@ export const extraStyleFields = {
         dash: z.enum(["solid", "dashed", "dotted"]).optional(),
         symbols: z.enum(["none", "last", "every", "first", "both"]).optional(),
         label: z.enum(["direct", "legend", "none"]).optional(),
+        connect_gaps: z
+          .boolean()
+          .optional()
+          .describe("Draw the line across empty cells (series with fewer data points than the others)."),
+        symbol_style: z.enum(["filled", "hollow"]).optional().describe("Hollow = ring in the line color."),
+        symbol_size: z.number().min(1).max(20).optional().describe("Symbol size in px (default 3)."),
+        value_labels: z
+          .union([
+            z.boolean(),
+            z.object({
+              max: z
+                .number()
+                .int()
+                .min(0)
+                .max(100)
+                .optional()
+                .describe("How many values between first and last get a label (Datawrapper picks them)."),
+              last_outside: z.boolean().optional().describe("Put the last value right of the line end."),
+            }),
+          ])
+          .optional()
+          .describe("Label values on this line: true, false or {max, last_outside}."),
       }),
     )
     .optional()
     .describe(
       "Line charts: per-series styling, e.g. {'Forecast': {dash: 'dashed'}, 'Average': {width: 'thin'}}; width 'invisible' + symbols 'every' draws dots only.",
+    ),
+  connect_gaps: z
+    .boolean()
+    .optional()
+    .describe(
+      "Line charts: draw every line across empty cells (yearly next to monthly series). Default false: an empty cell breaks the line.",
     ),
   x_ticks: z
     .array(z.union([z.number(), z.string()]))
@@ -153,6 +181,27 @@ export const extraStyleFields = {
       sort_by: z.enum(["start", "end", "difference", "change", "range", "title"]).optional(),
       reverse: z.boolean().optional(),
       labels_all_panels: z.boolean().optional().describe("Axis labels in every panel."),
+      repeat: z
+        .array(
+          z.object({
+            column: col,
+            color: z.string().optional().describe("Default '#999999'."),
+            dash: z.enum(["solid", "dashed", "dotted"]).optional(),
+            width: z.enum(["thinnest", "thin", "medium", "thick"]).optional(),
+            in_legend: z.boolean().optional().describe("Explain the line in the legend (default true)."),
+            own_panel: z.boolean().optional().describe("Keep the column's own panel too (default false)."),
+          }),
+        )
+        .max(10)
+        .optional()
+        .describe(
+          "multiple-lines: columns drawn as a reference line in every panel (total, average, benchmark).",
+        ),
+      hide: z.array(col).optional().describe("Columns that get no panel."),
+      titles: z
+        .record(z.string(), z.string())
+        .optional()
+        .describe("Panel titles per column, e.g. {'DE': 'Germany<br>−18 %'} (HTML: b, i, br, span)."),
     })
     .optional()
     .describe("Small multiples (multiple-lines/-columns): panel layout and order."),
@@ -184,6 +233,7 @@ export const extraStyleFields = {
         opacity: z.number().min(0).max(1).optional(),
         width: z.number().min(0.5).max(10).optional(),
         style: z.enum(["solid", "dashed", "dotted"]).optional(),
+        stroke: z.string().optional().describe("Areas: outline color (default: the fill color)."),
       }),
     )
     .max(30)
@@ -200,7 +250,20 @@ export const extraStyleFields = {
     .optional()
     .describe("Scatter: symbol look."),
   size_legend: z
-    .union([z.literal(false), z.object({ title: z.string().optional(), position: z.string().optional() })])
+    .union([
+      z.literal(false),
+      z.object({
+        title: z.string().optional(),
+        position: z.string().optional(),
+        layout: z
+          .enum(["stacked", "nested"])
+          .optional()
+          .describe("Circles side by side (default) or inside each other."),
+        values: z.array(z.number()).min(1).max(6).optional().describe("Values shown (default: automatic)."),
+        format: z.string().optional().describe("Number format of the labels, e.g. '0a'."),
+        label_position: z.enum(["right", "below"]).optional(),
+      }),
+    ])
     .optional()
     .describe("Scatter: size legend (false hides it)."),
   axis_position: z
@@ -261,6 +324,28 @@ export const extraStyleFields = {
         .describe("Columns (e.g. one per year) drawn as a tiny chart in the first of them."),
       flags: z.array(col).optional().describe("Columns with :de:-style codes shown as flags."),
       hide_on_mobile: z.array(col).optional(),
+      cell_colors: z
+        .record(
+          z.string(),
+          z.object({
+            by: col.describe("Column with the categories."),
+            hide_by: z
+              .boolean()
+              .optional()
+              .describe(
+                "Hide the category column from readers. (hide_columns would remove it from the data and the colors with it.)",
+              ),
+            text: z.record(z.string(), z.string()).optional().describe("Text color per category value."),
+            background: z
+              .record(z.string(), z.string())
+              .optional()
+              .describe("Cell background per category value."),
+          }),
+        )
+        .optional()
+        .describe(
+          "Color the cells of a column by the categories of another column, e.g. {'Change': {by: 'Trend', text: {down: '#c71e1d'}, background: {down: '#f9d6d5'}}} (party colors, status cells).",
+        ),
       min_width: z
         .record(z.string(), z.number().int().min(10).max(600))
         .optional()
@@ -362,7 +447,8 @@ const LINE_WIDTH = {
   thinnest: "style3",
   invisible: "invisible",
 };
-const DASH = { solid: "style0", dashed: "style1", dotted: "style3" };
+// Rendered and checked 2026-11-30: style1 = dots, style2 = short dashes, style3 = long dashes.
+const DASH = { solid: "style0", dashed: "style2", dotted: "style1" };
 const SYMBOL = {
   circle: "symbolCircle",
   square: "symbolSquare",
@@ -602,7 +688,40 @@ export function applyExtraStyle(
           l.directLabel = st.label === "direct";
           l.colorKey = st.label === "legend";
         }
+        if (st.connect_gaps !== undefined) l.connectMissingPoints = st.connect_gaps;
+        if (st.symbol_style || st.symbol_size !== undefined)
+          l.symbols = {
+            enabled: true,
+            on: "every",
+            ...((l.symbols as object) ?? {}),
+            ...(st.symbol_style ? { style: st.symbol_style === "hollow" ? "hollow" : "fill" } : {}),
+            size: st.symbol_size ?? (st.symbol_style === "hollow" ? 6 : 3),
+          };
+        if (st.value_labels !== undefined) {
+          const vl = st.value_labels;
+          l.valueLabels = {
+            ...((l.valueLabels as object) ?? {}),
+            enabled: vl !== false,
+            ...(typeof vl === "object" && vl.max !== undefined ? { maxInnerLabels: vl.max } : {}),
+            ...(typeof vl === "object" && vl.last_outside !== undefined
+              ? { lastValueOutside: vl.last_outside }
+              : {}),
+          };
+        }
       }
+    }
+  }
+  if (style.connect_gaps !== undefined) {
+    if (typeId !== "d3-lines" && typeId !== "multiple-lines") unsupported("connect_gaps");
+    else {
+      v.connectMissingPoints = style.connect_gaps;
+      // The per-line setting wins in Datawrapper, so set it on every known value column as well.
+      const line = lines();
+      for (const c of (data?.kind === "inline" ? data.columns.slice(1) : []).filter(
+        (c) => c.type === "number",
+      ))
+        if (style.series_styles?.[c.name]?.connect_gaps === undefined)
+          line(c.name).connectMissingPoints = style.connect_gaps;
     }
   }
   if (style.x_ticks) {
@@ -634,6 +753,32 @@ export function applyExtraStyle(
       if (pn.labels_all_panels !== undefined) {
         v.xGridLabelAllColumns = pn.labels_all_panels;
         v.yGridLabelAllColumns = pn.labels_all_panels;
+      }
+      if (pn.repeat || pn.hide || pn.titles) {
+        const curPanels = (current.panels as Record<string, Record<string, unknown>>) ?? {};
+        const panels: Record<string, Record<string, unknown>> = {};
+        const panel = (c: string) => (panels[c] ??= { ...(curPanels[c] ?? {}) });
+        const hide = (c: string) => Object.assign(panel(c), { showOnDesktop: false, showOnMobile: false });
+        if (pn.repeat && typeId !== "multiple-lines")
+          warnings.push("style.panels.repeat needs multiple-lines; ignored.");
+        else if (pn.repeat) {
+          const line = lines();
+          for (const rp of pn.repeat) {
+            if (!known("panels.repeat", [rp.column]).length) continue;
+            line(rp.column).repeat = {
+              enabled: true,
+              color: rp.color ?? "#999999",
+              dash: DASH[rp.dash ?? "solid"],
+              width: LINE_WIDTH[rp.width ?? "medium"],
+              showInLegend: rp.in_legend ?? true,
+            };
+            if (!rp.own_panel) hide(rp.column);
+          }
+        }
+        for (const c of known("panels.hide", pn.hide ?? [])) hide(c);
+        for (const [c, title] of Object.entries(pn.titles ?? {}))
+          if (known("panels.titles", [c]).length) panel(c).title = title;
+        if (Object.keys(panels).length) v.panels = panels;
       }
     }
   }
@@ -673,6 +818,7 @@ export function applyExtraStyle(
         }
         const flags = [
           l.color ? `@color:${l.color}` : "",
+          l.stroke ? `@stroke:${l.stroke}` : "",
           l.opacity !== undefined ? `@opacity:${l.opacity}` : "",
           l.width !== undefined ? `@width:${l.width}` : "",
           l.style === "dashed" ? "@dashed" : l.style === "dotted" ? "@dotted" : "",
@@ -698,6 +844,16 @@ export function applyExtraStyle(
     }
     if (typeof style.size_legend === "object" && style.size_legend.position)
       v["size-legend-position"] = style.size_legend.position;
+    if (typeof style.size_legend === "object") {
+      const sl = style.size_legend;
+      if (sl.layout) v["size-legend-type"] = sl.layout;
+      if (sl.values) {
+        v["size-legend-values-setting"] = "custom";
+        v["size-legend-values"] = sl.values;
+      }
+      if (sl.format) v["size-legend-label-format"] = sl.format;
+      if (sl.label_position) v["size-legend-label-position"] = sl.label_position;
+    }
   }
   if (style.axis_position && scatterOnly("axis_position")) {
     if (style.axis_position.x) v["x-pos"] = style.axis_position.x;
@@ -782,6 +938,21 @@ export function applyExtraStyle(
         if (flagStyle) column(c).flagStyle = flagStyle;
       }
       for (const c of known("table.hide_on_mobile", t.hide_on_mobile ?? [])) column(c).showOnMobile = false;
+      for (const [c, cc] of Object.entries(t.cell_colors ?? {})) {
+        if (!known("table.cell_colors", [c]).length || !known("table.cell_colors.by", [cc.by]).length)
+          continue;
+        if (!cc.text && !cc.background) {
+          warnings.push(`style.table.cell_colors["${c}"]: set text and/or background colors per category.`);
+          continue;
+        }
+        Object.assign(column(c), {
+          customColor: true,
+          customColorBy: cc.by,
+          ...(cc.text ? { customColorText: cc.text } : {}),
+          ...(cc.background ? { customColorBackground: cc.background } : {}),
+        });
+        if (cc.hide_by) Object.assign(column(cc.by), { showOnDesktop: false, showOnMobile: false });
+      }
       for (const [c, w] of Object.entries(t.min_width ?? {}))
         if (known("table.min_width", [c]).length) column(c).minWidth = w;
       if (Object.keys(columns).length) v.columns = columns;

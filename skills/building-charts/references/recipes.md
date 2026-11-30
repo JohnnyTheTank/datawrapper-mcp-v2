@@ -1,0 +1,21 @@
+# Recipes
+
+How to build chart forms and workflows that need more than one setting. All use `create_chart`/`update_chart` with the `style` field.
+
+- **Confidence band**: columns `Low`/`High` + `style.band: {lower: "Low", upper: "High"}` (fill, bound lines hidden).
+- **Forecast**: split the series into `Actual` and `Forecast` columns sharing the last real value; `series_styles: {Forecast: {dash: "dashed"}}`; a striped range annotation (`pattern: "diagonal-up"`) marks the period.
+- **Error bars / targets on bars or columns**: `style.overlays: [{type: "range", from: "Low", to: "High"}, {type: "value", column: "Target"}]`.
+- **Dots only**: `series_styles: {X: {width: "invisible", symbols: "every"}}` (many measurements, rolling average as a line).
+- **Population pyramid**: `d3-bars-split` + `mirror: true`, `number_format: "|0|"` hides the minus sign.
+- **Gains vs. losses on bars**: bar charts have no negative color — add a `Direction` column and `color_by: "Direction"`, or use a column chart with `negative_color`.
+- **Ridgeline (joy plot)**: distributions over many years or groups on a line chart — one value column per ridge, first column on top, `style.ridgeline: {overlap: 0.5, color: "#c2185b"}` (+ `interpolation: "step-after"` for binned data). The server lifts each series onto its own baseline, fills it, names the ridges with text annotations and hides the y axis and tooltips. Keep it to ~12 ridges of ~300 points; more can time out Datawrapper's renderer.
+- **Durations** (race or travel times) as `h:mm:ss` cells are uploaded as seconds and shown as `2:21:33` (number format `00:00:00`) on axes, bar labels and tooltips; ticks fall on whole minutes.
+- **Times of day**: a line chart over one day (`2025-01-01 06:00` …) gets an hour axis (`H:mm`); annotations keep the time.
+- **Calendar / strip of days**: scatter plot with a date `x`, the value as `y` and a category column as `color` (weekday, holiday) — every day is a dot; `trend_line: "quadratic"` shows the seasonal curve.
+- **Strip plot (distribution per group)**: scatter with the value as `x` and the group as a number `y` (1, 2, 3) plus a small random offset you add to the data (±0.25) so dots do not hide each other; `color` = group column. `axis_position: {y: "off"}`, `grid: "labels"` (keeps the x labels; `"off"` removes them too), `y_range: [0.4, groups + 0.6]`, group names as text annotations (`x` left of the data, `align: "mr"`) with an `x_range` that leaves room for them. A short vertical `custom_lines` segment per group marks the median.
+- **Lollipop**: scatter with the value as `x` and the row number as `y`; one `custom_lines` entry per row `{points: [[0, row], [value, row]]}`, labels as text annotations right of the dot (`dx: 12, align: "ml"`), `axis_position: {y: "off"}`, `grid: "labels"`, and an `x_range` about 40 % beyond the largest value so the labels fit. Sorted bars say the same with less work — use this when the dot position matters more than the bar length.
+- **Missing data**: empty cells leave gaps in lines; `step-after` interpolation or symbols show where real data points are. Connecting gaps suggests data that does not exist — except when series just have different intervals (yearly next to monthly values): `connect_gaps: true`, or per series `series_styles: {Yearly: {connect_gaps: true, symbols: "every"}}`; lines without it keep their gaps.
+- **Reference line in every panel** (small multiples): `multiple-lines` + `panels: {repeat: [{column: "Total", dash: "dotted"}]}` draws the total/average grey in each panel and drops its own panel; `panels.hide: [...]` removes panels, `panels.titles: {DE: "Germany<br>−18 %"}` renames them.
+- **Recurring chart** (weekly numbers, monthly report): `copy_chart` the last edition (or a template chart kept in a folder), then `update_chart` with only the new data, title, annotations and alt text — style, colors and sizes stay identical.
+- **Series of charts** (one per region or party): build and check one prototype, then `copy_chart` it per item and change only data/`highlight`/title; keep one color per entity across all of them.
+- **Translation**: `copy_chart`, set `language` (number and date formats follow), translate title, intro, notes, annotations, tooltips and alt text — nothing else.

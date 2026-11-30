@@ -986,11 +986,11 @@ function applyMapOptions(
         text: pl.text,
         x: pl.lon,
         y: pl.lat,
-        type: "point",
-        align: "tr",
+        type: pl.type ?? "point",
+        align: pl.align ?? "tr",
         custom: true,
         visible: true,
-        inverted: false,
+        inverted: pl.inverted ?? false,
       })),
       max: Math.max(1, l.places?.length ?? 1),
     };
@@ -1003,6 +1003,17 @@ function applyMapOptions(
   if (symbols && m.symbols) {
     const sy = m.symbols;
     if (sy.shape) v["symbol-shape"] = sy.shape;
+    if (sy.arrows) {
+      const a = sy.arrows;
+      if (a.angles) v["arrow-angle-type"] = a.angles;
+      // Without `angles` the chart's current type is unknown here, so the angle goes to both keys.
+      if (a.angle !== undefined) {
+        if (a.angles !== "symmetric") v["arrow-opposed-angle"] = a.angle;
+        if (a.angles !== "opposite") v["arrow-symmetric-angle"] = a.angle;
+      }
+      if (a.color) v["symbol-color"] = a.color;
+      if (a.negative_color) v["symbol-color-negative"] = a.negative_color;
+    }
     if (sy.max_size !== undefined) v["max-size"] = sy.max_size;
     if (sy.size !== undefined) v["fixed-size"] = sy.size;
     if (sy.opacity !== undefined) v["symbol-opacity"] = sy.opacity;

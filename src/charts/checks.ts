@@ -98,6 +98,10 @@ export function runChecks(
           `The slices add up to ${Math.round(sum)} (not 100): a pie shows parts of one whole. If people could give several answers, use bars.`,
         );
     }
+    if ((type.id === "d3-pies" || type.id === "d3-donuts") && !style.group_slices && inline.rowCount > 5)
+      w.push(
+        `${inline.rowCount} slices: pies and donuts read well with up to 5. Group the small ones (style.group_slices: {max: 5}) or use sorted bars.`,
+      );
     // Category values that differ only by spaces split into separate groups/colors.
     for (const role of [style.group_by, style.color_by].filter(Boolean) as string[]) {
       const i = inline.headers.indexOf(role);
@@ -110,6 +114,51 @@ export function runChecks(
         );
     }
   }
+
+  if (inline) {
+    const stacked =
+      type.id === "d3-bars-stacked" ||
+      type.id === "stacked-column-chart" ||
+      (type.id === "d3-area" && style.stacked);
+    const total = numeric.find((c) =>
+      /^(total|sum|all|overall|gesamt|summe|insgesamt)$/i.test(c.name.trim()),
+    );
+    if (stacked && total && numeric.length > 2)
+      w.push(
+        `Column "${total.name}" is stacked on top of its own parts, which doubles every bar. Leave it out (hide_columns) — style.totals shows the sum.`,
+      );
+    if ((type.id === "multiple-lines" || type.id === "multiple-columns") && numeric.length > 12)
+      w.push(
+        `${numeric.length} panels: on a phone that is a long scroll. Show the ones the story needs (style.panels.hide) or say in the intro how the panels are sorted.`,
+      );
+    if (type.id === "d3-area" && inline.rowCount > 1 && inline.rowCount < 6)
+      w.push(
+        `Only ${inline.rowCount} dates: an area chart suggests a continuous trend between them; stacked columns show ${inline.rowCount} periods more honestly.`,
+      );
+    if (type.id === "d3-maps-choropleth" && numeric[0] && inline.rowCount >= 8) {
+      const cs = style.color_scale;
+      const even =
+        !cs ||
+        (!Array.isArray(cs.breaks) &&
+          (cs.breaks ?? "equidistant") === "equidistant" &&
+          (cs.interpolation ?? "linear") === "linear");
+      const vals = values(inline, numeric[0].name).sort((a, b) => a - b);
+      const [lo, hi, med] = [vals[0]!, vals[vals.length - 1]!, vals[Math.floor(vals.length / 2)]!];
+      if (even && cs?.max === undefined && hi > lo && (med - lo) / (hi - lo) < 0.1)
+        w.push(
+          `"${numeric[0].name}" is skewed (median ${med}, maximum ${hi}): with evenly spaced colors most regions get the same light color. Use color_scale.breaks: "quantiles" (or interpolation: "quantiles"), or cap the scale with color_scale.max.`,
+        );
+    }
+  }
+  if (input.title && input.title.length > 100)
+    w.push(
+      `The title has ${input.title.length} characters; on a phone that is four or more lines. State the finding in one sentence and move the rest to the intro.`,
+    );
+  const distinctColors = new Set(Object.values(style.series_colors ?? {}).map((c) => c.toLowerCase()));
+  if (distinctColors.size > 7)
+    w.push(
+      `${distinctColors.size} different colors in series_colors: readers can tell about 7 apart. Color the 1–3 that matter (style.highlight greys the rest), group small categories as "Other", or use small multiples.`,
+    );
 
   // -------------------------------------------------------------- axes
   const yMin = style.y_range?.[0];
@@ -162,7 +211,14 @@ export function runChecks(
     const tpl = `${tooltip.title ?? ""} ${tooltip.body ?? ""}`;
     for (const expr of tpl.match(/\{\{([^}]*)\}\}/g) ?? []) {
       const inner = expr.slice(2, -2).replace(/"[^"]*"|'[^']*'/g, "");
+      // Lambdas in array functions: MAP(f(d) = d[0] * 2, list) — f and its parameters are no columns.
+      const lambda = new Set<string>();
+      for (const m of inner.matchAll(/\b([a-z])\(([a-z_, ]+)\)\s*=(?!=)/g)) {
+        lambda.add(m[1]!);
+        for (const prm of m[2]!.split(",")) lambda.add(prm.trim());
+      }
       for (const id of inner.match(/[A-Za-z_][A-Za-z0-9_]*/g) ?? []) {
+        if (lambda.has(id) && !keys.has(id)) continue;
         if (
           /^[A-Z][A-Z_]+$/.test(id) ||
           ["true", "false", "null", "and", "or", "not", "in", "symbols", "first", "length"].includes(id)
@@ -210,6 +266,56 @@ export function runChecks(
         "The values have both signs: set color_scale.center: 0 with a diverging palette so zero is the neutral color.",
       );
   }
+  // Colors that are hard to see or hard to look at (series_colors, base and negative color).
+  const marks = [
+    ...Object.entries(style.series_colors ?? {}),
+    ["base_color", style.base_color] as const,
+    ["negative_color", style.negative_color] as const,
+  ]
+    .map(([k, c]) => [k, typeof c === "string" ? fullHex(c) : undefined] as const)
+    .filter((e): e is readonly [string, string] => !!e[1]);
+  const faint = marks.filter(([, c]) => contrast(c, "#ffffff") < 1.25);
+  if (faint.length && type.id !== "tables")
+    w.push(
+      `${faint.map(([k, c]) => `${c} (${k})`).join(", ")} ${faint.length > 1 ? "are" : "is"} almost invisible on a white background (contrast below 1.25:1). Use a darker shade; light grey for context should be about #cccccc or darker.`,
+    );
+  // Agents rarely read the color guidance, so the rule for rest categories is a hint as well.
+  const rest = marks.filter(
+    ([k, c]) =>
+      /^(other|others|rest|misc|miscellaneous|unknown|no data|not specified|n\/a|sonstige|sonstiges|andere|übrige|keine angabe|unbekannt)$/i.test(
+        k.trim(),
+      ) && !isGrey(c),
+  );
+  if (rest.length)
+    w.push(
+      `"${rest[0]![0]}" has a color of its own (${rest[0]![1]}); a rest category reads as one more category that way. Grey (e.g. #a6a6a6) marks it as "everything else".`,
+    );
+  const neon = marks.filter(([, c]) => isNeon(c));
+  if (neon.length)
+    w.push(
+      `${neon.map(([k, c]) => `${c} (${k})`).join(", ")}: fully saturated colors glare and look louder than their neighbours. Slightly muted versions read better (e.g. #c71e1d instead of #ff0000, #1d81a2 instead of #0000ff).`,
+    );
+  // Table cells: text must stay readable on its background (WCAG asks for 4.5:1; warn below 3:1).
+  const cellPairs: [string, string, string][] = [];
+  for (const [col, cc] of Object.entries(style.table?.cell_colors ?? {}))
+    for (const cat of new Set([...Object.keys(cc.text ?? {}), ...Object.keys(cc.background ?? {})]))
+      cellPairs.push([`${col} / ${cat}`, cc.text?.[cat] ?? "#333333", cc.background?.[cat] ?? "#ffffff"]);
+  for (const row of style.table?.rows ?? [])
+    if (row.color || row.background)
+      cellPairs.push([`row ${row.row}`, row.color ?? "#333333", row.background ?? "#ffffff"]);
+  const unreadable = cellPairs
+    .map(([where, fg, bg]) => [where, fullHex(fg), fullHex(bg)] as const)
+    .filter((p): p is readonly [string, string, string] => !!p[1] && !!p[2])
+    .filter(([, fg, bg]) => contrast(fg, bg) < 3);
+  if (unreadable.length)
+    w.push(
+      `Table text is hard to read: ${unreadable
+        .slice(0, 4)
+        .map(([where, fg, bg]) => `${where} (${fg} on ${bg}, ${contrast(fg, bg).toFixed(1)}:1)`)
+        .join(
+          "; ",
+        )}. Aim for 4.5:1 — pastel backgrounds with dark text, or a light text color on dark fills.`,
+    );
   if (type.id === "tables" && style.color_scale && style.legend === undefined)
     w.push("Tables with a heatmap need a color key: set style.legend: {title: …}.");
 
@@ -301,6 +407,39 @@ const lin = (c: number) => {
 };
 
 /** CIE L* (0–100). */
+/** "#abc" / "#aabbcc" → "#aabbcc"; anything else (palette index, named color, rgba) → undefined. */
+export function fullHex(color: string): string | undefined {
+  const c = color.trim().toLowerCase();
+  if (/^#[0-9a-f]{6}$/.test(c)) return c;
+  if (/^#[0-9a-f]{3}$/.test(c)) return `#${c[1]}${c[1]}${c[2]}${c[2]}${c[3]}${c[3]}`;
+  return undefined;
+}
+
+const luminance = (hex: string) => {
+  const [r, g, b] = rgb(hex).map(lin) as [number, number, number];
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+};
+
+/** WCAG 2 contrast ratio of two 6-digit hex colors (1 = same, 21 = black on white). */
+export function contrast(a: string, b: string): number {
+  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x) as [number, number];
+  return (hi + 0.05) / (lo + 0.05);
+}
+
+/** Neutral colors: the three channels are within 12 of each other. */
+export function isGrey(hex: string): boolean {
+  const c = rgb(hex);
+  return Math.max(...c) - Math.min(...c) <= 12;
+}
+
+/** Pure, fully saturated colors such as #ff0000, #00ff00, #ff00ff, #ffff00. */
+export function isNeon(hex: string): boolean {
+  const [r, g, b] = rgb(hex).map((v) => v / 255) as [number, number, number];
+  const [max, min] = [Math.max(r, g, b), Math.min(r, g, b)];
+  // Only the pure primaries and their mixes; strong brand and party colors (#e3000f) are fine.
+  return max >= 0.98 && min <= 0.02 && (max + min) / 2 >= 0.45;
+}
+
 export function lightness(hex: string): number {
   const [r, g, b] = rgb(hex).map(lin) as [number, number, number];
   const y = 0.2126 * r + 0.7152 * g + 0.0722 * b;

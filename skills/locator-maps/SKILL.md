@@ -52,7 +52,7 @@ Locator maps (`type: "locator-map"`) take **markers** instead of a data table.
 - **geojson**: `geometry` (GeoJSON Point, LineString, MultiLineString, Polygon, MultiPolygon or a Feature in WGS84) → the matching marker; `color`, `opacity`. GPX/KML routes: convert to GeoJSON first (geojson.io, mapshaper, QGIS) and simplify long tracks.
 - **arrow**: `from` and `to` as `[lon, lat]`, `style` (`line` thin arrow, or `flow` thick tapered band for movements such as commuters or migration), `color`, `opacity`, `width` (line 2–5 px, flow weight 1–50), `curve` (0 straight, 0.3 slight, 0.5 gentle, 1 strong; positive bends to the right of the travel direction, negative to the left), `head` (`lines`/`triangle`, flow is always triangle), `bidirectional` (line only), `gradient` (flow only, fades from tail to tip). Curved arrows are included in the fitted view.
 
-On all markers: `show_on: "desktop"|"mobile"` shows a marker on one screen size only (pair a long desktop label with a short mobile one). Areas, circles, boundaries and GeoJSON polygons take `pattern` (`diagonal-up`, `diagonal-down`, `horizontal`, `vertical`) for disputed or special territory, with `pattern_width` and `pattern_gap` in px (default 3/3; 1/5 gives a light background hatch). Circles also take `stroke_width`. `group: "Cities"` sorts markers into named groups in the editor's marker list (useful for maps with many markers). Points take `label_style: "box"` (text on a white box) for busy maps.
+On all markers: `show_on: "desktop"|"mobile"` shows a marker on one screen size only (pair a long desktop label with a short mobile one). Areas, circles, boundaries and GeoJSON polygons take `pattern` (`diagonal-up`, `diagonal-down`, `horizontal`, `vertical`) for disputed or special territory, with `pattern_width` and `pattern_gap` in px (default 3/3; 1/5 gives a light background hatch). Circles also take `stroke_width`. `group: "Cities"` sorts markers into named groups in the editor's marker list (useful for maps with many markers). Points take `label_style: "box"` (text on a white box) for busy maps, `rotate: -30` (label turned by degrees, clockwise positive — along a river, street or coastline; with `icon: "none"` it is a free rotated label) and `icon_background: true` (a white disc behind the icon so it stands out).
 
 Coordinates: get them from the user, a geocoder or known landmarks — never guess. Lat/lon order is a classic bug: Berlin is lat 52.5, lon 13.4.
 
@@ -85,5 +85,10 @@ All under `map`:
 - One focus point in an accent color; context markers small and grey (`circle-sm`, `#666666`).
 - Label only what the story needs; the basemap already has place names.
 - Use an inset map when readers may not know the region.
+- Help readers find themselves: a landmark or city they know, a scale bar, north up unless there is a reason (`view.bearing` — with the `mountains` layer a rotated map makes the relief look inverted, valleys as ridges).
+- Size comparisons: a `circle` with `radius_km` or an `area` of known size placed over a familiar place ("the burned area over Berlin").
+- Hatched areas (`pattern`) for disputed, claimed or provisional zones; solid fills for what is certain.
+- Routes and outlines from GeoJSON: simplify the geometry before sending it (fewer vertices, same look at map scale) and merge lines that share a style into one MultiLineString marker.
+- Long distances and polar routes: `projection: "globe"` — Mercator stretches the north.
 - **Mobile**: most readers see 320–400 px. Use a taller map (`view.height` 100–130), a key (`legend`) instead of many labels, and keep labels further from the edge than their markers. Check with `preview_chart(width: 360)`.
 - **Readers cannot zoom a locator map.** For many points use a symbol map; for detail, make a zoomed-in copy and link it (`<a target="_self" href="https://datawrapper.dwcdn.net/<id>/">zoom in</a>`).

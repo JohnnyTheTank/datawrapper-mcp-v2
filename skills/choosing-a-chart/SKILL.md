@@ -41,16 +41,21 @@ Start from the **message**, not the data. Write the sentence the reader should r
 - **Pies/donuts**: only with ≤ 5 slices that sum to one whole and differ clearly — never for multiple-answer surveys. Multiple pies/donuts only for 2–4 groups with few slices; otherwise stacked bars.
 - **Range vs. arrow vs. dot plot**: the gap matters → range plot; change between two dates → arrow plot (earlier column first); three values or more per row → dot plot (≤ 3 dots).
 - **Bars and columns can't be truncated** (they start at zero). To show small differences: dot or range plot, a line chart, or chart the differences.
-- **Dual-axis charts** (Business plan only) mislead unless the scales are proportional; prefer an indexed line chart (both series as % change from a start value) or two charts. Waterfalls (Business plan): bars of the changes instead.
+- **Dual-axis charts** (Business plan only, not created here) mislead unless the scales are proportional. Alternatives, simplest first: two charts or small multiples (each series with its own honest axis); a scatter plot when the relationship is the message; an indexed line chart (% change from a start value) for readers used to it — it hides the absolute levels. Waterfalls (Business plan): bars or columns of the changes, gains before losses, with `negative_color`.
 - **No box plot**: a dot plot with percentiles. Outliers (salaries): show the median, not the mean.
-- **Lines need order** on the x axis (time, numbers). Categories without order → bars.
+- **Lines need order** on the x axis (time, numbers). Categories without order → bars. Uneven intervals: show the data points (`line_symbols: "every"`). When values come close to zero (or to 100 %), let the axis reach it.
+- **Stacked columns/bars/areas**: only the bottom part and the total are easy to compare — put the part the message is about at the baseline, group tiny parts as "Others", and leave a "Total" column out of the stack (it doubles every bar). Areas: sorted so the largest or most important series sits at the bottom; fewer than ~10 dates → stacked columns.
+- **Pie coloring**: highlight the slice the title talks about; the others in shades of one hue or grey.
 - **Columns vs. bars**: columns for time; bars for categories (labels stay readable, also on mobile).
 - **Maps show geography, not importance.** A choropleth of raw totals mostly shows population — map rates (per capita, %) instead. If geography does not matter to the message, a sorted bar chart is clearer.
 - **Locator vs. symbol map**: a few places, routes or areas → locator map; many points or values per place → symbol map (readers cannot zoom a locator map).
 - **Explanatory, not exploratory**: put the key fact in the title or an annotation — assume no one hovers a tooltip. Instead of tabs or dropdowns: grouped/split bars, small multiples or several charts.
 - **Scatter plots** can stand in for timelines (constant x, reversed y, `axis_position.x: "off"`) and connected-dot plots; add a "how to read" hint, and remember correlation is not causation.
-- **Tables** when readers look up their own row (their country, their city) or need exact numbers.
+- **Tables** when readers look up their own row (their country, their city), need exact numbers, or the columns have different units. A table with mini bars, a heatmap or sparklines often beats a row of small charts.
 - **Readability limits**: ~25 bars, ~8 lines (highlight 1–3), ~6 stacked segments, ~5 pie slices.
+- **Surveys**: answer scales (agree … disagree) as 100 % stacked bars, sorted by the answer the title is about, the neutral answer grey and in the middle; keep "don't know" visible. Long answer texts: shorten them and give the full wording in the notes. **Polls and samples**: show the uncertainty (`overlays` of type range, or a band on lines) and name the pollster, date and sample size; a lead inside the margin of error is not a lead.
+- **Small multiples**: same scale in all panels so heights compare (if panels need their own scale, say so in the intro); order the panels by what the title claims; a handful of panels reads better on a phone than twenty.
+- **Log scale**: for growth rates and values over several orders of magnitude, when equal steps should mean equal percentage change. General readers misread it — say "each step is ten times the last" in the intro, and never use it for bars.
 - **One message per chart.** Two messages → two charts (copy_chart makes variants cheap).
 
 ## Mobile
