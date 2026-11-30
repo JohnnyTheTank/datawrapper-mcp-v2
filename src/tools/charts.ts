@@ -17,11 +17,14 @@ import {
   chartId,
   confirmAction,
   declinedText,
+  entersOtherTeam,
   notConfirmed,
   quotaNote,
+  rememberSignInSecrets,
   safe,
   section,
   type ToolEnv,
+  teamTarget,
   text,
   userConfirmed,
 } from "./util.js";
@@ -325,7 +328,7 @@ export function registerChartTools({ server, client, config }: ToolEnv) {
     {
       title: "Copy chart",
       description:
-        "Datawrapper: duplicate a chart (data, settings, annotations) as a new draft, to make variants or update a chart for a new period without touching the original. `chart_ids` copies up to 100 charts at once, also into another team. `fork` copies a public forkable chart from someone else. Each copy counts as a create operation; copying more than 5 charts in one call asks for confirmation (a client dialog, or `user_confirmed: true` after the user agreed).",
+        "Datawrapper: duplicate a chart (data, settings, annotations) as a new draft, to make variants or update a chart for a new period without touching the original. `chart_ids` copies up to 100 charts at once, also into another team. `fork` copies a public forkable chart from someone else. Each copy counts as a create operation; copying more than 5 charts in one call, or copying into a team or workspace the charts are not in, asks for confirmation (a client dialog, or `user_confirmed: true` after the user agreed).",
       inputSchema: z.object({
         chart_id: chartId.optional().describe("The chart to copy (or use chart_ids)."),
         chart_ids: z.array(chartId).min(1).max(100).optional().describe("Copy several charts in one call."),
@@ -364,8 +367,10 @@ export function registerChartTools({ server, client, config }: ToolEnv) {
           if (title && (chart_ids?.length ?? 0) > 1)
             return text("`title` only works when copying a single chart.", { isError: true });
           const ids = chart_ids ?? [chart_id!];
-          if (ids.length > BULK_COPY_CONFIRM_ABOVE) {
-            const what = `${ids.length} charts (${ids.length} create operations of the monthly API quota)`;
+          const bulk = ids.length > BULK_COPY_CONFIRM_ABOVE;
+          const shared = await entersOtherTeam(c, ids, team_id, workspace, signal);
+          if (bulk || shared) {
+            const what = `${plural(ids.length, "chart")}${bulk ? ` (${ids.length} create operations of the monthly API quota)` : ""}${shared ? ` into ${teamTarget(team_id, workspace)}, whose members can then see and edit the copies` : ""}`;
             const stop = notConfirmed(
               confirmAction(server, ctx, `Copy ${what}?`, user_confirmed, config.requireElicitation),
               declinedText("Nothing copied.", config.requireElicitation),
@@ -420,23 +425,34 @@ export function registerChartTools({ server, client, config }: ToolEnv) {
     {
       title: "Move charts",
       description:
-        "Datawrapper: move one or more charts into a folder, team or workspace (bulk, up to 1,000).",
+        "Datawrapper: move one or more charts into a folder, team or workspace (bulk, up to 1,000). Moving charts into a team or workspace they are not in asks for confirmation (a client dialog, or `user_confirmed: true` after the user agreed), because its members can then see and edit them.",
       inputSchema: z.object({
         chart_ids: z.array(chartId).min(1).max(1000),
         folder_id: z.number().int().nullable().optional().describe("Target folder id; null = root."),
         team_id: z.string().nullable().optional(),
         workspace: z.string().optional(),
+        user_confirmed: userConfirmed,
       }),
       annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: true },
     },
-    safe(async ({ chart_ids, folder_id, team_id, workspace }, ctx) => {
+    safe(async ({ chart_ids, folder_id, team_id, workspace, user_confirmed }, ctx) => {
       const patch: Record<string, unknown> = {};
       if (folder_id !== undefined) patch.folderId = folder_id;
       if (team_id !== undefined) patch.teamId = team_id;
       if (workspace) patch.workspace = workspace;
       if (!Object.keys(patch).length)
         return text("Nothing to do: pass folder_id, team_id or workspace.", { isError: true });
-      await client().moveCharts(chart_ids, patch, ctx.mcpReq.signal);
+      const c = client();
+      if (await entersOtherTeam(c, chart_ids, team_id, workspace, ctx.mcpReq.signal)) {
+        const what = `${plural(chart_ids.length, "chart")} into ${teamTarget(team_id, workspace)}, whose members can then see and edit them`;
+        const stop = notConfirmed(
+          confirmAction(server, ctx, `Move ${what}?`, user_confirmed, config.requireElicitation),
+          declinedText("Nothing moved.", config.requireElicitation),
+          `Nothing moved. Ask the user to confirm moving ${what}, then call again with user_confirmed: true.`,
+        );
+        if (stop) return stop;
+      }
+      await c.moveCharts(chart_ids, patch, ctx.mcpReq.signal);
       const target = [
         folder_id !== undefined ? (folder_id === null ? "the root folder" : `folder ${folder_id}`) : "",
         team_id !== undefined ? (team_id === null ? "your personal charts" : `team ${team_id}`) : "",
@@ -488,7 +504,7 @@ export function registerChartTools({ server, client, config }: ToolEnv) {
     {
       title: "Open in Datawrapper editor",
       description:
-        "Datawrapper: create a one-time sign-in link (valid 5 minutes, single use) that opens the chart directly in the Datawrapper editor at a given step — for fine-tuning by hand. The link is meant for the user: it signs them into their own account.",
+        "Datawrapper: create a one-time sign-in link (valid 5 minutes, single use) that opens the chart directly in the Datawrapper editor at a given step — for fine-tuning by hand. The link signs whoever opens it into the user's account, so it requires confirmation: a client dialog, or `user_confirmed: true` after the user asked for it. Without confirmation the result is the plain editor URL, which opens after a normal Datawrapper login. No tool accepts an issued sign-in link as input.",
       inputSchema: z.object({
         chart_id: chartId,
         step: z
@@ -505,6 +521,12 @@ export function registerChartTools({ server, client, config }: ToolEnv) {
           ])
           .optional()
           .describe("Editor step (default visualize; maps: basemap/data; locator maps: markers)."),
+        user_confirmed: z
+          .boolean()
+          .optional()
+          .describe(
+            "true means the user asked in the conversation for a link that signs them in. Without it, clients with elicitation show a confirmation dialog and other clients get the plain editor URL.",
+          ),
       }),
       annotations: {
         readOnlyHint: false,
@@ -513,11 +535,29 @@ export function registerChartTools({ server, client, config }: ToolEnv) {
         openWorldHint: true,
       },
     },
-    safe(async ({ chart_id, step }, ctx) => {
+    safe(async ({ chart_id, step, user_confirmed }, ctx): Promise<CallToolResult | InputRequiredResult> => {
       const plain = editorUrl(chart_id, step ?? "visualize");
-      let res: { redirect_url: string };
+      const c = client();
+      const conf = confirmAction(
+        server,
+        ctx,
+        `Create a one-time sign-in link for chart ${chart_id}? Whoever opens it within 5 minutes is signed in to your Datawrapper account.`,
+        user_confirmed,
+        config.requireElicitation,
+      );
+      if (conf.status === "ask") return conf.result;
+      if (conf.status !== "confirmed") {
+        const why =
+          conf.status === "declined"
+            ? "No one-time sign-in link was created: the confirmation dialog was declined."
+            : conf.status === "unsupported"
+              ? "No one-time sign-in link was created: this server requires a confirmation dialog for it, which the client cannot show."
+              : "A one-time sign-in link (no Datawrapper login needed) is created once the user asks for one: call again with user_confirmed: true.";
+        return text(`Editor link (opens after signing in to Datawrapper): ${plain}\n${why}`);
+      }
+      let res: { token?: string; redirect_url: string };
       try {
-        res = await client().loginToken(chart_id, (step ?? "visualize") as LoginStep, ctx.mcpReq.signal);
+        res = await c.loginToken(chart_id, (step ?? "visualize") as LoginStep, ctx.mcpReq.signal);
       } catch (e) {
         // Tokens without the optional auth:write scope cannot create sign-in links.
         if (e instanceof DatawrapperApiError && e.status === 403)
@@ -526,6 +566,7 @@ export function registerChartTools({ server, client, config }: ToolEnv) {
           );
         throw e;
       }
+      rememberSignInSecrets(c.cacheScope, [res.token, res.redirect_url]);
       return text(
         `One-time sign-in link for the user (expires in 5 minutes, works once; it signs into their Datawrapper account, so it is for them only):\n${res.redirect_url}\n\nWithout sign-in link: ${plain}`,
       );

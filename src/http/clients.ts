@@ -206,8 +206,16 @@ export async function resolveClient(keys: TokenKeys, clientId: string): Promise<
       } catch (e) {
         const known = knownClient(clientId);
         if (!known) {
-          cimdFailures.set(clientId, (e as Error).message);
-          throw e;
+          // Network errors name addresses and ports the server tried: they go to the log, not to
+          // the error page, which anyone can request with a client_id of their choice.
+          const ours = e instanceof ClientError;
+          const message = ours ? e.message : "client metadata document could not be fetched";
+          if (!ours)
+            console.error(
+              `[oauth] client metadata fetch failed for ${JSON.stringify(clientId.slice(0, 200))}: ${(e as Error).message}`,
+            );
+          cimdFailures.set(clientId, message);
+          throw new ClientError(message);
         }
         console.error(
           `[oauth] client metadata fetch failed (${(e as Error).message}); using built-in document for ${clientId}`,

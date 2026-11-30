@@ -1,5 +1,19 @@
 # Changelog — Datawrapper MCP V2
 
+## Unreleased
+
+### Security
+
+Findings of a security audit of 2.5.3. None is known to have been used.
+
+- **One-time sign-in links need confirmation:** `open_in_editor` returns the plain editor URL unless the user confirmed the link (client dialog or `user_confirmed: true`). While an issued link works, every tool refuses input that contains it, so text planted in a chart or comment cannot make the assistant write it into a chart, a comment or a URL.
+- **Basemap caches are per user:** on a shared server the basemap list and region values one token fetched were served to every user for a day. Private basemaps of a workspace stay with the accounts that can read them; users with the same list still share one copy.
+- **Moves and copies into another team ask first:** `move_charts`, `copy_chart`, `update_folder` and `copy_folder` need confirmation when charts or folders enter a team or workspace they are not in (its members can then see and edit them). Moves inside a team, into a folder or to the personal charts are unchanged.
+- **No redirect for unknown clients before the user acted:** `/authorize` answers a request it cannot accept (wrong `response_type`, missing PKCE, wrong `resource`) with an error page unless the client is a built-in known one. Before, a self-registered client could turn a link to the server into a redirect to its own address.
+- The redirect that carries the authorization code sends `Cache-Control: no-store` and `Referrer-Policy: no-referrer`.
+- A failed client-metadata fetch shows a fixed text; the network error (address, port) goes to the log.
+- `/mcp` runs without a checked bearer only in the local `MCP_AUTH=none` mode (no behaviour change; guards against a later routing mistake).
+
 ## 2.5.3 — 2026-11-30
 
 ### Documentation

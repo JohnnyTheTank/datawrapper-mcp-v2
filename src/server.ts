@@ -23,7 +23,15 @@ import { registerDiscoveryTools } from "./tools/discovery.js";
 import { registerMapTools } from "./tools/maps.js";
 import { registerOrganizeTools } from "./tools/organize.js";
 import { registerPublishTools } from "./tools/publish.js";
-import { CHART_ID_RE, safe, type ToolEnv, text } from "./tools/util.js";
+import {
+  CHART_ID_RE,
+  carriesSignInSecret,
+  SIGN_IN_LINK_REFUSED,
+  safe,
+  scopeOf,
+  type ToolEnv,
+  text,
+} from "./tools/util.js";
 
 export const SERVER_NAME = "datawrapper";
 
@@ -121,15 +129,21 @@ export async function createServer(deps: ServerDeps, reqCtx: McpRequestContext):
 
   // Every tool carries its display title in annotations.title too (Claude directory requirement).
   const register = server.registerTool.bind(server);
+  // No tool takes a one-time sign-in link issued to this user as input (see open_in_editor): a
+  // model that follows text planted in a chart or comment cannot pass the link on through a tool.
   server.registerTool = ((
     name: string,
     config: { title?: string; annotations?: Record<string, unknown> },
-    cb: unknown,
+    cb: (args: unknown, ctx: unknown) => unknown,
   ) =>
     register(
       name,
       { ...config, annotations: { title: config.title, ...config.annotations } } as never,
-      cb as never,
+      ((args: unknown, ctx: unknown) => {
+        const scope = scopeOf(env);
+        if (scope && carriesSignInSecret(scope, args)) return text(SIGN_IN_LINK_REFUSED, { isError: true });
+        return cb(args, ctx);
+      }) as never,
     )) as typeof server.registerTool;
 
   registerDiscoveryTools(env);
