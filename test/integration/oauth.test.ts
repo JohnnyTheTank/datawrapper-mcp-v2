@@ -412,6 +412,46 @@ describe("OAuth 2.1 authorization server", () => {
     expect((await late.json()).error).toBe("invalid_grant");
   });
 
+  it("leaves excluded Datawrapper users out of the usage counts", async () => {
+    const stats = new UsageStats({ log: () => {} });
+    const { req } = setup({ stats, statsToken: "stats-secret", statsExcludeUsers: ["42"] });
+    const { client_id } = await (
+      await req("/register", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ redirect_uris: [REDIRECT] }),
+      })
+    ).json();
+    const { verifier, challenge } = pkce();
+    const consent = await authorize(req, client_id, challenge);
+    const code = new URL(consent.headers.get("location")!).searchParams.get("code")!;
+    const tokens = await (
+      await req("/token", {
+        method: "POST",
+        body: new URLSearchParams({
+          grant_type: "authorization_code",
+          code,
+          redirect_uri: REDIRECT,
+          client_id,
+          code_verifier: verifier,
+        }),
+      })
+    ).json();
+    const res = await req("/mcp", {
+      method: "POST",
+      headers: {
+        authorization: `Bearer ${tokens.access_token}`,
+        "content-type": "application/json",
+        accept: "application/json, text/event-stream",
+      },
+      body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/list" }),
+    });
+    expect(res.status).toBe(200);
+    const today = stats.report(1)[0]!.stats;
+    expect(today.requests).toBe(0);
+    expect(today.users).toBe(0);
+  });
+
   it("hides /stats without a STATS_TOKEN", async () => {
     const { req } = setup({ stats: new UsageStats({ log: () => {} }) });
     expect((await req("/stats", { headers: { authorization: "Bearer x" } })).status).toBe(404);

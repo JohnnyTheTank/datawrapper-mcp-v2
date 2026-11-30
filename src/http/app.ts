@@ -71,6 +71,8 @@ export interface HttpOptions {
   legal?: LegalLinks;
   /** Anonymous daily usage counts (see stats.ts). */
   stats?: UsageStats;
+  /** Datawrapper user ids whose requests are left out of the usage counts (e.g. the operator's own). */
+  statsExcludeUsers?: string[];
   /** Offline IP → country lookup for the statistics. */
   countryLookup?: CountryLookup;
   /** GitHub star count for the landing page; without it the page shows no count. */
@@ -147,6 +149,7 @@ export function createHttpApp(config: Config, opts: HttpOptions) {
     { onerror: (e) => console.error(`[mcp] ${e.message}`) },
   );
 
+  const statsExclude = new Set(opts.statsExcludeUsers ?? []);
   const gate = requireBearerAuth({
     verifier: {
       async verifyAccessToken(token: string): Promise<AuthInfo> {
@@ -310,8 +313,8 @@ export function createHttpApp(config: Config, opts: HttpOptions) {
       return c.json({ error: "rate_limited", error_description: "Too many requests; slow down." }, 429, {
         "Retry-After": "10",
       });
-    if (opts.stats) {
-      const extra = auth.extra ?? {};
+    const extra = auth.extra ?? {};
+    if (opts.stats && !(extra.userId && statsExclude.has(String(extra.userId)))) {
       opts.stats.record({
         userKey: extra.userId ? `dw:${extra.userId}` : `token:${key}`,
         client: extra.clientName as string | undefined,
@@ -526,6 +529,10 @@ export async function startHttpServer(config: Config): Promise<void> {
     stars,
     countryLookup,
     statsToken: process.env.STATS_TOKEN || undefined,
+    statsExcludeUsers: (process.env.STATS_EXCLUDE_USERS ?? "")
+      .split(",")
+      .map((s) => s.trim())
+      .filter(Boolean),
   });
   const server = serve({ fetch: app.fetch, port, hostname: host }, () => {
     console.error(

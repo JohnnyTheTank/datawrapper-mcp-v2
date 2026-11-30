@@ -434,6 +434,7 @@ For local and self-hosted servers (the hosted server uses the defaults).
 | `PRIVACY_URL`            | built-in `/privacy`    | Your own privacy policy; `/privacy` then redirects there (HTTP)                             |
 | `STATS_TOKEN`            | —                      | Enables `GET /stats` (anonymous daily usage counts) with this `Bearer` token (HTTP)         |
 | `STATS_FILE`             | —                      | JSON file that keeps the daily counts across restarts (HTTP)                                |
+| `STATS_EXCLUDE_USERS`    | —                      | Comma-separated Datawrapper user ids left out of the usage counts, e.g. your own (HTTP)     |
 | `STATS_MIN_COUNTRY_USERS`| `5`                    | Countries with fewer users per day are reported as `other` (HTTP)                           |
 | `GEOIP_DB`               | `geoip/dbip-country-lite.mmdb` | DB-IP country database (`npx tsx scripts/fetch-geoip.ts`; the Docker image includes it) |
 
