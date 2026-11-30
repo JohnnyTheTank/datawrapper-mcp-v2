@@ -4,6 +4,7 @@ import { loadConfig } from "../../src/config.js";
 import { createHttpApp, type HttpOptions } from "../../src/http/app.js";
 import { formatCount, GitHubStars } from "../../src/http/github.js";
 import type { LegalLinks } from "../../src/http/pages.js";
+import { SITE_SCRIPT } from "../../src/http/site.js";
 
 const BASE = "https://mcp.example.com";
 const IMPRINT = "https://operator.example.org/imprint";
@@ -62,9 +63,13 @@ describe("landing page", () => {
     const req = setup();
     const res = await req("/", HTML);
     const html = await res.text();
-    const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => m[1]);
-    expect(scripts).toHaveLength(1);
-    const hash = createHash("sha256").update(scripts[0]!).digest("base64");
+    // The served script is exactly SITE_SCRIPT, and the only executable script on the page.
+    expect(html).toContain(`<script>${SITE_SCRIPT}</script>`);
+    const lower = html.toLowerCase();
+    const scriptTags = lower.split("<script").length - 1;
+    const dataBlocks = lower.split('<script type="application/ld+json">').length - 1;
+    expect(scriptTags - dataBlocks).toBe(1);
+    const hash = createHash("sha256").update(SITE_SCRIPT).digest("base64");
     const csp = res.headers.get("content-security-policy") ?? "";
     expect(csp).toContain(`script-src 'sha256-${hash}'`);
     expect(csp).toContain("default-src 'none'");
