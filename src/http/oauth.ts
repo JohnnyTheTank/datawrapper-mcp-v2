@@ -23,6 +23,7 @@ import {
 } from "./clients.js";
 import { seal, sha256, signClientId, type TokenKeys, unseal } from "./crypto.js";
 import { consentPage, errorPage, type LegalLinks } from "./pages.js";
+import { pageCsp } from "./site.js";
 
 export const ACCESS_TTL = 60 * 60; // 1 hour
 export const REFRESH_TTL = 90 * 24 * 60 * 60; // 90 days
@@ -92,13 +93,13 @@ interface AuthRequest {
  * Headers for the consent page. No `form-action`: browsers apply it to every redirect that follows
  * the form POST, including the client's own hops (www.cursor.com → cursor.com → cursor://), which the
  * server cannot predict, so "Connect" would be blocked. The form only posts to this origin, the page
- * escapes all input and `default-src 'none'` blocks scripts.
+ * escapes all input and the policy allows no scripts.
  */
 export function consentHeaders(): Record<string, string> {
   return {
     "Cache-Control": "no-store",
     "X-Frame-Options": "DENY",
-    "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'",
+    "Content-Security-Policy": pageCsp(),
     "Referrer-Policy": "no-referrer",
   };
 }

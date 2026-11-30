@@ -16,6 +16,7 @@ COPY --from=build /app/package.json ./
 COPY --from=build /app/node_modules ./node_modules
 COPY --from=build /app/dist ./dist
 COPY --from=build /app/skills ./skills
+COPY --from=build /app/public ./public
 COPY --from=build /app/geoip ./geoip
 EXPOSE 3000
 # Required at runtime: PUBLIC_URL (https://…), OAUTH_SECRET (32+ bytes).

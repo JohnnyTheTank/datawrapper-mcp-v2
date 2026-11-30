@@ -18,6 +18,8 @@ export interface Config {
   /** Absolute path of the bundled skills folder. */
   skillsDir: string;
   appHtmlPath: string;
+  /** Static files of the hosted HTML pages (favicons, images, font). */
+  publicDir: string;
 }
 
 function packageRoot(): string {
@@ -53,5 +55,6 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     version,
     skillsDir: resolve(root, "skills"),
     appHtmlPath: resolve(root, "dist/app/chart-viewer.html"),
+    publicDir: resolve(root, "public"),
   };
 }
