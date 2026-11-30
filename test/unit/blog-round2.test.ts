@@ -249,4 +249,17 @@ describe("checks", () => {
     });
     expect(good).not.toMatch(/hard to read/);
   });
+
+  it("hints at a colored rest category", () => {
+    const csv = "Source,Share\nWind,28\nOther,13";
+    expect(
+      check("d3-bars", csv, { style: { series_colors: { Wind: "#1d81a2", Other: "#a6761d" } } }),
+    ).toMatch(/"Other" has a color of its own \(#a6761d\)/);
+    expect(
+      check("d3-bars", csv, { style: { series_colors: { Wind: "#1d81a2", Other: "#a0a0a0" } } }),
+    ).not.toMatch(/color of its own/);
+    expect(
+      check("d3-bars", csv, { style: { series_colors: { Wind: "#1d81a2", Sonstige: "#2a9d8f" } } }),
+    ).toMatch(/"Sonstige" has a color of its own/);
+  });
 });

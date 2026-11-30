@@ -279,6 +279,17 @@ export function runChecks(
     w.push(
       `${faint.map(([k, c]) => `${c} (${k})`).join(", ")} ${faint.length > 1 ? "are" : "is"} almost invisible on a white background (contrast below 1.25:1). Use a darker shade; light grey for context should be about #cccccc or darker.`,
     );
+  // Agents rarely read the color guidance, so the rule for rest categories is a hint as well.
+  const rest = marks.filter(
+    ([k, c]) =>
+      /^(other|others|rest|misc|miscellaneous|unknown|no data|not specified|n\/a|sonstige|sonstiges|andere|übrige|keine angabe|unbekannt)$/i.test(
+        k.trim(),
+      ) && !isGrey(c),
+  );
+  if (rest.length)
+    w.push(
+      `"${rest[0]![0]}" has a color of its own (${rest[0]![1]}); a rest category reads as one more category that way. Grey (e.g. #a6a6a6) marks it as "everything else".`,
+    );
   const neon = marks.filter(([, c]) => isNeon(c));
   if (neon.length)
     w.push(
@@ -413,6 +424,12 @@ const luminance = (hex: string) => {
 export function contrast(a: string, b: string): number {
   const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x) as [number, number];
   return (hi + 0.05) / (lo + 0.05);
+}
+
+/** Neutral colors: the three channels are within 12 of each other. */
+export function isGrey(hex: string): boolean {
+  const c = rgb(hex);
+  return Math.max(...c) - Math.min(...c) <= 12;
 }
 
 /** Pure, fully saturated colors such as #ff0000, #00ff00, #ff00ff, #ffff00. */

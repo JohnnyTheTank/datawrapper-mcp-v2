@@ -42,6 +42,12 @@ From the Datawrapper blog (see `research/blog/findings.md`); every option was re
 
 - New hints: series, base or negative colors that are almost invisible on white (contrast below 1.25:1), pure fully saturated colors (`#ff0000`, `#00ff00` …), and table text with less than 3:1 contrast on its cell or row background (`table.cell_colors`, `table.rows`).
 
+### Skills and evals
+
+- `building-charts` is shorter: the recipes and the color rules moved to `references/recipes.md` and `references/colors.md` (read with `get_guide('building-charts', 'references/…')`); the skill keeps a list of the recipes and a short color summary.
+- `scripts/eval-tool.ts` runs the server's tools against a fake Datawrapper API (no token, no quota) and logs every call, so agents with only a shell can be evaluated; `evals/skills-tasks.json` has seven tasks for it.
+- New hint: a rest category ("Other", "Sonstige", "No data" …) with a color of its own.
+
 ### Usage statistics (HTTP)
 
 - **Each user is counted once, also across restarts and deploys.** Users are counted through keyed hashes of the user id (HMAC-SHA256, key `STATS_SECRET` or derived from `OAUTH_SECRET`) instead of a random salt per process: one hash per day and a separate one per month, which cannot be linked to each other. Before, everyone active before and after a restart was counted twice that day.
