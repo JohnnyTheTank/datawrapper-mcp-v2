@@ -38,7 +38,13 @@ export type ChartSummary = z.infer<typeof chartSummary>;
 const message = z.string().optional().describe("The result as text, with notes and next steps.");
 const warnings = z.array(z.string()).optional();
 const preview = z
-  .object({ mimeType: z.string(), width: z.number(), dark: z.boolean(), plain: z.boolean() })
+  .object({
+    mimeType: z.string(),
+    width: z.number(),
+    zoom: z.number(),
+    dark: z.boolean(),
+    plain: z.boolean(),
+  })
   .partial()
   .optional()
   .describe("Set when a PNG preview is part of the result.");

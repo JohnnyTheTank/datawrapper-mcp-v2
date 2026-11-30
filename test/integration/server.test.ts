@@ -204,6 +204,18 @@ describe("server surface", () => {
     expect(full.isError, full.text).toBeFalsy();
     expect(exports).toHaveLength(2);
     expect(exports[1]?.get("plain")).toBe("false");
+    expect(exports[1]?.get("zoom")).toBe("1");
+    expect((full.structuredContent as { preview: { zoom: number } }).preview.zoom).toBe(1);
+    // The chart viewer asks for 2× renders; they are cached separately from 1× ones.
+    const sharp = await session.call("preview_chart", { chart_id: "pln12", zoom: 2 });
+    expect(sharp.isError, sharp.text).toBeFalsy();
+    expect(exports).toHaveLength(3);
+    expect(exports[2]?.get("zoom")).toBe("2");
+    expect(sharp.text).toContain("2× pixel density");
+    expect((sharp.structuredContent as { preview: { zoom: number } }).preview.zoom).toBe(2);
+    const invalid = await session.call("preview_chart", { chart_id: "pln12", zoom: 4 });
+    expect(invalid.isError).toBe(true);
+    expect(exports).toHaveLength(3);
   });
 
   it("create_chart fills settings API-created charts lack (round 2 regressions)", async () => {

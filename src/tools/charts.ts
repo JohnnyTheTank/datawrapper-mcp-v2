@@ -113,7 +113,7 @@ export function registerChartTools({ server, client, config }: ToolEnv) {
     structured: Record<string, unknown>,
     preview: boolean,
     signal: AbortSignal,
-    opts: { dark?: boolean; width?: number; plain?: boolean } = {},
+    opts: { dark?: boolean; width?: number; plain?: boolean; zoom?: number } = {},
   ): Promise<CallToolResult> {
     if (preview) {
       const p = await renderPreview(client(), chart, opts, signal);
@@ -122,11 +122,12 @@ export function registerChartTools({ server, client, config }: ToolEnv) {
         blocks.push({ type: "image", data: p.data, mimeType: p.mimeType });
         blocks.push({
           type: "text",
-          text: `Preview above (${opts.width ?? 600}px wide${opts.dark ? ", dark mode" : ""}${opts.plain ? ", chart only without header and footer" : ""}${p.cached ? ", cached" : ""}). Check labels, colors and annotations before publishing.${p.cached ? "" : ` ${quotaNote("export")}`}`,
+          text: `Preview above (${opts.width ?? 600}px wide${opts.zoom && opts.zoom > 1 ? ` at ${opts.zoom}× pixel density` : ""}${opts.dark ? ", dark mode" : ""}${opts.plain ? ", chart only without header and footer" : ""}${p.cached ? ", cached" : ""}). Check labels, colors and annotations before publishing.${p.cached ? "" : ` ${quotaNote("export")}`}`,
         });
         structured.preview = {
           mimeType: p.mimeType,
           width: opts.width ?? 600,
+          zoom: opts.zoom ?? 1,
           dark: !!opts.dark,
           plain: !!opts.plain,
         };
@@ -326,11 +327,20 @@ export function registerChartTools({ server, client, config }: ToolEnv) {
           .boolean()
           .optional()
           .describe("Only the chart, without header (title, description) and footer (notes, source)."),
+        zoom: z
+          .number()
+          .int()
+          .min(1)
+          .max(2)
+          .optional()
+          .describe(
+            "Pixel density (default 1). 2 renders a sharp image for high-DPI screens at about 4× the size.",
+          ),
       }),
       annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: true },
       _meta: APP_TOOL_META,
     },
-    safe(async ({ chart_id, width, dark, plain }, ctx) => {
+    safe(async ({ chart_id, width, dark, plain, zoom }, ctx) => {
       const chart = await client().getChart(chart_id, ctx.mcpReq.signal);
       return withPreview(
         chart,
@@ -338,7 +348,7 @@ export function registerChartTools({ server, client, config }: ToolEnv) {
         chartStructured(chart),
         true,
         ctx.mcpReq.signal,
-        { width, dark, plain },
+        { width, dark, plain, zoom },
       );
     }),
   );
