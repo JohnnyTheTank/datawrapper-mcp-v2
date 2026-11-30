@@ -23,7 +23,7 @@ import {
   parseCsv,
   profileColumn,
 } from "../data/normalize.js";
-import { DatawrapperApiError, type DatawrapperClient, EDITOR_BASE_URL } from "../dw/client.js";
+import { type DatawrapperClient, EDITOR_BASE_URL } from "../dw/client.js";
 import type { Chart, ChartMetadata } from "../dw/types.js";
 import { listBasemaps, matchRegions, searchBasemaps } from "../maps/basemaps.js";
 import { BoundaryError, resolveBoundaries } from "../maps/boundaries.js";
@@ -1309,10 +1309,7 @@ async function applyMap(
     const rows = newData.rows.map((r) =>
       r.map((cell, i) => (i === idx && match.corrections[cell] ? match.corrections[cell]! : cell)),
     );
-    const csv = [newData.headers, ...rows]
-      .map((r) => r.map((c) => (/[",\n]/.test(c) ? `"${c.replace(/"/g, '""')}"` : c)).join(","))
-      .join("\n");
-    setUpload(csv);
+    setUpload(toCsv(newData.headers, rows));
     notes.push(
       `Normalized ${corrections} region value(s) to the basemap spelling (e.g. ${Object.entries(
         match.corrections,
@@ -1616,7 +1613,7 @@ export async function createChart(
         signal,
       );
     if (built.upload !== undefined) await client.putData(chart.id, built.upload, signal);
-    if (built.externalData) await client.refreshData(chart.id, signal).catch(() => undefined);
+    if (built.externalData) await refreshOrWarn(client, chart.id, warnings, signal);
   } catch (e) {
     return {
       chart,
@@ -1627,6 +1624,22 @@ export async function createChart(
   }
   const fresh = await client.getChart(chart.id, signal).catch(() => chart);
   return { chart: fresh, warnings, notes };
+}
+
+/** Asks Datawrapper to fetch external data now; a failure is reported, not fatal (it retries on its schedule). */
+async function refreshOrWarn(
+  client: DatawrapperClient,
+  chartId: string,
+  warnings: string[],
+  signal?: AbortSignal,
+): Promise<void> {
+  try {
+    await client.refreshData(chartId, signal);
+  } catch (e) {
+    warnings.push(
+      `Datawrapper could not fetch the external data yet (${(e as Error).message}). It retries on its own schedule; check that the URL is public and returns CSV/JSON.`,
+    );
+  }
 }
 
 // ===================================================================== update
@@ -1759,7 +1772,7 @@ export async function updateChart(
         signal,
       );
     if (built.upload !== undefined) await client.putData(current.id, built.upload, signal);
-    if (built.externalData) await client.refreshData(current.id, signal).catch(() => undefined);
+    if (built.externalData) await refreshOrWarn(client, current.id, built.warnings, signal);
   } catch (e) {
     return {
       chart,
@@ -1773,8 +1786,4 @@ export async function updateChart(
   }
   if (dataChanged || !chart.metadata) chart = await client.getChart(current.id, signal).catch(() => chart);
   return { chart, changes, dataChanged, dryRun: false, warnings: built.warnings, notes: built.notes };
-}
-
-export function isQuotaOrPlanError(e: unknown): boolean {
-  return e instanceof DatawrapperApiError && (e.status === 402 || e.status === 403);
 }

@@ -2,7 +2,7 @@
 import * as z from "zod/v4";
 import { APP_TOOL_META } from "../app/meta.js";
 import { OBSERVED_META, rankedOptions, visualizeJsonSchema } from "../catalog/options.js";
-import { CHART_TYPES, type ChartTypeInfo } from "../catalog/registry.js";
+import { CHART_TYPES, type ChartTypeInfo, resolveChartType } from "../catalog/registry.js";
 import { loadChartData, PLAN_ONLY_TYPES, resolveTypeOrThrow } from "../charts/service.js";
 import { recommendCharts } from "../data/analyze.js";
 import { dataInputSchema, describeColumns, normalizeData } from "../data/normalize.js";
@@ -10,7 +10,7 @@ import type { Chart, Folder } from "../dw/types.js";
 import { compactJson, truncate } from "../lib/text.js";
 import { ICON_IDS } from "../maps/markers.js";
 import { chartHeader, chartLine, chartStructured } from "./format.js";
-import { bullet, safe, type ToolEnv, text } from "./util.js";
+import { bullet, chartId, safe, type ToolEnv, text } from "./util.js";
 
 const READ_ONLY = {
   readOnlyHint: true,
@@ -330,30 +330,31 @@ export function registerDiscoveryTools({ server, client }: ToolEnv) {
               },
               signal,
             );
-      // The API has no type filter: scan up to 5 pages of 100 and filter here.
+      // The API has no type filter: scan up to 5 pages of 100 and filter here. Aliases ("bar") resolve
+      // to type ids; unknown values (e.g. plan-only types) filter literally.
+      const typeId = a.type ? (resolveChartType(a.type).type?.id ?? a.type) : undefined;
       const list: Chart[] = [];
       let scanned = offset;
       let total = 0;
-      scan: for (let i = 0; i < (a.type ? 5 : 1); i++) {
-        const res = await page(scanned, a.type ? 100 : limit);
+      scan: for (let i = 0; i < (typeId ? 5 : 1); i++) {
+        const res = await page(scanned, typeId ? 100 : limit);
         total = res.total;
         if (!res.list.length) break;
         for (const ch of res.list) {
           scanned++; // next_offset resumes right after the last chart returned
-          if (!a.type || ch.type === a.type) list.push(ch);
+          if (!typeId || ch.type === typeId) list.push(ch);
           if (list.length >= limit) break scan;
         }
         if (scanned >= total) break;
       }
-      const res = { total };
       const next = scanned < total ? scanned : null;
       return text(
         list.length
-          ? `${list.map((c) => `- ${chartLine(c)}`).join("\n")}\n\n${res.total} total${next !== null ? ` · next page: offset=${next}` : ""}`
+          ? `${list.map((c) => `- ${chartLine(c)}`).join("\n")}\n\n${total} total${next !== null ? ` · next page: offset=${next}` : ""}`
           : `No charts found${a.query ? ` for "${a.query}"` : ""}.`,
         {
           structuredContent: {
-            total: res.total,
+            total,
             next_offset: next,
             charts: list.map((c) => chartStructured(c).chart),
           },
@@ -369,7 +370,7 @@ export function registerDiscoveryTools({ server, client }: ToolEnv) {
       description:
         "Datawrapper: show one chart. `include` adds sections: 'metadata' (describe/visualize/axes, capped), 'data' (first rows as CSV), 'embed' (embed codes, published charts only). In clients that support MCP Apps the result opens in an interactive chart viewer.",
       inputSchema: z.object({
-        chart_id: z.string().regex(/^[A-Za-z0-9]{5}$/, "Chart ids are 5 characters, e.g. 'aBc12'."),
+        chart_id: chartId,
         include: z.array(z.enum(["metadata", "data", "embed"])).optional(),
         max_rows: z
           .number()
@@ -424,9 +425,11 @@ export function registerDiscoveryTools({ server, client }: ToolEnv) {
       }
       if (include?.includes("embed")) {
         if (chart.publicVersion) {
-          const codes = await c.embedCodes(chart_id, signal);
+          const codes = await c.embedCodes(chart_id, signal).catch((e: Error) => e);
           parts.push(
-            `**Embed codes**\n${codes.map((e) => `${e.title ?? e.id}:\n\`\`\`html\n${e.code}\n\`\`\``).join("\n")}`,
+            codes instanceof Error
+              ? `**Embed codes**: unavailable (${codes.message}). Try get_embed_code.`
+              : `**Embed codes**\n${codes.map((e) => `${e.title ?? e.id}:\n\`\`\`html\n${e.code}\n\`\`\``).join("\n")}`,
           );
         } else parts.push("**Embed codes**: publish the chart first.");
       }

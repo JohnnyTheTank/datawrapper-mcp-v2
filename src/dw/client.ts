@@ -104,6 +104,8 @@ function hintFor(status: number, path: string): string {
       return "The Datawrapper API token is missing, invalid or revoked. Create a new token at https://app.datawrapper.de/account/api-tokens and reconnect.";
     case 403:
       return "The API token lacks a required scope or you have no access to this resource. Needed scopes: chart:read chart:write folder:read folder:write (optional: team:read for teams, auth:read to list the token's scopes, auth:write for one-time editor sign-in links). Your role may also be read-only or without publish rights in this team or workspace, or a team rule disables this chart type, basemap or theme — ask a workspace admin. PDF/SVG export and some chart types require a paid Datawrapper plan.";
+    case 402:
+      return "The workspace's monthly Datawrapper API quota is used up (free: 500 creates, 1,000 publishes, 3,000 exports incl. previews per month). It resets at the start of the next month; a paid Datawrapper plan raises it. Until then, edit existing charts in the Datawrapper app.";
     case 404:
       return path.startsWith("/charts/")
         ? "Chart not found. Check the 5-character chart id (use search_charts to find it). It may have been deleted (see restore_charts)."
@@ -443,7 +445,8 @@ export class DatawrapperClient {
       },
     );
     const statusPath = job.url.replace(/^https?:\/\/[^/]+/, "").replace(/^\/v3/, "");
-    const deadline = Date.now() + (opts.timeoutMs ?? 120_000);
+    const timeoutMs = opts.timeoutMs ?? 120_000;
+    const deadline = Date.now() + timeoutMs;
     for (let delay = opts.pollMs ?? 1000; ; delay = Math.min(delay * 1.3, 4000)) {
       const res = await this.request<Response>(statusPath, { raw: true, okStatuses: [425], signal });
       if (res.status !== 425) {
@@ -457,7 +460,7 @@ export class DatawrapperClient {
         throw new DatawrapperApiError(
           425,
           statusPath,
-          "The export is still rendering after 2 minutes. Try a smaller width or zoom, or retry later.",
+          `The export is still rendering after ${Math.round(timeoutMs / 1000)} seconds. Try a smaller width or zoom, or retry later.`,
         );
       await sleep(delay, signal);
     }

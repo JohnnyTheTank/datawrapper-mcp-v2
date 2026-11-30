@@ -7,6 +7,27 @@
 - **The public instance's usage counts survive deploys.** `stats.yml` copies them hourly, and `deploy.yml` once more right before the new version goes live, into an AES-256-GCM encrypted file on the `stats` branch (`scripts/collect-stats.ts`; read with `node scripts/collect-stats.ts show`). Deploys now build the image first, then collect, then switch.
 - **`npm run stats`** opens a local dashboard on `127.0.0.1` with users and tool calls per day, the top tools, clients and countries, and days with restarts. Its “Fetch latest” button starts the stats workflow through the `gh` CLI, waits for it and reloads.
 
+### Quota
+
+- **Publishing reuses the last preview.** A publish only bumps `publicVersion`, `lastModifiedAt` and the stored embed codes (verified live), so `publish_chart` now renders the chart as it was before publishing and gets the image from the preview cache instead of spending an extra export.
+- **Copying more than 5 charts asks first.** `copy_chart` with more than 5 `chart_ids` and `copy_folder` on folders with more than 5 charts show a confirmation dialog naming the number of create operations (or take `user_confirmed: true` after the user agreed).
+- A `402` from Datawrapper explains that the monthly API quota is used up and when it resets.
+
+### Fixes
+
+- `search_charts` resolves type aliases (`type: "bar"` finds `d3-bars` charts); before, only exact type ids matched.
+- `get_chart` with `include: ["embed"]` no longer fails as a whole when the embed codes cannot be loaded.
+- When Datawrapper cannot fetch a new external data URL right away, `create_chart` / `update_chart` say so in a warning instead of staying silent.
+- `match_regions` reports a basemap without region keys clearly instead of failing with a TypeError.
+- Tool annotations: `update_chart` and `publish_chart` are no longer marked idempotent (annotations append, every publish is a new version), and `export_chart` is no longer marked read-only (`save_to` writes files).
+- Invalid numbers in `PORT`, `RATE_LIMIT_PER_MINUTE`, `TRUST_PROXY_HOPS` or `STATS_MIN_COUNTRY_USERS` log a warning and use the default; before, a value such as `RATE_LIMIT_PER_MINUTE=abc` silently turned rate limiting off.
+- The export timeout message names the configured timeout instead of always “2 minutes”.
+- README: `DW_PREVIEW=auto` behaves like `always` (it did already); options were learned from ~2,500 public charts (not ~3,000).
+
+### Internal
+
+- Shared `chartId`, `user_confirmed` and confirmation handling in `src/tools/util.ts`; removed unused helpers; `.scratch/` and `.claude/worktrees/` are git-ignored, and local tooling folders stay out of the Docker build context.
+
 ## 2.1.1 — 2026-11-30
 
 No changes to the server's behaviour.

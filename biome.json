@@ -11,7 +11,6 @@
       "**",
       "!dist",
       "!app/dist",
-      "!src/dw/api-types.ts",
       "!src/catalog/*.snapshot.json",
       "!**/*.md",
       "!app/harness/fixture.png"

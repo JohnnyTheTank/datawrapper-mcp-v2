@@ -15,9 +15,15 @@ export interface PreviewOptions {
   plain?: boolean;
 }
 
+/**
+ * Identifies what the image shows. Publishing only bumps publicVersion and writes
+ * metadata.publish.embed-codes, so neither is part of the key (a publish reuses the last preview).
+ */
 function key(chart: Chart, opts: PreviewOptions): string {
+  const { publish, ...rest } = (chart.metadata ?? {}) as Record<string, unknown>;
+  const { "embed-codes": _embedCodes, ...publishRest } = (publish ?? {}) as Record<string, unknown>;
   const h = createHash("sha256");
-  h.update(JSON.stringify([chart.id, chart.lastModifiedAt, chart.publicVersion, chart.metadata, opts]));
+  h.update(JSON.stringify([chart.id, chart.lastModifiedAt, rest, publishRest, opts]));
   return h.digest("hex");
 }
 

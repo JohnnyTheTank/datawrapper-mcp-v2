@@ -383,5 +383,7 @@ export async function matchRegions(
       };
     }
   }
-  return { ...best!, perKey };
+  if (!best)
+    throw new Error(`Basemap ${basemapId} has no region keys to match against. Pick another basemap.`);
+  return { ...best, perKey };
 }

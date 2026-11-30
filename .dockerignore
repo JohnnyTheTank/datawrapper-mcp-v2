@@ -10,3 +10,7 @@ test
 evals
 geoip
 *.log
+.scratch
+.river-cache
+.claude
+app/dist

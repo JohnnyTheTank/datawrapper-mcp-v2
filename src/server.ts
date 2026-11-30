@@ -23,7 +23,7 @@ import { registerDiscoveryTools } from "./tools/discovery.js";
 import { registerMapTools } from "./tools/maps.js";
 import { registerOrganizeTools } from "./tools/organize.js";
 import { registerPublishTools } from "./tools/publish.js";
-import { safe, type ToolEnv, text } from "./tools/util.js";
+import { CHART_ID_RE, safe, type ToolEnv, text } from "./tools/util.js";
 
 export const SERVER_NAME = "datawrapper";
 
@@ -322,7 +322,7 @@ function registerResources(server: McpServer, env: ToolEnv) {
 /** Resource template variables are free text: accept only real chart ids. */
 function validChartId(id: unknown): string {
   const s = String(id);
-  if (!/^[A-Za-z0-9]{5}$/.test(s))
+  if (!CHART_ID_RE.test(s))
     throw new Error(`Invalid chart id "${s.slice(0, 40)}": chart ids are 5 characters.`);
   return s;
 }
