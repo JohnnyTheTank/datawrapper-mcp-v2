@@ -265,10 +265,14 @@ describe("script embed flags", () => {
       "x' onload='alert(1)",
       'x" onload="y',
       "<b>",
+      '"><SCRIPT src=//evil.example/x.js></SCRIPT>',
+      "</script><ScRiPt>alert(1)</sCrIpT>",
     ]) {
       const code = buildEmbed("script", codes, { search }, meta)!;
-      expect(code.match(/<script\b/g), search).toHaveLength(1);
-      const tag = code.match(/<script\b[^>]*>/)![0];
+      // Tag names are case-insensitive in HTML: count and read them that way.
+      expect(code.match(/<script\b/gi), search).toHaveLength(1);
+      expect(code.match(/<\/script\b/gi), search).toHaveLength(1);
+      const tag = code.match(/<script\b[^>]*>/i)![0];
       const withoutValues = tag.replace(/"[^"]*"/g, '""');
       expect(withoutValues, search).not.toMatch(/onload/);
       expect(tag, search).toContain(' data-search="');
