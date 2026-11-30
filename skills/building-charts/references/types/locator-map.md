@@ -21,12 +21,12 @@ Defaults are Datawrapper's own; "Values" lists valid or commonly used values. Pr
 | `highlighted-values` | array |  |  | Category values (row labels) to highlight in bar/column charts. |
 | `key` | object |  |  | Locator map legend: {enabled, title, style: 'grid'\|'list', position: 'top'\|'bottom', items: [...]}. |
 | `mapLabel` | boolean |  |  | Show place labels of the basemap. |
-| `miniMap` | object |  |  | Inset map (choropleth/symbol: {enabled, type: 'globe'\|'region', position, size, innerBorders}; locator map: {enabled, opt: 'globe'\|'boundary'\|'custom', bounds, position, size}). Prefer map.mini_map. |
+| `miniMap` | object |  |  | Inset map (choropleth/symbol: {enabled, type: 'globe'\|'region', position, size, innerBorders}; locator map: {enabled, opt: 'globe', position, size} — region/boundary insets are editor-only and cannot be set via the API). Prefer map.mini_map. |
 | `projection` | string |  | `mercator`, `globe` | Locator map projection. |
 | `scale` | boolean |  |  | Show a scale bar. |
 | `scaleUnit` | string |  | `metric`, `imperial` | Scale bar unit. |
 | `style` | string |  | `dw-light`, `dw-earth`, `dw-white`, `dw-white-invert` | Basemap style. |
-| `view` | object |  |  | Locator map view: {center: [lon, lat], zoom (0–20), height (map height as % of width, e.g. 75), pitch, bearing}. Use `markers` + automatic fitting instead of hand-tuning. |
+| `view` | object |  |  | Locator map view: {center: [lon, lat], zoom (0–16), height (map height as % of width, e.g. 75), pitch, bearing}. Use `markers` + automatic fitting instead of hand-tuning. |
 | `visibility` | object |  |  | Layers shown on the locator basemap: {water, green, roads, urban, building, building3d, mountains, glaciers, boundary_country, boundary_state}. |
 | `x-grid` | string |  | `on`, `off`, `ticks` | Vertical grid lines / ticks. |
 | `header` | object |  |  | Header styling: {style: {bold, italic, fontSize, color, background}, borderTop, borderBottom}. |

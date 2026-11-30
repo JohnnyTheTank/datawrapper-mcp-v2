@@ -454,7 +454,7 @@ export function registerChartTools({ server, client, config }: ToolEnv) {
     {
       title: "Create folder",
       description:
-        "Datawrapper: create a folder (optionally inside another folder or a team) to organise charts.",
+        "Datawrapper: create a folder (optionally inside another folder or a team) to organize charts.",
       inputSchema: z.object({
         name: z.string().min(1).max(200),
         parent_id: z.number().int().optional(),

@@ -33,7 +33,7 @@ Defaults are Datawrapper's own; "Values" lists valid or commonly used values. Pr
 | `highlighted-series` | array |  |  | Series (column names) to highlight; all others are drawn in grey. Great for focusing on 1–3 lines. |
 | `highlighted-values` | array |  |  | Category values (row labels) to highlight in bar/column charts. |
 | `show-color-key` | boolean | `true` |  | Show a color legend (key) above the chart. |
-| `value-label-format` | string | `"0,0.[00]"` | `0,0.[00]`, `0%`, `0.0%`, `0.[0]a`, `0`, `0,0` | Format of value labels. numeral.js format string: '0,0' thousands, '0.0' one decimal, '0.[0]' optional decimal, '0%' appends % (no multiplication: 7 → 7%; for 0–1 shares multiply first, e.g. number_divisor -2), '0a' abbreviate (1.2k), '$0,0' currency. For dates use dayjs tokens like 'YYYY', 'MMM YYYY'. |
+| `value-label-format` | string | `"0,0.[00]"` | `0,0.[00]`, `0%`, `0.0%`, `0.[0]a`, `0`, `0,0` | Format of value labels. numeral.js format string: '0,0' thousands, '0.0' one decimal, '0.[0]' optional decimal, '0%' appends % (no multiplication: 7 → 7%; for 0–1 shares multiply first, e.g. number_divisor -2), '0.0a' abbreviate (1.2k), '$0,0' currency. For dates use dayjs tokens like 'YYYY', 'MMM YYYY'. |
 | `base-color` | number \| string | `0` |  | Default color of all bars/lines/symbols. Color as hex string ('#c71e1d') or integer index into the theme palette (0 = first palette color). |
 | `block-labels` | boolean | `false` |  | Put category labels on their own line above the bar (good for long labels). |
 | `color-by-column` | boolean | `false` |  | Color bars by a category column (set axes.colors to the column). |
@@ -67,7 +67,7 @@ Defaults are Datawrapper's own; "Values" lists valid or commonly used values. Pr
 | `independent-scales` | boolean |  |  | Split bars: give every column its own scale (default: one shared scale; independent scales can mislead). |
 | `mirror-bars` | boolean |  |  | Split bars: mirror the first column to the left (population pyramids). |
 | `space-between-cols` | number |  |  | Split bars: gap between the columns in px. |
-| `axis-label-format` | string \| null | `null` |  | Axis label format. numeral.js format string: '0,0' thousands, '0.0' one decimal, '0.[0]' optional decimal, '0%' appends % (no multiplication: 7 → 7%; for 0–1 shares multiply first, e.g. number_divisor -2), '0a' abbreviate (1.2k), '$0,0' currency. For dates use dayjs tokens like 'YYYY', 'MMM YYYY'. |
+| `axis-label-format` | string \| null | `null` |  | Axis label format. numeral.js format string: '0,0' thousands, '0.0' one decimal, '0.[0]' optional decimal, '0%' appends % (no multiplication: 7 → 7%; for 0–1 shares multiply first, e.g. number_divisor -2), '0.0a' abbreviate (1.2k), '$0,0' currency. For dates use dayjs tokens like 'YYYY', 'MMM YYYY'. |
 | `date-label-format` | string | `"YYYY"` | `YYYY` |  |
 | `force-grid` | boolean | `false` |  |  |
 | `value-label-visibility` | string | `"always"` | `always`, `hover` |  |

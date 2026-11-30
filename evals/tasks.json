@@ -23,7 +23,7 @@
         "type == d3-maps-choropleth",
         "visualize.basemap == germany-states",
         "16 regions matched",
-        "colorscale.mode == steps"
+        "colorscale.mode == discrete"
       ],
       "budget": {
         "creates": 1,

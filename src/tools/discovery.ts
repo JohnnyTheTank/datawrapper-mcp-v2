@@ -143,7 +143,7 @@ export function registerDiscoveryTools({ server, client }: ToolEnv) {
     {
       title: "Describe chart type",
       description:
-        "Datawrapper: without `type`, list all 25 chart/map/table types with when to use each. With `type` (id or alias like 'stacked bars'), show the expected data shape, column roles, example data and the most important visualize options with defaults and valid values (from Datawrapper's own defaults and ~3,000 real charts). Set detail='schema' for the full JSON Schema of metadata.visualize.",
+        "Datawrapper: without `type`, list all 25 chart/map/table types with when to use each. With `type` (id or alias like 'stacked bars'), show the expected data shape, column roles, example data and the most important visualize options with defaults and valid values (from Datawrapper's own defaults and ~2,500 real charts). Set detail='schema' for the full JSON Schema of metadata.visualize.",
       inputSchema: z.object({
         type: z.string().optional().describe("Chart type id or alias."),
         detail: z
@@ -279,7 +279,7 @@ export function registerDiscoveryTools({ server, client }: ToolEnv) {
             'Search in title, description, notes, alt text, chart id and custom fields (not in data, annotations or byline). Partial words match; -word excludes, "exact phrase" matches a phrase.',
           ),
         folder_id: z.number().int().optional(),
-        type: z.string().optional().describe("Chart type id filter, e.g. 'd3-lines'."),
+        type: z.string().optional().describe("Chart type id or alias filter, e.g. 'd3-lines' or 'bar'."),
         published: z.boolean().optional(),
         team_id: z
           .string()

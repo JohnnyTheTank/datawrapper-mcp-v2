@@ -12,7 +12,7 @@ export interface KeyDoc {
 const COLOR =
   "Color as hex string ('#c71e1d') or integer index into the theme palette (0 = first palette color).";
 const FORMAT =
-  "numeral.js format string: '0,0' thousands, '0.0' one decimal, '0.[0]' optional decimal, '0%' appends % (no multiplication: 7 → 7%; for 0–1 shares multiply first, e.g. number_divisor -2), '0a' abbreviate (1.2k), '$0,0' currency. For dates use dayjs tokens like 'YYYY', 'MMM YYYY'.";
+  "numeral.js format string: '0,0' thousands, '0.0' one decimal, '0.[0]' optional decimal, '0%' appends % (no multiplication: 7 → 7%; for 0–1 shares multiply first, e.g. number_divisor -2), '0.0a' abbreviate (1.2k), '$0,0' currency. For dates use dayjs tokens like 'YYYY', 'MMM YYYY'.";
 
 export const KEY_DOCS: Record<string, KeyDoc> = {
   // ---- shared
@@ -84,7 +84,7 @@ export const KEY_DOCS: Record<string, KeyDoc> = {
   // ---- lines
   lines: {
     description:
-      "Per-line styling keyed by column name: {'<column>': {width: 'style0'(2px)|'style1'(3px)|'style2'(4px)|'style3'(1px)|'invisible', dash: 'style1' (dotted)|'style2' (short dashes)|'style3' (long dashes), connectMissingPoints (draw across empty cells), repeat: {enabled, color, dash, width, showInLegend} (multiple-lines: the line in every panel), interpolation, symbols: {enabled, shape, style, on: 'every'|'last'|'first', size}, valueLabels: {enabled, first, last}, directLabel, colorKey}}.",
+      "Per-line styling keyed by column name: {'<column>': {width: 'style0'(2px)|'style1'(3px)|'style2'(4px)|'style3'(1px)|'invisible', dash: 'style1' (dotted)|'style2' (short dashes)|'style3' (long dashes), connectMissingPoints (draw across empty cells), repeat: {enabled, color, dash, width, showInLegend} (multiple-lines: the line in every panel), interpolation, symbols: {enabled, shape, style, on: 'every'|'last'|'first'|'both', size}, valueLabels: {enabled, first, last, maxInnerLabels, lastValueOutside}, directLabel, colorKey}}.",
     example: {
       Germany: {
         width: "style2",
@@ -294,7 +294,7 @@ export const KEY_DOCS: Record<string, KeyDoc> = {
   "highlight-labeled": { description: "Highlight labeled points." },
   "custom-lines": {
     description:
-      "Scatter reference lines/areas, one per line: 'y=50', 'x=2000', 'x1,y1,x2,y2', 3+ points 'x1,y1,x2,y2,x3,y3' for an area, or 'y = 2*x + 1' (also sin/cos/tan; not on date axes). Style flags: '@color:#c71e1d @opacity:0.5 @width:2 @dashed' (or @dotted). Prefer style.custom_lines.",
+      "Scatter reference lines/areas, one per line: 'y=50', 'x=2000', 'x1,y1,x2,y2', 3+ points 'x1,y1,x2,y2,x3,y3' for an area, or 'y = 2*x + 1' (also sin/cos/tan; not on date axes). Style flags: '@color:#c71e1d @stroke:#333333 @opacity:0.5 @width:2 @dashed' (or @dotted). Prefer style.custom_lines.",
   },
   tooltip: {
     description:
@@ -311,7 +311,7 @@ export const KEY_DOCS: Record<string, KeyDoc> = {
   },
   colorscale: {
     description:
-      "Map color scale: {mode: 'continuous'|'discrete'|'categorical', stops (step breaks): 'equidistant'|'quantiles'|'natural'|'pretty'|'custom', customStops: [numbers], stopCount, interpolation (continuous): 'equidistant'|'natural-9'|'quantiles-5'|'quantiles-11', colors: [{color, position}], palette: <theme gradient index>, rangeMin, rangeMax, rangeCenter (diverging), map (categorical), categoryOrder, categoryLabels}. Prefer the `style.color_scale` helper.",
+      "Map color scale: {mode: 'continuous'|'discrete'|'categorical', stops (step breaks): 'equidistant'|'quantiles'|'natural'|'pretty'|'custom', customStops: [numbers], stopCount, interpolation (continuous): 'equidistant'|'natural-9'|'quantiles-2'…'quantiles-11', colors: [{color, position}], palette: <theme gradient index>, rangeMin, rangeMax, rangeCenter (diverging), map (categorical), categoryOrder, categoryLabels}. Prefer the `style.color_scale` helper.",
   },
   legends: {
     description:
@@ -327,11 +327,11 @@ export const KEY_DOCS: Record<string, KeyDoc> = {
   "max-map-height": { description: "Maximum map height in px." },
   labels: {
     description:
-      "Map labels: {enabled, type: 'places' (up to 30 places) | 'column' (choropleth: one label per region from axes.labels), places: [{text, x: lon, y: lat, type, align}], max}.",
+      "Map labels: {enabled, type: 'places' (up to 30 places) | 'column' (choropleth: one label per region from axes.labels), places: [{text, x: lon, y: lat, type, align, inverted}], max}.",
   },
   miniMap: {
     description:
-      "Inset map (choropleth/symbol: {enabled, type: 'globe'|'region', position, size, innerBorders}; locator map: {enabled, opt: 'globe'|'boundary'|'custom', bounds, position, size}). Prefer map.mini_map.",
+      "Inset map (choropleth/symbol: {enabled, type: 'globe'|'region', position, size, innerBorders}; locator map: {enabled, opt: 'globe', position, size} — region/boundary insets are editor-only and cannot be set via the API). Prefer map.mini_map.",
   },
   patterns: {
     description:
@@ -363,7 +363,7 @@ export const KEY_DOCS: Record<string, KeyDoc> = {
   // ---- locator
   view: {
     description:
-      "Locator map view: {center: [lon, lat], zoom (0–20), height (map height as % of width, e.g. 75), pitch, bearing}. Use `markers` + automatic fitting instead of hand-tuning.",
+      "Locator map view: {center: [lon, lat], zoom (0–16), height (map height as % of width, e.g. 75), pitch, bearing}. Use `markers` + automatic fitting instead of hand-tuning.",
     example: { center: [13.405, 52.52], zoom: 11, height: 75, pitch: 0, bearing: 0 },
   },
   style: {

@@ -4,7 +4,7 @@
  *
  * Sources (single source of truth for validation, describe_chart_type, resources and skills):
  *  - defaults.snapshot.json  Datawrapper's own `defaultMetadata` per visualization (harvested)
- *  - observed.snapshot.json  keys/values used in ~3,000 public charts (enum-like values only)
+ *  - observed.snapshot.json  keys/values used in ~2,500 public charts (enum-like values only)
  *  - knowledge.ts            curated descriptions, valid values, examples
  */
 import { didYouMean } from "../lib/text.js";

@@ -373,7 +373,7 @@ ${urlBox("url-hero", url)}
 <p class="bubble"><span class="who">You</span>Chart the CO₂ concentration at Mauna Loa since 1958 and show the trend in red.</p>
 <figure class="shot">
 <p class="anno anno-publish">Publishing waits for your OK<small>Edit in Datawrapper, export PNG, switch to dark mode</small></p>
-<picture><source srcset="${asset("viewer-dark.webp")}" media="(prefers-color-scheme: dark)"><img src="${asset("viewer-light.webp")}" width="1366" height="782" alt="The chart viewer inside the chat showing a Datawrapper line chart of rising CO₂ concentration since 1958, with buttons for desktop and mobile preview, light and dark mode, editing, PNG export and publishing" fetchpriority="high"></picture>
+<picture><source srcset="${asset("viewer-dark.webp")}" media="(prefers-color-scheme: dark)"><img src="${asset("viewer-light.webp")}" width="1366" height="782" alt="The chart viewer inside the chat showing a Datawrapper line chart of rising CO₂ concentration since 1958 in chart-only mode, with buttons for desktop and mobile preview, light and dark mode, chart-only toggle, editing, PNG export and publishing" fetchpriority="high"></picture>
 </figure>
 </div>
 </div>
@@ -419,7 +419,7 @@ ${toolsSection(p.tools)}
 <div class="links"><a class="btn" href="${esc(p.legal?.privacyUrl ?? "/privacy")}">Privacy policy</a><a class="btn" href="${REPO_URL}#-security" rel="noopener">Security details</a></div></div>
 <ul>
 <li><h3>The token stays encrypted</h3><p>Checked against Datawrapper, then kept only inside AES-256-GCM-encrypted connection tokens held by your client. Never logged, never shown to the model.</p></li>
-<li><h3>You decide what goes public</h3><p>Publishing, unpublishing and deleting wait for your confirmation. Deleted charts go to the trash first.</p></li>
+<li><h3>You decide what goes public</h3><p>Publishing, unpublishing, deleting, comments and large bulk copies wait for your confirmation. Deleted charts go to the trash first.</p></li>
 <li><h3>No tracking</h3><p>No cookies, no analytics, no profiles. The server only counts totals per day and month.</p></li>
 <li><h3>Hosted in Frankfurt</h3><p>Runs on Fly.io in Germany. Your charts and API quota stay in your own Datawrapper workspace.</p></li>
 </ul>

@@ -26,7 +26,7 @@ export const TOOL_GROUPS: ToolGroup[] = [
     tools: ["publish_chart", "get_embed_code", "unpublish_chart", "export_chart"],
   },
   {
-    title: "Organise",
+    title: "Organize",
     emoji: "🗂️",
     tools: [
       "copy_chart",
@@ -45,7 +45,13 @@ export const TOOL_GROUPS: ToolGroup[] = [
 ];
 
 /** Tools that change public or hard-to-undo state and ask for the user's confirmation. */
-export const CONFIRMED_TOOLS = ["publish_chart", "unpublish_chart", "delete_chart"];
+export const CONFIRMED_TOOLS = [
+  "publish_chart",
+  "unpublish_chart",
+  "delete_chart",
+  "delete_folder",
+  "add_comment",
+];
 
 export type ToolKind = "read" | "write" | "confirm";
 

@@ -45,12 +45,22 @@
         },
         {
           "name": "DW_PREVIEW",
-          "description": "Automatic PNG previews: auto (default), always or never",
+          "description": "Automatic PNG previews after create/update/publish: auto (= always, default) or never",
           "isRequired": false
         },
         {
           "name": "DW_REQUIRE_ELICITATION",
-          "description": "true = publish/unpublish/delete, comments and external data URLs only via the client's confirmation dialog",
+          "description": "true = publish/unpublish/delete, comments, bulk copies (> 5 charts) and external data URLs only via the client's confirmation dialog",
+          "isRequired": false
+        },
+        {
+          "name": "DW_EXPORT_DIR",
+          "description": "Where export_chart(save_to) writes files (stdio only, default ./exports)",
+          "isRequired": false
+        },
+        {
+          "name": "DW_REQUEST_TIMEOUT_MS",
+          "description": "Timeout per Datawrapper API request in ms (default 30000; synchronous exports three times as long)",
           "isRequired": false
         }
       ]

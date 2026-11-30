@@ -34,7 +34,10 @@ export const styleSchema = z
       .describe(
         "Series (column names) or categories (row labels) to highlight; everything else turns grey. One to three highlighted items keep a chart with many series readable.",
       ),
-    negative_color: z.string().optional().describe("Hex color for negative values (bars/columns)."),
+    negative_color: z
+      .string()
+      .optional()
+      .describe("Hex color for negative values (column charts; for bars use color_by)."),
     sort: z
       .enum(["desc", "asc", "none"])
       .optional()
@@ -42,7 +45,9 @@ export const styleSchema = z
     sort_by: z
       .string()
       .optional()
-      .describe("Tables: column to sort by. Arrow/range/dot plots: 'start'|'end'|'difference'|'change'."),
+      .describe(
+        "Tables and grouped/stacked/split bars: column to sort by. Arrow/range/dot plots: 'start'|'end'|'difference'|'change'. Small multiples: also 'range'|'title'.",
+      ),
     value_labels: z
       .union([z.boolean(), z.enum(["always", "hover", "off"])])
       .optional()
@@ -51,7 +56,7 @@ export const styleSchema = z
       .string()
       .optional()
       .describe(
-        "numeral.js format for values, e.g. '0,0', '0.0', '0.[00]', '0%' (adds a % sign; values are not multiplied — 0–1 shares also need number_divisor: -2), '0a' (1.2k).",
+        "numeral.js format for values, e.g. '0,0', '0.0', '0.[00]', '0%' (adds a % sign; values are not multiplied — 0–1 shares also need number_divisor: -2), '0.0a' (1.2k).",
       ),
     number_prepend: z.string().optional().describe("Text before numbers, e.g. '$' or '€ '."),
     number_append: z.string().optional().describe("Text after numbers, e.g. ' %' or ' Mio.'."),

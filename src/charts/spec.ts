@@ -44,7 +44,9 @@ export const mapFields = z
     region_column: z
       .string()
       .optional()
-      .describe("Column with region identifiers (names or codes). Default: first text column."),
+      .describe(
+        "Column with region identifiers (names or codes). Default: best-matching text or code column.",
+      ),
     value_column: z
       .string()
       .optional()
@@ -341,7 +343,7 @@ export const chartContentFields = {
     .max(1000)
     .optional()
     .describe(
-      "Locator maps only: points (max 500), lines, areas, circles, arrows and GeoJSON shapes. Areas and circles earlier in the list are drawn on top of later ones; point markers stay above them.",
+      "Locator maps only: points (max 500), lines, areas, circles, boundaries (max 30), arrows and GeoJSON shapes. Areas and circles earlier in the list are drawn on top of later ones; point markers stay above them.",
     ),
   map: mapFields.optional(),
   axes: maxKeys(

@@ -25,7 +25,7 @@ In scope:
 - Handling of Datawrapper API tokens: anything that exposes a token to the AI model, logs, other
   users or third parties.
 - Tools that act without the user's confirmation where they should ask (publish, unpublish, delete,
-  comments, external data URLs), including bypasses through prompt injection in chart data or comments.
+  comments, bulk copies of > 5 charts, external data URLs), including bypasses through prompt injection in chart data or comments.
 - The local stdio server (for example writing files outside the export directory).
 - The MCP App chart viewer.
 

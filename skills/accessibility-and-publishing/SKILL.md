@@ -8,7 +8,7 @@ description: Make Datawrapper charts accessible (alt text, color contrast, color
 ## Before publishing — checklist
 
 1. **Title** states the finding.
-2. **Source** (`source_name`, `source_url`) and **byline** if your organisation uses one.
+2. **Source** (`source_name`, `source_url`) and **byline** if your organization uses one.
 3. **Alt text** (`alt_text` → `describe.aria-description`): screen readers read this instead of the chart.
 4. **Readable on mobile**: `preview_chart(width: 360)`.
 5. **Dark mode**: `preview_chart(dark: true)`; `style.dark_mode: "auto"` follows the reader's OS.
@@ -68,7 +68,7 @@ For developers embedding charts: the page can listen to chart events (clicks, ho
 
 ## Exporting
 
-`export_chart(format: "png" | "svg" | "pdf")`:
+`export_chart(format: "png" | "svg" | "pdf" | "zip")`:
 
 - PNG for social/slides: `width: 1200`, `zoom: 2`; `plain: true` for chart only; `transparent: true` for overlays.
 - PDF/SVG for print and editing in Illustrator: `mode: "cmyk"`, `unit: "mm"`, `width: 180`, `full_vector: true` (requires a paid Datawrapper plan). Locator maps: `full_vector` also vectorizes the basemap; tilted maps, basemap labels and 3D buildings stay raster.

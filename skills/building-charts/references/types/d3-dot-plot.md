@@ -46,7 +46,7 @@ Defaults are Datawrapper's own; "Values" lists valid or commonly used values. Pr
 | `stack-color-legend` | boolean | `false` |  | Stack legend items vertically instead of inline. |
 | `text-annotations` | array | `[]` |  | Text labels placed on the chart. Prefer the create/update `annotations` helper — it fills required defaults. Arrays are replaced as a whole on PATCH. |
 | `tick-position` | string | `"top"` | `top`, `bottom` | Axis tick position. |
-| `value-label-format` | string | `"0,0.[00]"` | `0,0.[00]`, `0` | Format of value labels. numeral.js format string: '0,0' thousands, '0.0' one decimal, '0.[0]' optional decimal, '0%' appends % (no multiplication: 7 → 7%; for 0–1 shares multiply first, e.g. number_divisor -2), '0a' abbreviate (1.2k), '$0,0' currency. For dates use dayjs tokens like 'YYYY', 'MMM YYYY'. |
+| `value-label-format` | string | `"0,0.[00]"` | `0,0.[00]`, `0` | Format of value labels. numeral.js format string: '0,0' thousands, '0.0' one decimal, '0.[0]' optional decimal, '0%' appends % (no multiplication: 7 → 7%; for 0–1 shares multiply first, e.g. number_divisor -2), '0.0a' abbreviate (1.2k), '$0,0' currency. For dates use dayjs tokens like 'YYYY', 'MMM YYYY'. |
 | `thick-arrows` | boolean |  |  | Thicker arrows in arrow plots. |
 | `range-value-labels` | string |  | `start`, `end`, `both`, `diff`, `change` | Which values range/arrow plots label. |
 | `sort-range` | object \| boolean |  |  | Sort rows: {enabled, by: 'start'\|'end'\|'diff'\|'change'}. |
@@ -54,7 +54,7 @@ Defaults are Datawrapper's own; "Values" lists valid or commonly used values. Pr
 | `range-color` | string |  | `fixed` | Range plots: color of the range line. |
 | `range-ends` | object |  |  | Range plots: end markers {enabled, shape: 'circle'\|'line'}. |
 | `legendType` | string |  | `labelFirstRange` | Range plots: 'labelFirstRange' labels the first range instead of a key. |
-| `axis-label-format` | string \| null | `null` | `0` | Axis label format. numeral.js format string: '0,0' thousands, '0.0' one decimal, '0.[0]' optional decimal, '0%' appends % (no multiplication: 7 → 7%; for 0–1 shares multiply first, e.g. number_divisor -2), '0a' abbreviate (1.2k), '$0,0' currency. For dates use dayjs tokens like 'YYYY', 'MMM YYYY'. |
+| `axis-label-format` | string \| null | `null` | `0` | Axis label format. numeral.js format string: '0,0' thousands, '0.0' one decimal, '0.[0]' optional decimal, '0%' appends % (no multiplication: 7 → 7%; for 0–1 shares multiply first, e.g. number_divisor -2), '0.0a' abbreviate (1.2k), '$0,0' currency. For dates use dayjs tokens like 'YYYY', 'MMM YYYY'. |
 | `date-label-format` | string | `"YYYY"` | `YYYY` |  |
 | `base-color2` | number \| string |  |  |  |
 | `custom-colors` | object |  |  |  |
