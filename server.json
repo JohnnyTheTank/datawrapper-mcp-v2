@@ -22,12 +22,12 @@
       "theme": "dark"
     }
   ],
-  "version": "2.5.2",
+  "version": "2.5.3",
   "packages": [
     {
       "registryType": "npm",
       "identifier": "datawrapper-mcp",
-      "version": "2.5.2",
+      "version": "2.5.3",
       "transport": {
         "type": "stdio"
       },

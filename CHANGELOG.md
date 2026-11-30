@@ -1,5 +1,25 @@
 # Changelog — Datawrapper MCP V2
 
+## 2.5.3 — 2026-11-30
+
+### Documentation
+
+- **Shorter README:** environment variables, remote-server details, `OAUTH_SECRET` rotation and usage statistics moved to [docs/configuration.md](docs/configuration.md); commands, architecture and releasing to [docs/development.md](docs/development.md); the security model to [SECURITY.md](SECURITY.md#security-model). The README's Gallery and Tools links now work (their headings had an invisible character in the anchor).
+- The landing page's "Security details" link opens the security model in SECURITY.md; the OAuth metadata's `service_documentation` points to the self-hosting section.
+
+### Tool schemas and descriptions
+
+- Descriptions match what the server does: `number_format` abbreviates with `'0.0a'`; `negative_color` applies to column charts (bars use `color_by`); `sort_by` also covers grouped/stacked/split bars and small multiples; `region_column` defaults to the best-matching text or code column; locator markers include boundaries (max 30); `search_charts` accepts type aliases; `get_guide` reference paths are `references/types/…`.
+- Option docs for lines (`symbols.on: 'both'`, `valueLabels.maxInnerLabels`, `lastValueOutside`), scatter reference lines (`@stroke`), map color scales (`quantiles-2` … `quantiles-11`), map labels (`inverted`), locator insets (globe only via the API) and locator zoom (0–16).
+- Dual-axis alternatives now suggest two charts or small multiples first.
+- `delete_folder` and `add_comment` are marked as needing confirmation in the README and on the landing page, as they already were in the server.
+
+### Skills, hosting
+
+- Skills: `export_chart` lists the ZIP format; locator-map limits include boundary markers; choosing-a-chart suggests alternatives for two units over time.
+- The privacy policy names OpenStreetMap Nominatim (region names for `boundary` markers on locator maps).
+- `server.json` and `.env.example` document `DW_EXPORT_DIR`, `DW_REQUEST_TIMEOUT_MS`, the optional token scopes and `DW_PREVIEW` correctly.
+
 ## 2.5.2 — 2026-11-30
 
 ### Security (hosted server)
