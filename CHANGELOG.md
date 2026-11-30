@@ -2,6 +2,22 @@
 
 ## Unreleased
 
+### Hosting and deploy
+
+- **Graceful shutdown.** On `SIGTERM`/`SIGINT` the HTTP server stops taking connections, lets running requests finish for up to 25 s (`SHUTDOWN_TIMEOUT_SECONDS`), then logs and flushes the usage counts and exits. Before, a deploy cut off running tool calls (a create with its preview can take 25 s) and could leave half-made charts behind. A second signal exits at once. `fly.toml` sets `kill_signal = "SIGTERM"` and `kill_timeout = "30s"`.
+- **Deploys without downtime:** `fly.toml` uses the blue-green strategy; the old machine serves until the new one passes `/healthz`. Usage snapshots stay correct: they are kept per server instance, so nothing is counted twice; what the old machine counts after the pre-deploy snapshot is in its `[stats] shutdown …` log line.
+- **Deploy only after green tests.** `deploy.yml` runs lint, typecheck, build and tests before it builds the image; `FLY_API_TOKEN` is only used in jobs of the `production` environment. The smoke test after a deploy waits until `/healthz` reports the released version, checks HSTS and calls `initialize` and `tools/list` on `/mcp` (401 with resource metadata without a token) — also runnable by hand: `scripts/smoke-test.sh <url> [version]`.
+- **CI builds the Docker image**, starts it, runs the smoke test and checks that it exits cleanly on `SIGTERM`. Base images are pinned by digest and kept current by Dependabot. The GeoIP download is checked against well-known addresses (DB-IP keeps only two monthly files, so it cannot be pinned; a failure still only warns).
+
+### Security
+
+- **`Strict-Transport-Security`** (one year, subdomains) on every response when `PUBLIC_URL` is https.
+- **Secret rotation without logging users out:** `OAUTH_SECRET_PREVIOUS` (comma-separated) keeps tokens and registered client ids of earlier secrets valid while new ones use `OAUTH_SECRET` (README → Self-host).
+- **Token decryption accepts only `dir` + `A256GCM`**, the algorithms the server issues.
+- **`GET /authorize` is rate-limited** like the other OAuth endpoints (a new https `client_id` there fetches its metadata document); failed metadata fetches are remembered for a minute.
+- **Rate limits group IPv6 addresses per /64**, so rotating addresses within one allocation does not escape them. When more than 10,000 clients are tracked, idle buckets are dropped first and limited ones last, so a flood of new addresses cannot reset another client's limit.
+- `/token` requests without `client_id` are logged with the client's name (checked when present, as before), to learn whether it can be required as OAuth 2.1 asks of public clients.
+
 ### API robustness
 
 - **Every Datawrapper request has a timeout** (30 s, `DW_REQUEST_TIMEOUT_MS`; synchronous exports three times as long), combined with the MCP cancellation signal. A hanging request now ends with an error that says so instead of blocking the tool call. The HEAD check for auto-published images and OpenStreetMap boundary lookups have timeouts too.

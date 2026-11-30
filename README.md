@@ -399,7 +399,15 @@ npx -y datawrapper-mcp --http
 </tr>
 </table>
 
-Endpoints: `/mcp`, `/.well-known/oauth-protected-resource/mcp`, `/.well-known/oauth-authorization-server`, `/authorize`, `/token`, `/register`, `/server-card`, `/privacy`, `/healthz`. On Fly.io, [`fly.toml`](fly.toml) is a ready config (one always-on machine; `fly deploy --ha=false`).
+Endpoints: `/mcp`, `/.well-known/oauth-protected-resource/mcp`, `/.well-known/oauth-authorization-server`, `/authorize`, `/token`, `/register`, `/server-card`, `/privacy`, `/healthz`. On Fly.io, [`fly.toml`](fly.toml) is a ready config (one always-on machine, blue-green deploys without downtime; `fly deploy --ha=false`). On `SIGTERM` the server stops taking connections and lets running requests finish for up to 25 s (`SHUTDOWN_TIMEOUT_SECONDS`) before it exits.
+
+**Rotating `OAUTH_SECRET`.** Every token and registered client id is sealed with `OAUTH_SECRET`. To replace it without signing anyone out, move the old value to `OAUTH_SECRET_PREVIOUS` (comma-separated, newest first) and set a new `OAUTH_SECRET`:
+
+```bash
+fly secrets set OAUTH_SECRET_PREVIOUS="$OLD_SECRET" OAUTH_SECRET="$(openssl rand -base64 32)"
+```
+
+New tokens use the new secret at once; connected clients get them with their next refresh (within an hour). Keep the old value for 90 days (the refresh-token lifetime), then remove it. Clients that registered dynamically under the old secret must register again after that; clients with metadata documents (claude.ai, VS Code) are not affected. If the old secret leaked, skip the waiting period: set only the new `OAUTH_SECRET`, and everyone signs in again.
 
 ## ⚙️ Configuration
 
@@ -415,6 +423,8 @@ For local and self-hosted servers (the hosted server uses the defaults).
 | `DW_REQUEST_TIMEOUT_MS`  | `30000`                | Timeout per Datawrapper API request (synchronous exports: three times as long)              |
 | `PUBLIC_URL`             | `http://HOST:PORT`     | Public base URL of the HTTP server (OAuth issuer and resource)                              |
 | `OAUTH_SECRET`           | ephemeral on localhost | ≥ 32-byte secret for token encryption; keep it stable across restarts and instances         |
+| `OAUTH_SECRET_PREVIOUS`  | —                      | Earlier secrets, comma-separated: their tokens stay valid during a rotation (see above)      |
+| `SHUTDOWN_TIMEOUT_SECONDS` | `25`                 | On `SIGTERM`/`SIGINT`, how long running requests may take before the server exits           |
 | `HOST` / `PORT`          | `127.0.0.1` / `3000`   | Bind address (`0.0.0.0` in Docker)                                                          |
 | `TRUST_PROXY_HOPS`       | `0`                    | Number of reverse proxies in front of the server (for client-IP rate limits)                |
 | `RATE_LIMIT_PER_MINUTE`  | `240`                  | Requests per minute per token on `/mcp`                                                     |
@@ -450,7 +460,7 @@ The option catalog in `src/catalog/` comes from Datawrapper's own `defaultMetada
 - **Prompt injection** — chart data, comments and charts shared by others can contain text aimed at the AI. The `user_confirmed` flag is set by the model, so on a self-hosted server `DW_REQUIRE_ELICITATION=true` makes every consequential action wait for a human in the client's dialog (clients without dialogs can then not publish or delete).
 - **Least privilege** — the token only needs `chart:read` `chart:write` `folder:read` `folder:write`; `auth:write` (one-time sign-in links) and `auth:read` are optional.
 - **OAuth 2.1** — PKCE (S256), single-use codes, audience-bound 1 h access tokens, refresh tokens re-checked against Datawrapper, connections end 180 days after sign-in, Client ID Metadata Documents and dynamic registration. The consent page names a client by the domain that published its metadata; self-chosen names of registered clients are marked unverified.
-- **Hardening** — Host/Origin validation (DNS rebinding), per-token and per-IP rate limits (claude.ai's shared egress gets its own tier), strict CSP on the consent page, no token passthrough by default, metadata documents fetched only from public addresses with the checked DNS answer pinned.
+- **Hardening** — Host/Origin validation (DNS rebinding), HSTS on https, per-token and per-IP rate limits (IPv6 per /64; claude.ai's shared egress gets its own tier), strict CSP on the consent page, no token passthrough by default, metadata documents fetched only from public addresses with the checked DNS answer pinned (failed fetches are not retried for a minute).
 - **Limits of the stateless design** — refresh-token reuse is not detected, and single-use codes are tracked per instance. Revoke access any time by deleting the token in Datawrapper.
 
 Found a vulnerability? Please report it privately — see [SECURITY.md](SECURITY.md).

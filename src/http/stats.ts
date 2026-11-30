@@ -205,6 +205,18 @@ export class UsageStats {
     return `requests=${d.requests} toolCalls=${d.toolCalls} users=${d.users} countries=${c || "-"}`;
   }
 
+  /**
+   * Logs today's counts of this process (e.g. before it exits). Platform logs then still hold the
+   * counts between the last collection and the end of the process.
+   */
+  logSummary(label: string) {
+    this.rollover();
+    const today = addInto(addInto(empty(), this.history[this.live.date] ?? empty()), this.liveCounts());
+    this.log(
+      `[stats] ${label} ${this.live.date} instance=${this.instance.slice(0, 8)} ${this.summary(today)}`,
+    );
+  }
+
   /** Writes per-day counts (never hashes or salts) to the stats file, if one is configured. */
   flush() {
     const file = this.opts.file;
