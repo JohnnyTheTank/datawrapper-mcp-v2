@@ -212,7 +212,8 @@ button.toggle[aria-pressed="true"]::before {
 .dw-stage img {
   display: block;
   max-width: 100%;
-  max-height: 260px;
+  /* --inline-max-h: what is left of the 500 px card after header, toolbar and notes (main.ts). */
+  max-height: var(--inline-max-h, 300px);
   width: auto;
   height: auto;
   min-width: 0;
@@ -223,8 +224,15 @@ button.toggle[aria-pressed="true"]::before {
 .dw-stage.mobile img {
   max-width: min(100%, 360px);
 }
+/* Fullscreen/panel: fill the stage width, limited by the container height the host reports
+   (--stage-max-h, set from hostContext.containerDimensions; 100vh can be the content height). */
 :root.fullscreen .dw-stage img {
-  max-height: calc(100vh - 170px);
+  --max-h: var(--stage-max-h, max(calc(100vh - 170px), 480px));
+  width: min(100%, calc(var(--max-h) * var(--ar, 2)));
+  max-height: var(--max-h);
+}
+:root.fullscreen .dw-stage.mobile img {
+  width: min(100%, 480px, calc(var(--max-h) * var(--ar, 0.6)));
 }
 .placeholder {
   margin: 0;

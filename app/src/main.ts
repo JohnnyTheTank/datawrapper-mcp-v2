@@ -328,6 +328,10 @@ function applyHostContext(ctx: McpUiHostContext | undefined) {
     document.documentElement.classList.toggle("fullscreen", ctx.displayMode === "fullscreen");
     els.fullscreen.textContent = ctx.displayMode === "fullscreen" ? "⤡" : "⤢";
   }
+  const dims = ctx.containerDimensions as { height?: number; maxHeight?: number } | undefined;
+  const h = dims?.height ?? dims?.maxHeight;
+  // Room left for the image after header, toolbar, message line and paddings.
+  if (h) document.documentElement.style.setProperty("--stage-max-h", `${Math.max(240, h - 170)}px`);
   if (ctx.availableDisplayModes) els.fullscreen.hidden = !ctx.availableDisplayModes.includes("fullscreen");
 }
 
@@ -346,6 +350,26 @@ app.ontoolcancelled = () => {
   if (!state.chart) showPlaceholder("Cancelled.");
 };
 app.ontoolresult = (params) => render(params as ToolResult);
+// The aspect ratio lets fullscreen size the image by width without exceeding the height limit.
+els.preview.addEventListener("load", () => {
+  const { naturalWidth: w, naturalHeight: h } = els.preview;
+  if (w && h) els.preview.style.setProperty("--ar", String(w / h));
+});
+
+// Inline cards stay within 500 px: the image gets whatever header, toolbar, warnings and
+// messages leave over (more on wide hosts with a one-line toolbar, less when it wraps).
+const INLINE_MAX = 500;
+function fitInline() {
+  const img = els.preview.hidden ? 0 : els.preview.offsetHeight;
+  const chrome = els.root.offsetHeight - img;
+  const room = Math.min(420, Math.max(200, INLINE_MAX - chrome));
+  const value = `${Math.floor(room)}px`;
+  if (document.documentElement.style.getPropertyValue("--inline-max-h") !== value)
+    document.documentElement.style.setProperty("--inline-max-h", value);
+}
+// Changing the image height does not change `chrome`, so this settles after one round.
+new ResizeObserver(fitInline).observe(els.root);
+els.preview.addEventListener("load", fitInline);
 app.onhostcontextchanged = (ctx) => applyHostContext(ctx);
 
 (async () => {
