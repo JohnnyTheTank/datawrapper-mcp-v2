@@ -98,6 +98,10 @@ export function runChecks(
           `The slices add up to ${Math.round(sum)} (not 100): a pie shows parts of one whole. If people could give several answers, use bars.`,
         );
     }
+    if ((type.id === "d3-pies" || type.id === "d3-donuts") && !style.group_slices && inline.rowCount > 5)
+      w.push(
+        `${inline.rowCount} slices: pies and donuts read well with up to 5. Group the small ones (style.group_slices: {max: 5}) or use sorted bars.`,
+      );
     // Category values that differ only by spaces split into separate groups/colors.
     for (const role of [style.group_by, style.color_by].filter(Boolean) as string[]) {
       const i = inline.headers.indexOf(role);
@@ -110,6 +114,12 @@ export function runChecks(
         );
     }
   }
+
+  const distinctColors = new Set(Object.values(style.series_colors ?? {}).map((c) => c.toLowerCase()));
+  if (distinctColors.size > 7)
+    w.push(
+      `${distinctColors.size} different colors in series_colors: readers can tell about 7 apart. Color the 1–3 that matter (style.highlight greys the rest), group small categories as "Other", or use small multiples.`,
+    );
 
   // -------------------------------------------------------------- axes
   const yMin = style.y_range?.[0];

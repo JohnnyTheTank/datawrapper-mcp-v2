@@ -84,7 +84,7 @@ export const KEY_DOCS: Record<string, KeyDoc> = {
   // ---- lines
   lines: {
     description:
-      "Per-line styling keyed by column name: {'<column>': {width: 'style0'(2px)|'style1'(3px)|'style2'(4px)|'style3'(1px)|'invisible', dash: 'style1'|'style2'|'style3', interpolation, symbols: {enabled, shape, style, on: 'every'|'last'|'first', size}, valueLabels: {enabled, first, last}, directLabel, colorKey}}.",
+      "Per-line styling keyed by column name: {'<column>': {width: 'style0'(2px)|'style1'(3px)|'style2'(4px)|'style3'(1px)|'invisible', dash: 'style1' (dotted)|'style2' (short dashes)|'style3' (long dashes), connectMissingPoints (draw across empty cells), repeat: {enabled, color, dash, width, showInLegend} (multiple-lines: the line in every panel), interpolation, symbols: {enabled, shape, style, on: 'every'|'last'|'first', size}, valueLabels: {enabled, first, last}, directLabel, colorKey}}.",
     example: {
       Germany: {
         width: "style2",

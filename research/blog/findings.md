@@ -2,12 +2,25 @@
 
 Backlog of possible server improvements, derived from the blog articles recorded in
 `articles.jsonl` (394 read, 350 scanned by their embedded charts, 352 skipped by rule).
-Round 1: 2026-11-30. Nothing here is implemented yet.
+Round 1: 2026-11-30.
 
 **Verification** (`verified`): `confirmed` works today as described · `changed` works, but
 differently than the article says · `plan-gated` · `unverified` no evidence yet, no priority ·
 `guidance` design advice, not an API claim · `check` local rule, not an API claim.
 Live tests of this round: 7 creates, 9 exports, 0 publishes; all test charts deleted.
+
+## Implemented (round 1, 2026-11-30, unreleased)
+
+F-001, F-003, F-004, F-007 (rotation and white icon background), G-01, G-04, G-05, G-12, C-01, C-02 —
+see CHANGELOG "Unreleased". Verified with 4 more test charts built through the server's own tools
+(4 creates, 7 exports, deleted). Learned on the way:
+
+- F-004: a category column removed with `hide_columns` no longer colors cells; it has to stay in the
+  data and be hidden via `showOnDesktop/showOnMobile` (`hide_by`).
+- Line dashes: `style1` = dots, `style2` = short dashes, `style3` = long dashes. The server had
+  dashed/dotted swapped; fixed.
+- F-001: the chart-wide `connectMissingPoints` is set together with the per-line flags; only the
+  per-line form was tested on its own.
 
 ## Top picks
 

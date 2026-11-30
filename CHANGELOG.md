@@ -1,5 +1,28 @@
 # Changelog — Datawrapper MCP V2
 
+## Unreleased
+
+From the Datawrapper blog (see `research/blog/findings.md`); every option was rendered against the live API.
+
+### Line charts and small multiples
+
+- **Connect gaps:** `style.connect_gaps` and `series_styles[column].connect_gaps` draw a line across empty cells — for series with different intervals (yearly next to monthly values). Other lines keep their gaps.
+- **Reference line in every panel:** `style.panels.repeat: [{column, color, dash, width, in_legend, own_panel}]` repeats a column (total, average) in each panel of `multiple-lines`; `panels.hide` removes panels, `panels.titles` sets panel titles (HTML).
+- **Fixed:** `dash: "dashed"` drew dots and `"dotted"` long dashes in `series_styles`; they now draw what they say.
+
+### Tables
+
+- **Cell colors by category:** `style.table.cell_colors: {column: {by, text, background, hide_by}}` colors a column's cells by the categories of another column. `hide_by` hides the category column (a column removed with `hide_columns` cannot color cells).
+
+### Locator maps
+
+- Point markers take `rotate` (label rotation in degrees) and `icon_background` (white disc behind the icon).
+
+### Checks and guidance
+
+- New hints: pies and donuts with more than 5 slices (unless grouped), more than 7 different `series_colors`.
+- Skills: a "Colors" section (categories, grey, sensitive topics, color keys), how to choose a map color scale (steps vs. continuous, breaks by message, diverging), rules for stacked charts, areas and line axes, recipes for recurring charts, chart series and translations. The server instructions mention the copy-and-update workflow.
+
 ## 2.4.0 — 2026-11-30
 
 ### Locator maps

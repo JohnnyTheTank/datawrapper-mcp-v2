@@ -213,6 +213,16 @@ export const markerSchema = z.discriminatedUnion("type", [
       .enum(["plain", "box"])
       .optional()
       .describe("plain (default, text with a halo) or box (text on a white box, stands out on busy maps)."),
+    rotate: z
+      .number()
+      .min(-180)
+      .max(180)
+      .optional()
+      .describe("Rotate the label by this many degrees clockwise (along a river, street or coast)."),
+    icon_background: z
+      .boolean()
+      .optional()
+      .describe("White disc behind the icon so it stands out on a busy map."),
     show_on: showOn,
     group,
   }),
@@ -550,7 +560,7 @@ export function buildMarkers(raw: MarkerInput[], warnings: string[]): Record<str
         iconStroke: m.stroke
           ? { enabled: true, color: m.stroke, opacity: 1, weight: "style0" }
           : { enabled: false, opacity: 1, weight: "style0" },
-        iconBackground: { enabled: false, style: "circle" },
+        iconBackground: { enabled: m.icon_background ?? false, style: "circle" },
         iconText: { content: m.icon_text ?? "" },
         // "circle-sm" shares the circle's path; Datawrapper's small variant is a smaller scale.
         scale: m.size ?? (iconId === "circle-sm" ? 0.5 : 1),
@@ -559,7 +569,7 @@ export function buildMarkers(raw: MarkerInput[], warnings: string[]): Record<str
         offsetX: m.offset?.[0] ?? 0,
         offsetY: m.offset?.[1] ?? 0,
         labelStyle: m.label_style ?? "plain",
-        rotate: 0,
+        rotate: m.rotate ?? 0,
         class: "",
         preset: "-",
         locked: false,

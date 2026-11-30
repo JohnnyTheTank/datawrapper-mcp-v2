@@ -379,7 +379,7 @@ describe("style extras (verified live with previews)", () => {
     expect(v.lines).toMatchObject({
       Low: { width: "invisible", directLabel: false },
       High: { width: "invisible" },
-      Forecast: { dash: "style1", directLabel: false, colorKey: false },
+      Forecast: { dash: "style2", directLabel: false, colorKey: false },
     });
   });
 

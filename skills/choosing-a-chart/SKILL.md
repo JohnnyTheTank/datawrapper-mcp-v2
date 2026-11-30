@@ -43,7 +43,9 @@ Start from the **message**, not the data. Write the sentence the reader should r
 - **Bars and columns can't be truncated** (they start at zero). To show small differences: dot or range plot, a line chart, or chart the differences.
 - **Dual-axis charts** (Business plan only) mislead unless the scales are proportional; prefer an indexed line chart (both series as % change from a start value) or two charts. Waterfalls (Business plan): bars of the changes instead.
 - **No box plot**: a dot plot with percentiles. Outliers (salaries): show the median, not the mean.
-- **Lines need order** on the x axis (time, numbers). Categories without order → bars.
+- **Lines need order** on the x axis (time, numbers). Categories without order → bars. Uneven intervals: show the data points (`line_symbols: "every"`). When values come close to zero (or to 100 %), let the axis reach it.
+- **Stacked columns/bars/areas**: only the bottom part and the total are easy to compare — put the part the message is about at the baseline, group tiny parts as "Others", and leave a "Total" column out of the stack (it doubles every bar). Areas: sorted so the largest or most important series sits at the bottom; fewer than ~10 dates → stacked columns.
+- **Pie coloring**: highlight the slice the title talks about; the others in shades of one hue or grey.
 - **Columns vs. bars**: columns for time; bars for categories (labels stay readable, also on mobile).
 - **Maps show geography, not importance.** A choropleth of raw totals mostly shows population — map rates (per capita, %) instead. If geography does not matter to the message, a sorted bar chart is clearer.
 - **Locator vs. symbol map**: a few places, routes or areas → locator map; many points or values per place → symbol map (readers cannot zoom a locator map).

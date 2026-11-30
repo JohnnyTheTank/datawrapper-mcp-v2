@@ -56,6 +56,17 @@ Row and column styles (section headers, totals, separators):
 ```
 `row` is the first-column label (HTML ignored) or a 0-based index; `pin` keeps totals or headers at the top/bottom when readers sort or page.
 
+Color cells by category (party colors, status, gains red / losses blue):
+
+```json
+{"style": {"table": {"cell_colors": {
+  "Change": {"by": "Trend", "hide_by": true,
+             "text": {"up": "#15607a", "down": "#c71e1d"},
+             "background": {"up": "#d5eef7", "down": "#f9d6d5"}}}}}}
+```
+
+`by` names the column with the categories (it can be the colored column itself); `hide_by` hides it from readers — `hide_columns` would remove it from the data and the colors with it. Pastel backgrounds keep the text readable; bright colors suit colored text.
+
 ## Per-column settings: `visualize.columns`
 
 Keyed by column name:
