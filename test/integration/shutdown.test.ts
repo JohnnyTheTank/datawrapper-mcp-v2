@@ -75,6 +75,40 @@ describe("graceful shutdown", () => {
     expect(log.join("\n")).toMatch(/waiting up to 0 s for 1 open request[\s\S]*deadline reached/);
   });
 
+  it("runs onDrain at the signal and waits for an asynchronous beforeExit", async () => {
+    const { server, exit, calls } = await start(0);
+    const shutdown = gracefulShutdown(server, {
+      timeoutMs: 10_000,
+      exit,
+      onDrain: () => calls.push("drain"),
+      beforeExit: async () => {
+        await sleep(100);
+        calls.push("flush");
+      },
+      log: () => {},
+    });
+    shutdown("SIGTERM");
+    expect(calls).toEqual(["drain"]);
+    await vi.waitFor(() => expect(exit).toHaveBeenCalledWith(0), { timeout: 2000 });
+    expect(calls).toEqual(["drain", "flush", "exit 0"]);
+  });
+
+  it("does not wait longer than beforeExitTimeoutMs", async () => {
+    const { server, exit, calls } = await start(0);
+    const shutdown = gracefulShutdown(server, {
+      timeoutMs: 10_000,
+      exit,
+      beforeExit: () => sleep(5000),
+      beforeExitTimeoutMs: 100,
+      log: () => {},
+    });
+    const t0 = Date.now();
+    shutdown("SIGTERM");
+    await vi.waitFor(() => expect(exit).toHaveBeenCalledWith(0), { timeout: 2000 });
+    expect(Date.now() - t0).toBeLessThan(1500);
+    expect(calls).toEqual(["exit 0"]);
+  });
+
   it("exits at once on a second signal", async () => {
     const { server, url, exit, calls } = await start(5000);
     const shutdown = gracefulShutdown(server, {

@@ -1,7 +1,7 @@
 /**
  * Graceful shutdown of the HTTP server: on SIGTERM/SIGINT stop accepting connections, let running
  * requests (a create with its preview can take 25 s) finish up to a deadline, then close what is
- * left, run `beforeExit` (flush the usage counts) and exit. A second signal exits right away.
+ * left, run `beforeExit` (write the usage counts) and exit. A second signal exits right away.
  */
 import type { IncomingMessage, ServerResponse } from "node:http";
 
@@ -16,8 +16,15 @@ export interface DrainableServer {
 export interface ShutdownOptions {
   /** Longest wait for running requests, in milliseconds. */
   timeoutMs: number;
-  /** Runs once before the process exits (also on a second signal or a timeout). */
-  beforeExit?: () => void;
+  /** Runs once when the first signal arrives, before the wait for running requests. */
+  onDrain?: () => void;
+  /**
+   * Runs once before the process exits (also on a second signal or a timeout). A returned promise
+   * is awaited for at most `beforeExitTimeoutMs`.
+   */
+  beforeExit?: () => unknown;
+  /** Longest wait for `beforeExit`, in milliseconds (default 4000). */
+  beforeExitTimeoutMs?: number;
   exit?: (code: number) => void;
   log?: (line: string) => void;
 }
@@ -43,12 +50,18 @@ export function gracefulShutdown(server: DrainableServer, opts: ShutdownOptions)
     if (state === "done") return;
     state = "done";
     clearTimeout(timer);
+    const failed = (e: unknown) => log(`[datawrapper-mcp] shutdown: ${(e as Error).message}`);
+    let pending: unknown;
     try {
-      opts.beforeExit?.();
+      pending = opts.beforeExit?.();
     } catch (e) {
-      log(`[datawrapper-mcp] shutdown: ${(e as Error).message}`);
+      failed(e);
     }
-    exit(code);
+    if (!(pending instanceof Promise)) return exit(code);
+    const limit = new Promise<void>((resolve) => {
+      setTimeout(resolve, opts.beforeExitTimeoutMs ?? 4000).unref();
+    });
+    void Promise.race([pending.catch(failed), limit]).then(() => exit(code));
   };
 
   return (signal: string) => {
@@ -60,6 +73,11 @@ export function gracefulShutdown(server: DrainableServer, opts: ShutdownOptions)
       return;
     }
     state = "draining";
+    try {
+      opts.onDrain?.();
+    } catch (e) {
+      log(`[datawrapper-mcp] shutdown: ${(e as Error).message}`);
+    }
     log(
       `[datawrapper-mcp] ${signal} — no new connections; waiting up to ${Math.round(opts.timeoutMs / 1000)} s for ${open} open request(s).`,
     );

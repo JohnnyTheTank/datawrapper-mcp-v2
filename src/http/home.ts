@@ -420,7 +420,7 @@ ${toolsSection(p.tools)}
 <ul>
 <li><h3>The token stays encrypted</h3><p>Checked against Datawrapper, then kept only inside AES-256-GCM-encrypted connection tokens held by your client. Never logged, never shown to the model.</p></li>
 <li><h3>You decide what goes public</h3><p>Publishing, unpublishing and deleting wait for your confirmation. Deleted charts go to the trash first.</p></li>
-<li><h3>No tracking</h3><p>No cookies, no analytics, no profiles. The server only counts anonymous daily totals.</p></li>
+<li><h3>No tracking</h3><p>No cookies, no analytics, no profiles. The server only counts totals per day and month.</p></li>
 <li><h3>Hosted in Frankfurt</h3><p>Runs on Fly.io in Germany. Your charts and API quota stay in your own Datawrapper workspace.</p></li>
 </ul>
 </div></section>

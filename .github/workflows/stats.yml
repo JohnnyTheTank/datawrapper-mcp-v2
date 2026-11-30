@@ -1,8 +1,9 @@
 name: Collect usage stats
 
-# The server keeps its anonymous daily counts only in memory. This job copies them from GET /stats
-# into an encrypted file on the `stats` branch (scripts/collect-stats.ts), hourly and right before
-# every deploy (deploy.yml calls it), so they survive restarts.
+# The server keeps its usage counts in memory and hands them from one process to the next on a
+# deploy. This job copies them from GET /stats into an encrypted file on the `stats` branch
+# (scripts/collect-stats.ts), hourly and right before every deploy (deploy.yml calls it): the
+# history, the dashboard's source, and what is left after a crash.
 # Secrets: STATS_TOKEN (same value as on Fly), STATS_ENC_KEY (openssl rand -base64 32).
 
 on:
