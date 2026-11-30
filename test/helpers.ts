@@ -9,7 +9,7 @@ export type Route = (req: {
   path: string;
   query: URLSearchParams;
   body: string;
-}) => Response | Promise<Response> | undefined;
+}) => Response | Promise<Response | undefined> | undefined;
 
 export interface FakeApi {
   fetch: typeof fetch;

@@ -2,7 +2,7 @@
 import * as z from "zod/v4";
 import { annotationSchema } from "../catalog/annotations.js";
 import { styleSchema } from "../catalog/style.js";
-import { dataInputSchema } from "../data/normalize.js";
+import { dataInputSchema, MAX_INPUT_COLUMNS, maxKeys } from "../data/normalize.js";
 import { AREA_PATTERNS, LOCATOR_LAYERS, markerSchema } from "../maps/markers.js";
 
 export const describeFields = {
@@ -315,8 +315,11 @@ export const chartContentFields = {
     .optional()
     .describe("Locator maps only: points (max 500), lines, areas, circles, arrows and GeoJSON shapes."),
   map: mapFields.optional(),
-  axes: z
-    .record(z.string(), z.union([z.string(), z.array(z.string())]))
+  axes: maxKeys(
+    z.record(z.string(), z.union([z.string(), z.array(z.string()).max(MAX_INPUT_COLUMNS)])),
+    50,
+    "axes",
+  )
     .optional()
     .describe(
       "Explicit column roles, e.g. {x: 'Year', y: ['A','B']} or {labels: 'Country', bars: 'GDP'}. Usually auto-detected; see describe_chart_type for roles.",
@@ -345,15 +348,23 @@ export const chartContentFields = {
     .describe(
       "Swap rows and columns in Datawrapper (data.transpose). Set automatically for grouped/stacked column charts and multiple pies.",
     ),
-  column_types: z
-    .record(z.string(), z.enum(["text", "number", "date", "auto"]))
+  column_types: maxKeys(
+    z.record(z.string(), z.enum(["text", "number", "date", "auto"])),
+    MAX_INPUT_COLUMNS,
+    "entries in column_types",
+  )
     .optional()
     .describe("Override how Datawrapper reads a column, e.g. {'Year': 'text', 'ZIP': 'text'}."),
   hide_columns: z
     .array(z.string())
+    .max(MAX_INPUT_COLUMNS)
     .optional()
     .describe("Columns to keep in the data but leave out of the chart (e.g. notes used only in tooltips)."),
-  show_columns: z.array(z.string()).optional().describe("Columns to show again after hide_columns."),
+  show_columns: z
+    .array(z.string())
+    .max(MAX_INPUT_COLUMNS)
+    .optional()
+    .describe("Columns to show again after hide_columns."),
   computed_columns: z
     .array(
       z.object({
@@ -371,8 +382,7 @@ export const chartContentFields = {
     .describe(
       "Added columns computed by Datawrapper — useful for live data (external_url) where values cannot be precomputed. A column with the same name is replaced.",
     ),
-  custom_fields: z
-    .record(z.string(), z.string())
+  custom_fields: maxKeys(z.record(z.string().max(200), z.string().max(10_000)), 100, "custom fields")
     .optional()
     .describe(
       "Custom field values (metadata.custom), e.g. a CMS slug or article id defined in the team settings.",

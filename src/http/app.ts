@@ -76,7 +76,12 @@ export interface HttpOptions {
   /** Bearer token for GET /stats; the endpoint is off without it. */
   statsToken?: string;
   fetch?: typeof fetch;
+  /** Largest accepted `/mcp` request body in bytes (default `MCP_BODY_LIMIT`). */
+  mcpBodyLimit?: number;
 }
+
+/** Room for the largest inline data a tool accepts (5 million CSV characters) plus JSON escaping. */
+export const MCP_BODY_LIMIT = 12 * 1024 * 1024;
 
 /** Names of the tools called in a JSON-RPC POST body (single message or batch). */
 async function calledTools(req: Request): Promise<string[]> {
@@ -274,6 +279,29 @@ export function createHttpApp(config: Config, opts: HttpOptions) {
   });
   if (oauth) mountOAuth(app, oauth);
 
+  const mcpBodyLimit = opts.mcpBodyLimit ?? MCP_BODY_LIMIT;
+  const limitText =
+    mcpBodyLimit >= 1024 * 1024
+      ? `${Math.round(mcpBodyLimit / 1024 / 1024)} MB`
+      : `${Math.round(mcpBodyLimit / 1024)} KB`;
+  app.use(
+    "/mcp",
+    bodyLimit({
+      maxSize: mcpBodyLimit,
+      onError: (c) =>
+        c.json(
+          {
+            jsonrpc: "2.0",
+            id: null,
+            error: {
+              code: -32600,
+              message: `Request body larger than ${limitText}. Send less inline data (aggregate it, or pass data.external_url).`,
+            },
+          },
+          413,
+        ),
+    }),
+  );
   app.all("/mcp", async (c) => {
     const req = c.req.raw;
     const badOrigin = originValidationResponse(req, [

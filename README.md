@@ -412,6 +412,7 @@ For local and self-hosted servers (the hosted server uses the defaults).
 | `DW_PREVIEW`             | `auto`                 | PNG preview after create/update/publish: `auto` (= `always`) or `never`                     |
 | `DW_REQUIRE_ELICITATION` | `false`                | `true` = publish/unpublish/delete, comments and external data URLs only through the client's confirmation dialog |
 | `DW_EXPORT_DIR`          | `./exports`            | Where `export_chart(save_to)` writes files (stdio only)                                     |
+| `DW_REQUEST_TIMEOUT_MS`  | `30000`                | Timeout per Datawrapper API request (synchronous exports: three times as long)              |
 | `PUBLIC_URL`             | `http://HOST:PORT`     | Public base URL of the HTTP server (OAuth issuer and resource)                              |
 | `OAUTH_SECRET`           | ephemeral on localhost | ≥ 32-byte secret for token encryption; keep it stable across restarts and instances         |
 | `HOST` / `PORT`          | `127.0.0.1` / `3000`   | Bind address (`0.0.0.0` in Docker)                                                          |

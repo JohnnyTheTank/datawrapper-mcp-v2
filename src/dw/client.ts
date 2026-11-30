@@ -2,10 +2,13 @@
  * Typed client for the Datawrapper API v3.
  *
  * - Every call takes an AbortSignal so MCP cancellation propagates upstream.
- * - Retries transient failures (429, 5xx, network) with exponential backoff.
+ * - Every request has a timeout (default 30 s) on top of the caller's signal.
+ * - Retries transient failures (429, 5xx, network) with jittered exponential backoff and honours
+ *   `Retry-After` up to a cap.
  * - Errors become `DatawrapperApiError`s whose message tells the model how to recover.
  * - The token never appears in messages, errors or logs.
  */
+import { sleep, withTimeout } from "../lib/abort.js";
 import type {
   BasemapDetail,
   BasemapKeyValues,
@@ -40,7 +43,14 @@ export interface DatawrapperClientOptions {
   /** Max retries for transient failures. */
   retries?: number;
   userAgent?: string;
+  /** Timeout per HTTP request in ms (default 30,000). Synchronous exports get three times as long. */
+  timeoutMs?: number;
+  /** Longest `Retry-After` the client waits for before giving up with an error (default 30,000 ms). */
+  maxRetryAfterMs?: number;
 }
+
+export const DEFAULT_TIMEOUT_MS = 30_000;
+export const DEFAULT_MAX_RETRY_AFTER_MS = 30_000;
 
 export interface RequestOptions {
   method?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
@@ -53,6 +63,8 @@ export interface RequestOptions {
   raw?: boolean;
   /** Status codes that should not be treated as errors (e.g. 425 for async export polling). */
   okStatuses?: number[];
+  /** Overrides the client's per-request timeout. */
+  timeoutMs?: number;
 }
 
 export class DatawrapperApiError extends Error {
@@ -68,19 +80,21 @@ export class DatawrapperApiError extends Error {
   }
 }
 
-const sleep = (ms: number, signal?: AbortSignal) =>
-  new Promise<void>((resolve, reject) => {
-    if (signal?.aborted) return reject(signal.reason);
-    const t = setTimeout(resolve, ms);
-    signal?.addEventListener(
-      "abort",
-      () => {
-        clearTimeout(t);
-        reject(signal.reason);
-      },
-      { once: true },
-    );
-  });
+/** `Retry-After` in ms: delta seconds or an HTTP date. Undefined when missing or unreadable. */
+export function parseRetryAfter(header: string | null, now = Date.now()): number | undefined {
+  const value = header?.trim();
+  if (!value) return undefined;
+  if (/^\d+(\.\d+)?$/.test(value)) return Number(value) * 1000;
+  const at = Date.parse(value);
+  return Number.isNaN(at) ? undefined : Math.max(0, at - now);
+}
+
+/** Exponential backoff with ±25 % jitter, so clients that failed together do not retry together. */
+export function backoffMs(baseMs: number, attempt: number, random = Math.random): number {
+  return Math.round(baseMs * 2 ** attempt * (0.75 + random() * 0.5));
+}
+
+const isTimeout = (err: unknown) => (err as { name?: string })?.name === "TimeoutError";
 
 /** Error codes that mean the request never reached the server (safe to retry any method). */
 const CONNECT_ERRORS = new Set(["ECONNREFUSED", "ENOTFOUND", "EAI_AGAIN", "UND_ERR_CONNECT_TIMEOUT"]);
@@ -123,10 +137,14 @@ function hintFor(status: number, path: string): string {
 
 export class DatawrapperClient {
   readonly baseUrl: string;
+  /** Per-request timeout in ms. */
+  readonly timeoutMs: number;
+  /** The injected fetch. It adds no token, so it may be used for third-party requests. */
+  readonly fetchImpl: FetchLike;
   private readonly token: string;
-  private readonly fetchImpl: FetchLike;
   private readonly retries: number;
   private readonly userAgent: string;
+  private readonly maxRetryAfterMs: number;
 
   constructor(opts: DatawrapperClientOptions) {
     if (!opts.token) throw new Error("A Datawrapper API token is required.");
@@ -135,11 +153,21 @@ export class DatawrapperClient {
     this.fetchImpl = opts.fetch ?? globalThis.fetch.bind(globalThis);
     this.retries = opts.retries ?? 2;
     this.userAgent = opts.userAgent ?? "datawrapper-mcp";
+    this.timeoutMs = opts.timeoutMs ?? DEFAULT_TIMEOUT_MS;
+    this.maxRetryAfterMs = opts.maxRetryAfterMs ?? DEFAULT_MAX_RETRY_AFTER_MS;
   }
 
   /** Remove the token from any string (defence in depth for error messages). */
   scrub(text: string): string {
     return this.token ? text.split(this.token).join("[REDACTED]") : text;
+  }
+
+  private timeoutError(method: string, path: string, ms: number): DatawrapperApiError {
+    return new DatawrapperApiError(
+      0,
+      path,
+      `Datawrapper API ${method} ${path} did not answer within ${Math.round(ms / 1000)} seconds. Datawrapper may be slow or unreachable right now; retry in a minute.`,
+    );
   }
 
   async request<T = unknown>(path: string, opts: RequestOptions = {}): Promise<T> {
@@ -162,17 +190,22 @@ export class DatawrapperClient {
       body = JSON.stringify(opts.body);
     }
     const method = opts.method ?? "GET";
+    const timeoutMs = opts.timeoutMs ?? this.timeoutMs;
     let attempt = 0;
     for (;;) {
+      // A fresh timeout per attempt; for raw responses it also bounds reading the body.
+      const limit = withTimeout(opts.signal, timeoutMs);
       let res: Response;
       try {
-        res = await this.fetchImpl(url, { method, headers, body, signal: opts.signal });
+        res = await this.fetchImpl(url, { method, headers, body, signal: limit.signal });
       } catch (err) {
         if (opts.signal?.aborted) throw err;
+        // Not retried: a request that hung for the whole timeout would likely hang again.
+        if (limit.timedOut()) throw this.timeoutError(method, path, timeoutMs);
         // A POST that failed after the request was sent may already have created something
         // (and used quota) upstream, so only retry it when the connection was never made.
         if (attempt < this.retries && (method !== "POST" || neverConnected(err))) {
-          await sleep(400 * 2 ** attempt, opts.signal);
+          await sleep(backoffMs(400, attempt), opts.signal);
           attempt++;
           continue;
         }
@@ -182,13 +215,14 @@ export class DatawrapperClient {
           `Could not reach the Datawrapper API (${this.scrub(String((err as Error)?.message ?? err))}). Check network connectivity and retry.`,
         );
       }
-      const retryable = res.status === 429 || res.status >= 500;
-      if (retryable && attempt < this.retries && method !== "POST") {
-        const retryAfter = Number(res.headers.get("retry-after"));
-        await sleep(
-          Number.isFinite(retryAfter) && retryAfter > 0 ? retryAfter * 1000 : 500 * 2 ** attempt,
-          opts.signal,
-        );
+      // 429 means Datawrapper did not process the request, so even a POST is safe to repeat.
+      // A POST that got a 5xx may have been processed (and used quota), so it is not repeated.
+      const retryable = res.status === 429 || (res.status >= 500 && method !== "POST");
+      const retryAfter = parseRetryAfter(res.headers.get("retry-after"));
+      const waitTooLong = retryAfter !== undefined && retryAfter > this.maxRetryAfterMs;
+      if (retryable && attempt < this.retries && !waitTooLong) {
+        await res.body?.cancel().catch(() => undefined);
+        await sleep(retryAfter && retryAfter > 0 ? retryAfter : backoffMs(500, attempt), opts.signal);
         attempt++;
         continue;
       }
@@ -208,12 +242,16 @@ export class DatawrapperClient {
         } catch {
           /* ignore */
         }
-        const hint = hintFor(res.status, path);
+        let hint = hintFor(res.status, path);
+        if (retryAfter !== undefined && (res.status === 429 || res.status >= 500)) {
+          const secs = Math.ceil(retryAfter / 1000);
+          hint = `Datawrapper asks to wait ${secs} second${secs === 1 ? "" : "s"} (until ${new Date(Date.now() + retryAfter).toISOString().slice(11, 19)} UTC) before retrying.${waitTooLong ? " That is longer than this server waits on its own, so retry after that time." : ""} ${hint}`;
+        }
         throw new DatawrapperApiError(
           res.status,
           path,
           this.scrub(
-            `Datawrapper API ${method} ${path} failed with HTTP ${res.status}${upstream ? `: ${upstream.trim()}` : ""}.${hint ? ` ${hint}` : ""}`,
+            `Datawrapper API ${method} ${path} failed with HTTP ${res.status}${upstream ? `: ${upstream.trim()}` : ""}.${hint ? ` ${hint.trim()}` : ""}`,
           ),
           details,
         );
@@ -221,8 +259,23 @@ export class DatawrapperClient {
       if (opts.raw) return res as unknown as T;
       if (res.status === 204) return undefined as T;
       const ct = res.headers.get("content-type") ?? "";
-      if (ct.includes("application/json")) return (await res.json()) as T;
-      return (await res.text()) as unknown as T;
+      try {
+        if (ct.includes("application/json")) return (await res.json()) as T;
+        return (await res.text()) as unknown as T;
+      } catch (err) {
+        if (limit.timedOut() || isTimeout(err)) throw this.timeoutError(method, path, timeoutMs);
+        throw err;
+      }
+    }
+  }
+
+  /** Reads a raw response body; a timeout while downloading becomes a `DatawrapperApiError`. */
+  private async bytesOf(res: Response, path: string, timeoutMs: number): Promise<Uint8Array> {
+    try {
+      return new Uint8Array(await res.arrayBuffer());
+    } catch (err) {
+      if (isTimeout(err)) throw this.timeoutError("GET", path, timeoutMs);
+      throw err;
     }
   }
 
@@ -409,12 +462,16 @@ export class DatawrapperClient {
     params: ExportParams,
     signal?: AbortSignal,
   ): Promise<{ bytes: Uint8Array; contentType: string }> {
-    const res = await this.request<Response>(`/charts/${encodeURIComponent(id)}/export/${format}`, {
+    const path = `/charts/${encodeURIComponent(id)}/export/${format}`;
+    // Rendering takes a while (10 s+ for big PNGs and PDFs).
+    const timeoutMs = this.timeoutMs * 3;
+    const res = await this.request<Response>(path, {
       query: params as Record<string, string | number | boolean | undefined>,
       raw: true,
       signal,
+      timeoutMs,
     });
-    const buf = new Uint8Array(await res.arrayBuffer());
+    const buf = await this.bytesOf(res, path, timeoutMs);
     const contentType =
       res.headers.get("content-type") ??
       (format === "png" ? "image/png" : format === "pdf" ? "application/pdf" : "image/svg+xml");
@@ -453,7 +510,7 @@ export class DatawrapperClient {
         const contentType =
           res.headers.get("content-type") ??
           (format === "png" ? "image/png" : format === "pdf" ? "application/pdf" : "image/svg+xml");
-        return { bytes: new Uint8Array(await res.arrayBuffer()), contentType };
+        return { bytes: await this.bytesOf(res, statusPath, this.timeoutMs), contentType };
       }
       await res.body?.cancel();
       if (Date.now() + delay > deadline)
@@ -470,7 +527,10 @@ export class DatawrapperClient {
   /** Whether a public CDN file exists (e.g. an auto-published image). Never sends the token. */
   async publicFileExists(url: string, signal?: AbortSignal): Promise<boolean> {
     try {
-      const res = await this.fetchImpl(url, { method: "HEAD", signal });
+      const res = await this.fetchImpl(url, {
+        method: "HEAD",
+        signal: withTimeout(signal, this.timeoutMs).signal,
+      });
       return res.ok;
     } catch {
       return false;

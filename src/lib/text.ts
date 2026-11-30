@@ -26,12 +26,29 @@ export function fold(s: string): string {
     .trim();
 }
 
+/** Candidates folded once, for repeated `didYouMean` calls against the same list. */
+export interface FoldedCandidates {
+  values: string[];
+  folded: string[];
+}
+
+export function foldCandidates(values: Iterable<string>): FoldedCandidates {
+  const list = [...values];
+  return { values: list, folded: list.map(fold) };
+}
+
 /** Closest candidates by edit distance (relative to length). */
-export function didYouMean(input: string, candidates: Iterable<string>, max = 3): string[] {
+export function didYouMean(
+  input: string,
+  candidates: Iterable<string> | FoldedCandidates,
+  max = 3,
+): string[] {
+  const { values, folded } = "folded" in candidates ? candidates : foldCandidates(candidates);
   const f = fold(input);
   const scored: [string, number][] = [];
-  for (const c of candidates) {
-    const fc = fold(c);
+  for (let i = 0; i < values.length; i++) {
+    const c = values[i]!;
+    const fc = folded[i]!;
     let score = levenshtein(f, fc) / Math.max(f.length, fc.length, 1);
     // Substring hits only count for inputs long enough to mean something ("uk" is not "ukraine").
     const shorter = Math.min(f.length, fc.length);

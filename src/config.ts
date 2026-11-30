@@ -20,6 +20,19 @@ export interface Config {
   appHtmlPath: string;
   /** Static files of the hosted HTML pages (favicons, images, font). */
   publicDir: string;
+  /** Timeout per Datawrapper API request in ms (`DW_REQUEST_TIMEOUT_MS`, default 30,000). */
+  requestTimeoutMs?: number;
+}
+
+/** A positive whole number from the environment; anything else is ignored with a warning. */
+function positiveInt(name: string, raw: string | undefined): number | undefined {
+  if (!raw?.trim()) return undefined;
+  const n = Number(raw);
+  if (Number.isInteger(n) && n > 0) return n;
+  console.error(
+    `[datawrapper-mcp] ${name}=${JSON.stringify(raw)} is not a positive whole number; ignoring it.`,
+  );
+  return undefined;
 }
 
 function packageRoot(): string {
@@ -56,5 +69,6 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     skillsDir: resolve(root, "skills"),
     appHtmlPath: resolve(root, "dist/app/chart-viewer.html"),
     publicDir: resolve(root, "public"),
+    requestTimeoutMs: positiveInt("DW_REQUEST_TIMEOUT_MS", env.DW_REQUEST_TIMEOUT_MS),
   };
 }
