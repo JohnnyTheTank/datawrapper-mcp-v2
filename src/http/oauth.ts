@@ -62,7 +62,7 @@ export function authorizationServerMetadata(o: OAuthOptions): OAuthMetadata {
     code_challenge_methods_supported: ["S256"],
     token_endpoint_auth_methods_supported: ["none"],
     scopes_supported: [SCOPE],
-    service_documentation: "https://github.com/JohnnyTheTank/datawrapper-mcp-v2#remote-server-oauth",
+    service_documentation: "https://github.com/JohnnyTheTank/datawrapper-mcp-v2#-self-host-a-remote-server",
     authorization_response_iss_parameter_supported: true,
     client_id_metadata_document_supported: true,
   } as OAuthMetadata;

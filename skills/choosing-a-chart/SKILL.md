@@ -33,7 +33,7 @@ Start from the **message**, not the data. Write the sentence the reader should r
 | Change between exactly two dates, many lines | Slope chart (lines, x ticks only at the ends) | `d3-lines`                        |
 | Age structure                                | Population pyramid (`mirror`)                 | `d3-bars-split`                   |
 | A trend with uncertainty                     | Line with a confidence band                   | `d3-lines` + `style.band`         |
-| Two units over time (Business plan only)     | Indexed lines instead of a dual axis          | `d3-lines`                        |
+| Two units over time (Business plan only)     | Two charts, small multiples, or indexed lines (instead of a dual axis) | `multiple-lines`, `d3-lines`   |
 
 ## Rules of thumb
 

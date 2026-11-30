@@ -58,11 +58,11 @@ Defaults are Datawrapper's own; "Values" lists valid or commonly used values. Pr
 | `text-annotations` | array | `[]` |  | Text labels placed on the chart. Prefer the create/update `annotations` helper — it fills required defaults. Arrays are replaced as a whole on PATCH. |
 | `valueLabels` | object | `{"enabled":false,"format":null,"placement":"outside","preventOverla…` |  | Column/line value labels: {enabled, show: 'always'\|'hover', placement: 'inside'\|'outside'\|'below', format, preventOverlap}. |
 | `x-grid` | string | `"off"` | `on`, `off`, `ticks` | Vertical grid lines / ticks. |
-| `x-grid-format` | string | `"auto"` | `auto`, `YYYY` | X axis label format ('auto' or format string). numeral.js format string: '0,0' thousands, '0.0' one decimal, '0.[0]' optional decimal, '0%' appends % (no multiplication: 7 → 7%; for 0–1 shares multiply first, e.g. number_divisor -2), '0a' abbreviate (1.2k), '$0,0' currency. For dates use dayjs tokens like 'YYYY', 'MMM YYYY'. |
+| `x-grid-format` | string | `"auto"` | `auto`, `YYYY` | X axis label format ('auto' or format string). numeral.js format string: '0,0' thousands, '0.0' one decimal, '0.[0]' optional decimal, '0%' appends % (no multiplication: 7 → 7%; for 0–1 shares multiply first, e.g. number_divisor -2), '0.0a' abbreviate (1.2k), '$0,0' currency. For dates use dayjs tokens like 'YYYY', 'MMM YYYY'. |
 | `xGridAlignment` | string | `"baseline"` | `baseline` | Column charts: x labels at the zero line or below the chart. |
 | `xGridLabelAllColumns` | boolean | `false` |  | Small multiples: x-axis labels in every panel. |
 | `y-grid` | string | `"on"` | `on`, `off`, `ticks` | Horizontal grid lines. |
-| `y-grid-format` | string | `"auto"` | `auto`, `0%`, `0.[0]%` | Y axis label format ('auto' or numeral.js format string: '0,0' thousands, '0.0' one decimal, '0.[0]' optional decimal, '0%' appends % (no multiplication: 7 → 7%; for 0–1 shares multiply first, e.g. number_divisor -2), '0a' abbreviate (1.2k), '$0,0' currency. For dates use dayjs tokens like 'YYYY', 'MMM YYYY'.) |
+| `y-grid-format` | string | `"auto"` | `auto`, `0%`, `0.[0]%` | Y axis label format ('auto' or numeral.js format string: '0,0' thousands, '0.0' one decimal, '0.[0]' optional decimal, '0%' appends % (no multiplication: 7 → 7%; for 0–1 shares multiply first, e.g. number_divisor -2), '0.0a' abbreviate (1.2k), '$0,0' currency. For dates use dayjs tokens like 'YYYY', 'MMM YYYY'.) |
 | `y-grid-label-align` | string | `"left"` | `left`, `right` | Alignment of y axis labels. |
 | `y-grid-labels` | string | `"inside"` | `auto`, `inside`, `outside`, `off` | Where y axis labels sit. |
 | `yGridLabelAllColumns` | boolean | `false` |  | Small multiples: y-axis labels in every panel. |
@@ -72,7 +72,7 @@ Defaults are Datawrapper's own; "Values" lists valid or commonly used values. Pr
 | `series-padding` | number |  |  | Grouped columns: gap between the groups in percent. |
 | `totalsLabels` | boolean |  |  | Stacked column charts: show the total above each column. |
 | `compare` | object |  |  | Column charts: compare with a second column (axes.column2): {enabled, differenceLabel}. |
-| `tooltip-number-format` | string \| null | `null` | `0%` | Number format in tooltips. numeral.js format string: '0,0' thousands, '0.0' one decimal, '0.[0]' optional decimal, '0%' appends % (no multiplication: 7 → 7%; for 0–1 shares multiply first, e.g. number_divisor -2), '0a' abbreviate (1.2k), '$0,0' currency. For dates use dayjs tokens like 'YYYY', 'MMM YYYY'. |
+| `tooltip-number-format` | string \| null | `null` | `0%` | Number format in tooltips. numeral.js format string: '0,0' thousands, '0.0' one decimal, '0.[0]' optional decimal, '0%' appends % (no multiplication: 7 → 7%; for 0–1 shares multiply first, e.g. number_divisor -2), '0.0a' abbreviate (1.2k), '$0,0' currency. For dates use dayjs tokens like 'YYYY', 'MMM YYYY'. |
 | `tooltip-x-format` | string \| null | `null` |  | Date/number format of the x value in tooltips, e.g. 'MMMM YYYY'. |
 | `chart-type-set` | boolean |  |  |  |
 | `highlights` | array | `[]` |  |  |

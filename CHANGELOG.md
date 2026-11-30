@@ -125,7 +125,7 @@ Agents built most eval charts from the tool schema alone, without opening a skil
 ### Hosting
 
 - **`STATS_EXCLUDE_USERS`:** comma-separated Datawrapper user ids left out of the usage counts, e.g. the operator's own (HTTP).
-- The Docker image runs on Node 26.
+- The Docker build stage uses Node 26 (runtime stays on distroless Node 24).
 
 ## 2.3.0 — 2026-11-30
 

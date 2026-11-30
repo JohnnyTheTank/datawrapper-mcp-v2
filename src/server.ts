@@ -192,7 +192,7 @@ async function registerKnowledge(server: McpServer, config: Config) {
         file: z
           .string()
           .optional()
-          .describe("Reference file inside the topic, e.g. 'references/d3-lines.md'."),
+          .describe("Reference file inside the topic, e.g. 'references/types/d3-lines.md'."),
       }),
       annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
     },

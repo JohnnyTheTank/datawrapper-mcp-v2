@@ -1,7 +1,7 @@
 # Findings from the Datawrapper blog
 
 Backlog of possible server improvements, derived from the blog articles recorded in
-`articles.jsonl` (394 read, 350 scanned by their embedded charts, 352 skipped by rule).
+`articles.jsonl` (390 read, 350 scanned by their embedded charts, 352 skipped by rule, 4 pending).
 Round 1: 2026-11-30.
 
 **Verification** (`verified`): `confirmed` works today as described · `changed` works, but
@@ -9,10 +9,10 @@ differently than the article says · `plan-gated` · `unverified` no evidence ye
 `guidance` design advice, not an API claim · `check` local rule, not an API claim.
 Live tests of this round: 7 creates, 9 exports, 0 publishes; all test charts deleted.
 
-## Implemented (round 1, 2026-11-30, unreleased)
+## Implemented (round 1, 2026-11-30, v2.5.0)
 
 F-001, F-003, F-004, F-007 (rotation and white icon background), G-01, G-04, G-05, G-12, C-01, C-02 —
-see CHANGELOG "Unreleased". Verified with 4 more test charts built through the server's own tools
+see CHANGELOG "2.5.0". Verified with 4 more test charts built through the server's own tools
 (4 creates, 7 exports, deleted). Learned on the way:
 
 - F-004: a category column removed with `hide_columns` no longer colors cells; it has to stay in the
@@ -22,14 +22,14 @@ see CHANGELOG "Unreleased". Verified with 4 more test charts built through the s
 - F-001: the chart-wide `connectMissingPoints` is set together with the per-line flags; only the
   per-line form was tested on its own.
 
-## Implemented (round 2, 2026-11-30, unreleased)
+## Implemented (round 2, 2026-11-30, v2.5.0)
 
 F-002, F-005, F-006, F-008, F-009, F-010, F-011, F-015, C-03, C-04, C-06, C-07. Rendered through the
 server's own tools with 4 test charts (4 creates, 4 exports, deleted). F-011 (tooltip functions) and
 F-015 (GitHub links) are local logic with unit tests only: tooltips are not part of a PNG, and the
-URL rewrite was not fetched by Datawrapper. C-05 (contrast, neon colors) is still open.
+URL rewrite was not fetched by Datawrapper. C-05 (contrast, neon colors) followed below in the same release.
 
-## Implemented (round 3, 2026-11-30, unreleased)
+## Implemented (round 3, 2026-11-30, v2.5.0)
 
 Guidance in the skills: G-02 and G-03 (covered by the "Colors" section of round 1), G-06, G-07,
 G-08, G-09, G-10, G-11, G-13, G-14, G-15, plus the notes for F-012 (right-to-left locales) and F-013

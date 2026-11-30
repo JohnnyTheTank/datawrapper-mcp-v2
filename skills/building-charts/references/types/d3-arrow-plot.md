@@ -50,10 +50,10 @@ Defaults are Datawrapper's own; "Values" lists valid or commonly used values. Pr
 | `text-annotations` | array | `[]` |  | Text labels placed on the chart. Prefer the create/update `annotations` helper — it fills required defaults. Arrays are replaced as a whole on PATCH. |
 | `thick-arrows` | boolean | `false` |  | Thicker arrows in arrow plots. |
 | `tick-position` | string | `"bottom"` | `top`, `bottom` | Axis tick position. |
-| `value-label-format` | string | `"0,0.[00]"` | `0%`, `0,0.[00]` | Format of value labels. numeral.js format string: '0,0' thousands, '0.0' one decimal, '0.[0]' optional decimal, '0%' appends % (no multiplication: 7 → 7%; for 0–1 shares multiply first, e.g. number_divisor -2), '0a' abbreviate (1.2k), '$0,0' currency. For dates use dayjs tokens like 'YYYY', 'MMM YYYY'. |
+| `value-label-format` | string | `"0,0.[00]"` | `0%`, `0,0.[00]` | Format of value labels. numeral.js format string: '0,0' thousands, '0.0' one decimal, '0.[0]' optional decimal, '0%' appends % (no multiplication: 7 → 7%; for 0–1 shares multiply first, e.g. number_divisor -2), '0.0a' abbreviate (1.2k), '$0,0' currency. For dates use dayjs tokens like 'YYYY', 'MMM YYYY'. |
 | `show-arrow-key` | boolean | `false` |  | Arrow plots: label the first arrow with the column names (start → end). |
 | `fixed-range-color` | string |  |  | Range line color with range-color 'fixed'. Color as hex string ('#c71e1d') or integer index into the theme palette (0 = first palette color). |
-| `axis-label-format` | null | `null` |  | Axis label format. numeral.js format string: '0,0' thousands, '0.0' one decimal, '0.[0]' optional decimal, '0%' appends % (no multiplication: 7 → 7%; for 0–1 shares multiply first, e.g. number_divisor -2), '0a' abbreviate (1.2k), '$0,0' currency. For dates use dayjs tokens like 'YYYY', 'MMM YYYY'. |
+| `axis-label-format` | null | `null` |  | Axis label format. numeral.js format string: '0,0' thousands, '0.0' one decimal, '0.[0]' optional decimal, '0%' appends % (no multiplication: 7 → 7%; for 0–1 shares multiply first, e.g. number_divisor -2), '0.0a' abbreviate (1.2k), '$0,0' currency. For dates use dayjs tokens like 'YYYY', 'MMM YYYY'. |
 | `date-label-format` | string | `"YYYY"` | `YYYY` |  |
 | `valueLabelFormatPercentage` | string | `"0.[0]%"` | `0.[0]%` |  |
 | `custom-colors` | object |  |  |  |

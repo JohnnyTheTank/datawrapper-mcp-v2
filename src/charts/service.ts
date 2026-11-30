@@ -123,7 +123,7 @@ export const PLAN_ONLY_TYPES: Record<string, { title: string; alternatives: stri
   "dual-axis": {
     title: "Dual-axis chart",
     alternatives:
-      "an indexed line chart (d3-lines, both series as % change from a start value), two charts next to each other, or a column chart plus a text annotation",
+      "two charts next to each other or small multiples, a scatter plot, or an indexed line chart (d3-lines, both series as % change from a start value)",
   },
   waterfall: {
     title: "Waterfall chart",

@@ -59,7 +59,7 @@ Defaults are Datawrapper's own; "Values" lists valid or commonly used values. Pr
 | `thick-arrows` | boolean | `false` |  | Thicker arrows in arrow plots. |
 | `tick-position` | string | `"top"` | `top`, `bottom` | Axis tick position. |
 | `value-label-alignment` | string | `"left"` | `left`, `right` | Value label position for bars. |
-| `value-label-format` | string | `"0,0.[00]"` | `0,0.[00]` | Format of value labels. numeral.js format string: '0,0' thousands, '0.0' one decimal, '0.[0]' optional decimal, '0%' appends % (no multiplication: 7 → 7%; for 0–1 shares multiply first, e.g. number_divisor -2), '0a' abbreviate (1.2k), '$0,0' currency. For dates use dayjs tokens like 'YYYY', 'MMM YYYY'. |
+| `value-label-format` | string | `"0,0.[00]"` | `0,0.[00]` | Format of value labels. numeral.js format string: '0,0' thousands, '0.0' one decimal, '0.[0]' optional decimal, '0%' appends % (no multiplication: 7 → 7%; for 0–1 shares multiply first, e.g. number_divisor -2), '0.0a' abbreviate (1.2k), '$0,0' currency. For dates use dayjs tokens like 'YYYY', 'MMM YYYY'. |
 | `stack-percentages` | boolean |  |  | Show stacked bars as percentages of the row total. |
 | `totals-labels` | boolean |  |  | Stacked bars: show the row total next to each bar. |
 | `totals-labels-position` | string |  | `before`, `after` | Stacked bars: where the total goes. |

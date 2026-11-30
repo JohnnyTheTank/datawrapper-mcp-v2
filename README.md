@@ -275,21 +275,21 @@ Claude: (publish_chart → you confirm) Published v1: https://datawrapper.dwcdn.
 </details>
 
 <details>
-<summary><b>🗂️ Organise</b> (11)</summary>
+<summary><b>🗂️ Organize</b> (11)</summary>
 
 | | Tool | What it does |
 |:-:|---|---|
 | ✏️ | `copy_chart` | Duplicate a chart (data, settings, annotations) as a new draft, to make variants or update a chart for a new period without touching the original. |
 | ✏️ | `move_charts` | Move one or more charts into a folder, team or workspace (bulk, up to 1,000). |
-| ✏️ | `create_folder` | Create a folder (optionally inside another folder or a team) to organise charts. |
+| ✏️ | `create_folder` | Create a folder (optionally inside another folder or a team) to organize charts. |
 | ✏️ | `update_folder` | Rename a folder and/or move it (with its subfolders and charts) under another folder, to the root, or into a team. |
 | ✏️ | `copy_folder` | Copy a folder with all its subfolders and charts (the charts become new drafts with new ids) into another folder, the root or a team. |
-| ✏️ | `delete_folder` | Delete a folder. |
+| ⚠️ | `delete_folder` | Delete a folder. |
 | 📖 | `list_folders` | Show the folder tree (personal, team and workspace folders) with folder ids and chart counts. |
 | ⚠️ | `delete_chart` | Move a chart to the trash (restorable for 30 days with restore_charts). |
 | ✏️ | `restore_charts` | Restore charts from the trash (deleted within the last 30 days). |
 | 📖 | `get_comments` | Read the comment threads on a chart (team feedback from the Datawrapper editor), with author names, dates, replies and resolved state. |
-| ✏️ | `add_comment` | Post a comment (or a reply to one) on a chart under the user's name; everyone with access to the chart sees it in the editor. |
+| ⚠️ | `add_comment` | Post a comment (or a reply to one) on a chart under the user's name; everyone with access to the chart sees it in the editor. |
 
 </details>
 <!-- END AUTOMATED TOOLS -->
@@ -315,7 +315,7 @@ The server ships expert guidance as [skills over MCP](https://modelcontextprotoc
 
 In clients that support [MCP Apps](https://github.com/modelcontextprotocol/ext-apps), chart tools open an interactive viewer right in the conversation. That includes claude.ai, Claude Desktop, ChatGPT, VS Code and Goose.
 
-1. **Preview** — the rendered chart, with desktop/mobile and light/dark toggles.
+1. **Preview** — the rendered chart, with desktop/mobile, light/dark and **Chart only** toggles.
 2. **Edit ↗** — opens the chart in the Datawrapper editor for fine-tuning by hand.
 3. **PNG ↓** — exports the current view.
 4. **Publish** — asks for confirmation, then shows the embed code and a **Live ↗** link.
@@ -419,7 +419,7 @@ For local and self-hosted servers (the hosted server uses the defaults).
 | `DATAWRAPPER_API_KEY`    | —                      | Datawrapper API token (stdio and `MCP_AUTH=none`)                                           |
 | `DW_MCP_INSTRUCTIONS`    | —                      | House style added to the server instructions, e.g. *“Always use theme X, byline Data Team”* |
 | `DW_PREVIEW`             | `auto`                 | PNG preview after create/update/publish: `auto` (= `always`) or `never`                     |
-| `DW_REQUIRE_ELICITATION` | `false`                | `true` = publish/unpublish/delete, comments and external data URLs only through the client's confirmation dialog |
+| `DW_REQUIRE_ELICITATION` | `false`                | `true` = publish/unpublish/delete, comments, bulk copies (> 5 charts) and external data URLs only through the client's confirmation dialog |
 | `DW_EXPORT_DIR`          | `./exports`            | Where `export_chart(save_to)` writes files (stdio only)                                     |
 | `DW_REQUEST_TIMEOUT_MS`  | `30000`                | Timeout per Datawrapper API request (synchronous exports: three times as long)              |
 | `PUBLIC_URL`             | `http://HOST:PORT`     | Public base URL of the HTTP server (OAuth issuer and resource)                              |
@@ -431,9 +431,10 @@ For local and self-hosted servers (the hosted server uses the defaults).
 | `TRUST_CLIENT_IP_HEADER` | —                      | Header the platform sets to the client's address on every request (Fly: `Fly-Client-IP`)    |
 | `RATE_LIMIT_PER_MINUTE`  | `240`                  | Requests per minute per user on `/mcp`                                                      |
 | `ALLOW_RAW_TOKENS`       | `false`                | Accept a Datawrapper token directly as `Bearer` — private deployments only                  |
+| `MCP_AUTH`               | —                      | Set to `none` for local single-user HTTP without OAuth (loopback only, uses `DATAWRAPPER_API_KEY`) |
 | `ALLOWED_HOSTS`          | —                      | Extra `Host` header names (reverse proxies); loopback names are served only by a local server |
 | `IMPRINT_URL`            | —                      | Operator's imprint / legal notice, linked from every page (HTTP)                            |
-| `PRIVACY_URL`            | built-in `/privacy`    | Your own privacy policy; `/privacy` then redirects there (HTTP)                             |
+| `PRIVACY_URL`            | built-in `/privacy`    | Your own privacy policy; `/privacy` then redirects there (recommended when self-hosting, HTTP) |
 | `STATS_TOKEN`            | —                      | Enables `GET /stats` (usage counts per day and month) with this `Bearer` token (HTTP)       |
 | `STATS_DIR`              | —                      | Directory (a mounted volume) that keeps the usage counts across restarts (HTTP)             |
 | `STATS_SECRET`           | from `OAUTH_SECRET`    | Key for the user hashes of the usage counts and for the handover between processes (HTTP)   |
@@ -446,7 +447,7 @@ For local and self-hosted servers (the hosted server uses the defaults).
 
 *Where the counts live.* By default in memory. When the server shuts down (`SIGTERM`), it sends its counts to `POST /stats/handover` on its own public URL, which the platform routes to the process that replaces it; that process reports them as its own from then on. A blue-green or rolling deploy therefore loses nothing and counts nobody twice. The handover needs `OAUTH_SECRET` or `STATS_SECRET` (the bearer token is derived from it) and a successor that is already serving: a crash, or a restart of the only machine, starts from zero. With `STATS_DIR` the counts are files in a directory (a mounted volume) that all processes share, and a restart of a single machine keeps them too; a pre-2.5 `STATS_FILE` keeps working, its counts are taken over into `<STATS_FILE>.d`.
 
-*Reading them.* A summary line is logged at the end of each day; `curl -H "Authorization: Bearer $STATS_TOKEN" https://…/stats?days=30` returns the counts as JSON (`days`, `months`; `includes` lists the earlier processes whose counts are part of the report). The public instance has them copied hourly and before every deploy by `.github/workflows/stats.yml` into an encrypted file on the `stats` branch, which keeps the history and is the source of the dashboard (`node scripts/collect-stats.ts show` with `STATS_ENC_KEY` decrypts it). After a crash the file still has what was collected before it; such a day is marked in the dashboard. `npm run stats` opens the local dashboard with an "Exclude admins" switch (key from `.env`; its “Fetch latest” button runs the workflow through the logged-in `gh` CLI).
+*Reading them.* A summary line is logged at the end of each day; `curl -H "Authorization: Bearer $STATS_TOKEN" https://…/stats?days=30` returns the counts as JSON (`days`, `months`; `includes` lists the earlier processes whose counts are part of the report). The public instance has them copied hourly and before every deploy by `.github/workflows/stats.yml` into an encrypted file on the `stats` branch, which keeps the history and is the source of the dashboard (`node scripts/collect-stats.ts show` with `STATS_ENC_KEY` decrypts it; requires Node 23.6+). After a crash the file still has what was collected before it; such a day is marked in the dashboard. `npm run stats` opens the local dashboard with an "Exclude admins" switch (key from `.env`; its “Fetch latest” button runs the workflow through the logged-in `gh` CLI).
 
 ## 🏗️ Architecture
 
@@ -465,11 +466,11 @@ The option catalog in `src/catalog/` comes from Datawrapper's own `defaultMetada
 > [!IMPORTANT]
 > Your Datawrapper token never appears in tool schemas, results or logs. On a remote server it exists only inside AES-256-GCM-encrypted tokens.
 
-- **Confirmation for consequential actions** — publish, unpublish, delete, comments and new external data URLs (which Datawrapper's servers then fetch) need the user's OK: an explicit `user_confirmed` flag after they agreed in the chat, otherwise the client's confirmation dialog (MCP elicitation). Permanent deletion accepts only the dialog; deleting goes to the trash first.
+- **Confirmation for consequential actions** — publish, unpublish, delete (charts and folders), comments, bulk copies (> 5 charts) and new external data URLs (which Datawrapper's servers then fetch) need the user's OK: an explicit `user_confirmed` flag after they agreed in the chat, otherwise the client's confirmation dialog (MCP elicitation). Permanent deletion accepts only the dialog; deleting goes to the trash first.
 - **Prompt injection** — chart data, comments and charts shared by others can contain text aimed at the AI. The `user_confirmed` flag is set by the model, so on a self-hosted server `DW_REQUIRE_ELICITATION=true` makes every consequential action wait for a human in the client's dialog (clients without dialogs can then not publish or delete).
-- **Least privilege** — the token only needs `chart:read` `chart:write` `folder:read` `folder:write`; `auth:write` (one-time sign-in links) and `auth:read` are optional.
+- **Least privilege** — the token only needs `chart:read` `chart:write` `folder:read` `folder:write`; `team:read` (team folders), `auth:read` (token scopes in `whoami`) and `auth:write` (one-time sign-in links) are optional.
 - **OAuth 2.1** — PKCE (S256), single-use codes, audience-bound 1 h access tokens, refresh tokens re-checked against Datawrapper, connections end 180 days after sign-in, Client ID Metadata Documents and dynamic registration. The consent page names a client by the domain that published its metadata; self-chosen names of registered clients are marked unverified.
-- **Hardening** — Host/Origin validation (DNS rebinding), HSTS on https, per-token and per-IP rate limits (IPv6 per /64; claude.ai's shared egress gets its own tier), strict CSP on the consent page, no token passthrough by default, metadata documents fetched only from public addresses with the checked DNS answer pinned (failed fetches are not retried for a minute).
+- **Hardening** — Host/Origin validation (DNS rebinding), HSTS on https, per-user and per-IP rate limits (IPv6 per /64; claude.ai's shared egress gets its own tier), strict CSP on the consent page, no token passthrough by default, metadata documents fetched only from public addresses with the checked DNS answer pinned (failed fetches are not retried for a minute).
 - **Limits of the stateless design** — refresh-token reuse is not detected, and single-use codes are tracked per instance. Revoke access any time by deleting the token in Datawrapper.
 
 Found a vulnerability? Please report it privately — see [SECURITY.md](SECURITY.md).

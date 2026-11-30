@@ -49,13 +49,13 @@ Defaults are Datawrapper's own; "Values" lists valid or commonly used values. Pr
 | `sort-range` | object | `{"enabled":false,"by":"start"}` |  | Sort rows: {enabled, by: 'start'\|'end'\|'diff'\|'change'}. |
 | `text-annotations` | array | `[]` |  | Text labels placed on the chart. Prefer the create/update `annotations` helper — it fills required defaults. Arrays are replaced as a whole on PATCH. |
 | `tick-position` | string | `"bottom"` | `top`, `bottom` | Axis tick position. |
-| `value-label-format` | string | `"0,0.[00]"` | `0,0.[00]`, `0%`, `1,000` | Format of value labels. numeral.js format string: '0,0' thousands, '0.0' one decimal, '0.[0]' optional decimal, '0%' appends % (no multiplication: 7 → 7%; for 0–1 shares multiply first, e.g. number_divisor -2), '0a' abbreviate (1.2k), '$0,0' currency. For dates use dayjs tokens like 'YYYY', 'MMM YYYY'. |
+| `value-label-format` | string | `"0,0.[00]"` | `0,0.[00]`, `0%`, `1,000` | Format of value labels. numeral.js format string: '0,0' thousands, '0.0' one decimal, '0.[0]' optional decimal, '0%' appends % (no multiplication: 7 → 7%; for 0–1 shares multiply first, e.g. number_divisor -2), '0.0a' abbreviate (1.2k), '$0,0' currency. For dates use dayjs tokens like 'YYYY', 'MMM YYYY'. |
 | `color-category` | object |  |  | Per-series/category colors: {map: {'<series or category>': '#hex'}, categoryLabels, categoryOrder, excludeFromKey}. Use the exact column header or category value as key. |
 | `color-by-column` | boolean |  |  | Color bars by a category column (set axes.colors to the column). |
 | `stack-color-legend` | boolean |  |  | Stack legend items vertically instead of inline. |
 | `thick-arrows` | boolean |  |  | Thicker arrows in arrow plots. |
 | `legendType` | string | `"labelFirstRange"` | `labelFirstRange` | Range plots: 'labelFirstRange' labels the first range instead of a key. |
-| `axis-label-format` | string \| null | `null` |  | Axis label format. numeral.js format string: '0,0' thousands, '0.0' one decimal, '0.[0]' optional decimal, '0%' appends % (no multiplication: 7 → 7%; for 0–1 shares multiply first, e.g. number_divisor -2), '0a' abbreviate (1.2k), '$0,0' currency. For dates use dayjs tokens like 'YYYY', 'MMM YYYY'. |
+| `axis-label-format` | string \| null | `null` |  | Axis label format. numeral.js format string: '0,0' thousands, '0.0' one decimal, '0.[0]' optional decimal, '0%' appends % (no multiplication: 7 → 7%; for 0–1 shares multiply first, e.g. number_divisor -2), '0.0a' abbreviate (1.2k), '$0,0' currency. For dates use dayjs tokens like 'YYYY', 'MMM YYYY'. |
 | `base-color2` | number \| string | `3` | `3`, `#c71e1d`, `#fa8c00` |  |
 | `date-label-format` | string | `"YYYY"` | `YYYY` |  |
 | `chart-type-set` | boolean |  |  |  |

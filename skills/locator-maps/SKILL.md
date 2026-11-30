@@ -56,7 +56,7 @@ On all markers: `show_on: "desktop"|"mobile"` shows a marker on one screen size 
 
 Coordinates: get them from the user, a geocoder or known landmarks — never guess. Lat/lon order is a classic bug: Berlin is lat 52.5, lon 13.4.
 
-Limits: at most 500 point markers and 2 MB of marker data; many area markers slow the map and can break image export — merge them into multi-polygons. Layering: points and arrows are always on top; among areas and lines the list order decides — earlier markers are drawn on top of later ones — and an area below another loses its tooltip. A hatched "outside" look: a large area with `pattern: "vertical"` last, the country as a white area with a stroke before it.
+Limits: at most 500 point markers, 30 boundary markers per call (OpenStreetMap lookups), 1,000 markers total and 2 MB of marker data; many area markers slow the map and can break image export — merge them into multi-polygons. Layering: points and arrows are always on top; among areas and lines the list order decides — earlier markers are drawn on top of later ones — and an area below another loses its tooltip. A hatched "outside" look: a large area with `pattern: "vertical"` last, the country as a white area with a stroke before it.
 
 ## View
 

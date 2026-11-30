@@ -107,6 +107,7 @@ export function privacyPage(p: { host: string; legal?: LegalLinks; stars?: numbe
 <h2>Recipients</h2>
 <ul>
 <li><strong>Datawrapper GmbH</strong> (Berlin, Germany) — receives the requests you make; see <a href="https://www.datawrapper.de/privacy" rel="noopener noreferrer">Datawrapper's privacy policy</a>.</li>
+<li><strong>OpenStreetMap Nominatim</strong> — only when you use <code>boundary</code> markers on a locator map, the requested region name is sent to look up its outline (no token or account data).</li>
 <li><strong>Fly.io, Inc.</strong> (USA) — hosting; the server runs in Frankfurt, Germany. See <a href="https://fly.io/legal/privacy-policy" rel="noopener noreferrer">Fly.io's privacy policy</a>.</li>
 <li>Your AI provider processes what you type and what the tools return under its own terms.</li>
 </ul>

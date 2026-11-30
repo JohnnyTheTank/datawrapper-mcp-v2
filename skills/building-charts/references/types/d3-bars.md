@@ -34,7 +34,7 @@ Defaults are Datawrapper's own; "Values" lists valid or commonly used values. Pr
 | `dark-mode-invert` | boolean |  |  | Automatically adapt custom colors for dark mode. |
 | `highlighted-series` | array |  |  | Series (column names) to highlight; all others are drawn in grey. Great for focusing on 1–3 lines. |
 | `highlighted-values` | array |  |  | Category values (row labels) to highlight in bar/column charts. |
-| `value-label-format` | string | `"0,0.[00]"` | `0,0.[00]`, `0.0`, `0.00`, `0.0%`, `0%`, `0.00%`, `0` | Format of value labels. numeral.js format string: '0,0' thousands, '0.0' one decimal, '0.[0]' optional decimal, '0%' appends % (no multiplication: 7 → 7%; for 0–1 shares multiply first, e.g. number_divisor -2), '0a' abbreviate (1.2k), '$0,0' currency. For dates use dayjs tokens like 'YYYY', 'MMM YYYY'. |
+| `value-label-format` | string | `"0,0.[00]"` | `0,0.[00]`, `0.0`, `0.00`, `0.0%`, `0%`, `0.00%`, `0` | Format of value labels. numeral.js format string: '0,0' thousands, '0.0' one decimal, '0.[0]' optional decimal, '0%' appends % (no multiplication: 7 → 7%; for 0–1 shares multiply first, e.g. number_divisor -2), '0.0a' abbreviate (1.2k), '$0,0' currency. For dates use dayjs tokens like 'YYYY', 'MMM YYYY'. |
 | `base-color` | number \| string | `0` |  | Default color of all bars/lines/symbols. Color as hex string ('#c71e1d') or integer index into the theme palette (0 = first palette color). |
 | `background` | boolean | `false` |  | Draw a light background bar behind each bar (good for percentages). |
 | `block-labels` | boolean | `false` |  | Put category labels on their own line above the bar (good for long labels). |
@@ -66,7 +66,7 @@ Defaults are Datawrapper's own; "Values" lists valid or commonly used values. Pr
 | `stack-percentages` | boolean |  |  | Show stacked bars as percentages of the row total. |
 | `totals-labels` | boolean |  |  | Stacked bars: show the row total next to each bar. |
 | `totals-labels-position` | string |  | `before`, `after` | Stacked bars: where the total goes. |
-| `axis-label-format` | string \| null | `null` |  | Axis label format. numeral.js format string: '0,0' thousands, '0.0' one decimal, '0.[0]' optional decimal, '0%' appends % (no multiplication: 7 → 7%; for 0–1 shares multiply first, e.g. number_divisor -2), '0a' abbreviate (1.2k), '$0,0' currency. For dates use dayjs tokens like 'YYYY', 'MMM YYYY'. |
+| `axis-label-format` | string \| null | `null` |  | Axis label format. numeral.js format string: '0,0' thousands, '0.0' one decimal, '0.[0]' optional decimal, '0%' appends % (no multiplication: 7 → 7%; for 0–1 shares multiply first, e.g. number_divisor -2), '0.0a' abbreviate (1.2k), '$0,0' currency. For dates use dayjs tokens like 'YYYY', 'MMM YYYY'. |
 | `force-grid` | boolean | `false` |  |  |
 | `date-label-format` | string | `"YYYY"` | `YYYY` |  |
 | `label-margin` | number |  |  |  |
