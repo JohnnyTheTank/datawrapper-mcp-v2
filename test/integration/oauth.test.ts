@@ -197,7 +197,7 @@ describe("OAuth 2.1 authorization server", () => {
     );
     expect(new URL(noPkce.headers.get("location")!).searchParams.get("error")).toBe("invalid_request");
     const wrongRes = await req(
-      `/authorize?${new URLSearchParams({ response_type: "code", client_id, redirect_uri: REDIRECT, code_challenge: "x", code_challenge_method: "S256", resource: "https://other.example/mcp" })}`,
+      `/authorize?${new URLSearchParams({ response_type: "code", client_id, redirect_uri: REDIRECT, code_challenge: "x".repeat(43), code_challenge_method: "S256", resource: "https://other.example/mcp" })}`,
     );
     expect(new URL(wrongRes.headers.get("location")!).searchParams.get("error")).toBe("invalid_target");
     const forged = await req(

@@ -295,7 +295,16 @@ export async function buildChart(
   if (input.intro !== undefined) d.intro = input.intro;
   if (input.byline !== undefined) d.byline = input.byline;
   if (input.source_name !== undefined) d["source-name"] = input.source_name;
-  if (input.source_url !== undefined) d["source-url"] = input.source_url;
+  if (input.source_url !== undefined) {
+    // A link people click in the chart footer: web links only ("example.org/data" stays as given).
+    const scheme = input.source_url
+      .trim()
+      .match(/^([a-z][a-z0-9+.-]*):/i)?.[1]
+      ?.toLowerCase();
+    if (scheme && scheme !== "http" && scheme !== "https" && !/^[^/]+:\d/.test(input.source_url.trim()))
+      throw new ChartInputError("source_url must be an http(s) link.");
+    d["source-url"] = input.source_url;
+  }
   if (input.alt_text !== undefined) d["aria-description"] = input.alt_text;
   if (input.notes !== undefined) meta.annotate!.notes = input.notes;
 

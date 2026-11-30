@@ -1,5 +1,6 @@
 /** Publishing, export and deletion — the consequential actions, all with explicit confirmation. */
-import { lstat, mkdir, realpath, writeFile } from "node:fs/promises";
+import { constants } from "node:fs";
+import { lstat, mkdir, open, realpath } from "node:fs/promises";
 import { isAbsolute, relative, resolve } from "node:path";
 import type { CallToolResult } from "@modelcontextprotocol/server";
 import * as z from "zod/v4";
@@ -71,7 +72,18 @@ export async function saveExport(
   if (present?.isSymbolicLink() || present?.isDirectory()) return outside;
   if (present && !overwrite)
     return { error: `${file} already exists. Pass overwrite: true to replace it, or another save_to name.` };
-  await writeFile(file, bytes, { flag: overwrite ? "w" : "wx" });
+  // O_NOFOLLOW: a symlink put at this name after the check above is not written through.
+  const flags =
+    constants.O_WRONLY |
+    constants.O_CREAT |
+    (overwrite ? constants.O_TRUNC : constants.O_EXCL) |
+    (constants.O_NOFOLLOW ?? 0);
+  const handle = await open(file, flags, 0o644);
+  try {
+    await handle.writeFile(bytes);
+  } finally {
+    await handle.close();
+  }
   return { file };
 }
 

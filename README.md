@@ -431,7 +431,7 @@ For local and self-hosted servers (the hosted server uses the defaults).
 | `TRUST_CLIENT_IP_HEADER` | —                      | Header the platform sets to the client's address on every request (Fly: `Fly-Client-IP`)    |
 | `RATE_LIMIT_PER_MINUTE`  | `240`                  | Requests per minute per user on `/mcp`                                                      |
 | `ALLOW_RAW_TOKENS`       | `false`                | Accept a Datawrapper token directly as `Bearer` — private deployments only                  |
-| `ALLOWED_HOSTS`          | —                      | Extra `Host` header names (reverse proxies)                                                 |
+| `ALLOWED_HOSTS`          | —                      | Extra `Host` header names (reverse proxies); loopback names are served only by a local server |
 | `IMPRINT_URL`            | —                      | Operator's imprint / legal notice, linked from every page (HTTP)                            |
 | `PRIVACY_URL`            | built-in `/privacy`    | Your own privacy policy; `/privacy` then redirects there (HTTP)                             |
 | `STATS_TOKEN`            | —                      | Enables `GET /stats` (usage counts per day and month) with this `Bearer` token (HTTP)       |

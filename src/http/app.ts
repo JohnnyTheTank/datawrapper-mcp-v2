@@ -91,6 +91,8 @@ export interface HttpOptions {
    * its successor. Off without it and with a store that all processes share.
    */
   statsHandoverToken?: string;
+  /** Further handover tokens to accept: those of a predecessor that still ran with an earlier secret. */
+  statsHandoverTokensPrevious?: string[];
   fetch?: typeof fetch;
   /** Largest accepted `/mcp` request body in bytes (default `MCP_BODY_LIMIT`). */
   mcpBodyLimit?: number;
@@ -141,7 +143,13 @@ export function createHttpApp(config: Config, opts: HttpOptions) {
     : undefined;
   const allowRaw = opts.allowRawTokens ?? false;
   const limiter = new RateLimiter(opts.rateLimitPerMinute ?? 240);
-  const allowedHosts = [base.hostname, "localhost", "127.0.0.1", ...(opts.allowedHosts ?? [])];
+  // Loopback names are served only by a local server: a public one answers for its own names.
+  const bare = (h: string) => h.replace(/^\[|\]$/g, "").toLowerCase();
+  const loopbackNames = ["localhost", "127.0.0.1", "::1"];
+  const localNames = loopbackNames.includes(bare(base.hostname)) ? loopbackNames : [];
+  const allowedHosts = [bare(base.hostname), ...localNames, ...(opts.allowedHosts ?? []).map(bare)];
+  // Origin headers write IPv6 hosts in brackets.
+  const allowedOrigins = [...new Set(allowedHosts.flatMap((h) => (h.includes(":") ? [h, `[${h}]`] : [h])))];
 
   const handler = createMcpHandler(
     (ctx) =>
@@ -294,12 +302,7 @@ export function createHttpApp(config: Config, opts: HttpOptions) {
   const mcpAuth = new WeakMap<object, { auth: AuthInfo; key: string }>();
   app.use("/mcp", async (c, next) => {
     const req = c.req.raw;
-    const badOrigin = originValidationResponse(req, [
-      base.hostname,
-      "localhost",
-      "127.0.0.1",
-      ...(opts.allowedHosts ?? []),
-    ]);
+    const badOrigin = originValidationResponse(req, allowedOrigins);
     if (badOrigin) return badOrigin;
     if (!opts.noAuth) {
       const auth = await gate(req);
@@ -500,8 +503,11 @@ export function createHttpApp(config: Config, opts: HttpOptions) {
   app.use("/stats/handover", async (c, next) => {
     if (!opts.stats || !opts.statsHandoverToken || opts.stats.store.durable) return c.notFound();
     const auth = c.req.header("authorization") ?? "";
-    if (!auth.startsWith("Bearer ") || !sameSecret(auth.slice(7).trim(), opts.statsHandoverToken))
-      return c.json({ error: "unauthorized" }, 401, { "WWW-Authenticate": "Bearer" });
+    const sent = auth.startsWith("Bearer ") ? auth.slice(7).trim() : undefined;
+    const accepted = [opts.statsHandoverToken, ...(opts.statsHandoverTokensPrevious ?? [])];
+    // Every candidate is compared, so the time taken does not tell which one matched.
+    const ok = sent !== undefined && accepted.map((t) => sameSecret(sent, t)).some(Boolean);
+    if (!ok) return c.json({ error: "unauthorized" }, 401, { "WWW-Authenticate": "Bearer" });
     await next();
   });
   app.use("/stats/handover", bodyLimit({ maxSize: 64 * 1024 * 1024 }));
@@ -590,9 +596,19 @@ export async function startHttpServer(config: Config): Promise<void> {
   const statsKey: string | Buffer | undefined =
     process.env.STATS_SECRET ||
     (oauthSecret ? createHmac("sha256", oauthSecret).update("datawrapper-mcp/stats/v1").digest() : undefined);
-  const statsHandoverToken = statsKey
-    ? createHmac("sha256", statsKey).update("datawrapper-mcp/stats/handover/v1").digest("hex")
-    : undefined;
+  const handoverToken = (key: string | Buffer) =>
+    createHmac("sha256", key).update("datawrapper-mcp/stats/handover/v1").digest("hex");
+  const statsHandoverToken = statsKey ? handoverToken(statsKey) : undefined;
+  const previousSecrets = (process.env.OAUTH_SECRET_PREVIOUS ?? "")
+    .split(",")
+    .map((s) => s.trim())
+    .filter(Boolean);
+  // During a rotation of OAUTH_SECRET the predecessor still signs with the earlier secret.
+  const statsHandoverTokensPrevious = process.env.STATS_SECRET
+    ? []
+    : previousSecrets.map((s) =>
+        handoverToken(createHmac("sha256", s).update("datawrapper-mcp/stats/v1").digest()),
+      );
   const stats = new UsageStats({
     store: statsStore,
     secret: statsKey,
@@ -609,9 +625,7 @@ export async function startHttpServer(config: Config): Promise<void> {
     noAuth,
     publicUrl,
     oauthSecret,
-    oauthSecretPrevious: process.env.OAUTH_SECRET_PREVIOUS?.split(",")
-      .map((s) => s.trim())
-      .filter(Boolean),
+    oauthSecretPrevious: previousSecrets,
     allowRawTokens: process.env.ALLOW_RAW_TOKENS === "true",
     trustProxyHops: intEnv("TRUST_PROXY_HOPS", 0),
     trustClientIpHeader: process.env.TRUST_CLIENT_IP_HEADER?.trim() || undefined,
@@ -628,6 +642,7 @@ export async function startHttpServer(config: Config): Promise<void> {
     countryLookup,
     statsToken: process.env.STATS_TOKEN || undefined,
     statsHandoverToken,
+    statsHandoverTokensPrevious,
     statsExcludeUsers: idList(process.env.STATS_EXCLUDE_USERS),
     statsAdminUsers: idList(process.env.STATS_ADMIN_USERS),
   });

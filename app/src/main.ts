@@ -94,6 +94,7 @@ function showPlaceholder(text: string, loading = false) {
 
 /** Ask the host to open a URL; hosts without link support get a message instead of a silent failure. */
 function openExternal(url: string) {
+  if (!/^https:\/\//i.test(url)) return;
   app.openLink({ url }).catch(() => setMsg(`Open ${url} in your browser.`));
 }
 

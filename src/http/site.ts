@@ -172,7 +172,7 @@ export const SITE_SCRIPT_HASH = `sha256-${createHash("sha256").update(SITE_SCRIP
 export function pageCsp(script = false): string {
   return [
     "default-src 'none'",
-    "style-src 'self' 'unsafe-inline'",
+    "style-src 'self'",
     "img-src 'self'",
     "font-src 'self'",
     "manifest-src 'self'",

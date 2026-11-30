@@ -3,7 +3,7 @@
  * Datawrapper client bound to the caller's token.
  */
 import { readFile } from "node:fs/promises";
-import { resolve } from "node:path";
+import { isAbsolute, relative, resolve } from "node:path";
 import { RESOURCE_MIME_TYPE, registerAppResource } from "@modelcontextprotocol/ext-apps/server";
 import {
   completable,
@@ -202,7 +202,8 @@ async function registerKnowledge(server: McpServer, config: Config) {
       const rel = file ?? "SKILL.md";
       const root = resolve(config.skillsDir, topic);
       const path = resolve(root, rel);
-      if (!path.startsWith(`${root}/`))
+      const inside = relative(root, path);
+      if (!inside || inside.startsWith("..") || isAbsolute(inside))
         return text("file must be inside the topic folder.", { isError: true });
       try {
         const body = await readFile(path, "utf8");

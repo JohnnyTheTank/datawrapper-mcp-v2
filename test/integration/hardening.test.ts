@@ -2,7 +2,7 @@
  * Input that must not reach shared state or unbounded work: reserved key names, sheet URLs,
  * repeated arcs in a basemap, flag values in embed code, bodies of unauthenticated requests.
  */
-import { mkdir, mkdtemp, readdir, rm, symlink } from "node:fs/promises";
+import { mkdir, mkdtemp, readdir, readFile, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -19,7 +19,7 @@ import {
 } from "../../src/http/clients.js";
 import { deriveKeys, seal } from "../../src/http/crypto.js";
 import { UsageStats } from "../../src/http/stats.js";
-import { MAX_BOUNDARIES, resolveBoundaries } from "../../src/maps/boundaries.js";
+import { createRateGate, MAX_BOUNDARIES, resolveBoundaries } from "../../src/maps/boundaries.js";
 import { MAX_RING_POINTS, prepareTopology } from "../../src/maps/topojson.js";
 import { applyMergePatch, keyed, mergePatches, setPath, splitPath } from "../../src/metadata/merge.js";
 import { saveExport } from "../../src/tools/publish.js";
@@ -519,5 +519,142 @@ describe("local exports and lookups", () => {
       }),
     ).rejects.toThrow(/at most 30/);
     expect(fetched).toEqual([]);
+  });
+});
+
+describe("remaining hardening", () => {
+  const BASE = "https://mcp.example.com";
+  const config = () => ({ ...loadConfig({ ...process.env, DW_PREVIEW: "never" }), token: undefined });
+
+  it("a public server does not answer for loopback names, a local one does", async () => {
+    const hosted = createHttpApp(config(), { publicUrl: new URL(BASE), oauthSecret: "x".repeat(40) }).app;
+    const local = createHttpApp(config(), {
+      publicUrl: new URL("http://localhost:3000"),
+      oauthSecret: "x".repeat(40),
+    }).app;
+    const status = async (app: typeof hosted, host: string) =>
+      (await app.request("http://internal/privacy", { headers: { host } })).status;
+    expect(await status(hosted, "mcp.example.com")).toBe(200);
+    for (const host of ["localhost", "localhost:3000", "127.0.0.1:3000", "[::1]:3000"])
+      expect(await status(hosted, host), host).toBe(403);
+    for (const host of ["localhost:3000", "127.0.0.1:3000", "[::1]:3000"])
+      expect(await status(local, host), host).toBe(200);
+    // Browsers on another site are refused on /mcp; so is a page on the visitor's own machine.
+    const origin = async (app: typeof hosted, base: string, value: string) =>
+      (
+        await app.request(`${base}/mcp`, {
+          method: "POST",
+          headers: { origin: value, "content-type": "application/json" },
+          body: "{}",
+        })
+      ).status;
+    expect(await origin(hosted, BASE, "http://localhost:5173")).toBe(403);
+    expect(await origin(hosted, BASE, BASE)).toBe(401);
+    expect(await origin(local, "http://localhost:3000", "http://localhost:5173")).toBe(401);
+  });
+
+  it("the consent page needs a well-formed S256 challenge", async () => {
+    const { app } = createHttpApp(config(), { publicUrl: new URL(BASE), oauthSecret: "x".repeat(40) });
+    const { client_id } = (await (
+      await app.request(`${BASE}/register`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ redirect_uris: ["https://client.example/cb"] }),
+      })
+    ).json()) as { client_id: string };
+    const authorize = (code_challenge: string) =>
+      app.request(
+        `${BASE}/authorize?${new URLSearchParams({
+          response_type: "code",
+          client_id,
+          redirect_uri: "https://client.example/cb",
+          code_challenge,
+          code_challenge_method: "S256",
+        })}`,
+      );
+    expect((await authorize("x".repeat(43))).status).toBe(200);
+    for (const bad of ["x", "x".repeat(42), `${"x".repeat(42)}=`, "x".repeat(44)]) {
+      const res = await authorize(bad);
+      expect(res.status, bad).toBe(302);
+      expect(new URL(res.headers.get("location")!).searchParams.get("error")).toBe("invalid_request");
+    }
+  });
+
+  it("takes the counts of a predecessor that still used the earlier secret", async () => {
+    const app = createHttpApp(config(), {
+      publicUrl: new URL(BASE),
+      oauthSecret: "x".repeat(40),
+      stats: new UsageStats({ secret: "s", log: () => {} }),
+      statsHandoverToken: "current-token",
+      statsHandoverTokensPrevious: ["earlier-token"],
+    }).app;
+    const send = async (token: string) =>
+      (
+        await app.request(`${BASE}/stats/handover`, {
+          method: "POST",
+          headers: { authorization: `Bearer ${token}`, "content-type": "application/json" },
+          body: JSON.stringify({ v: 2, from: "predecessor-1", includes: [], objects: {} }),
+        })
+      ).status;
+    expect(await send("current-token")).toBe(200);
+    expect(await send("earlier-token")).toBe(200);
+    expect(await send("another-token")).toBe(401);
+  });
+
+  it("pages allow no inline styles", async () => {
+    const { app } = createHttpApp(config(), { publicUrl: new URL(BASE), oauthSecret: "x".repeat(40) });
+    for (const path of ["/", "/privacy", "/authorize"]) {
+      const res = await app.request(`${BASE}${path}`, { headers: { accept: "text/html" } });
+      const html = await res.text();
+      expect(res.headers.get("content-security-policy"), path).toContain("style-src 'self';");
+      expect(html, path).not.toMatch(/<style\b|\sstyle=/);
+    }
+  });
+
+  it("source_url takes web links only", async () => {
+    const fake = api();
+    session = await connect(fake);
+    const create = (source_url: string) =>
+      session!.call("create_chart", { type: "bars", title: "t", data: { csv: "a,b\nx,1" }, source_url });
+    for (const bad of ["javascript:alert(1)", "data:text/html,x", " JavaScript:alert(1)"])
+      expect((await create(bad)).isError, bad).toBe(true);
+    expect(fake.calls).toEqual([]);
+    for (const good of ["https://example.org/data", "example.org/data", "example.org:8080/data"])
+      expect((await create(good)).isError, good).toBeFalsy();
+  });
+
+  it("an export does not write through a symlink at the file name", async () => {
+    const base = await mkdtemp(join(tmpdir(), "dw-hardening-"));
+    try {
+      const dir = join(base, "exports");
+      await mkdir(dir);
+      const target = join(base, "target.png");
+      await writeFile(target, "keep");
+      await symlink(target, join(dir, "chart.png"));
+      const res = await saveExport(dir, "chart", "png", new Uint8Array([1]), true);
+      expect(res).toHaveProperty("error");
+      expect(await readFile(target, "utf8")).toBe("keep");
+      // Plain files: created, kept without overwrite, replaced with it.
+      expect(await saveExport(dir, "plain", "png", new TextEncoder().encode("one"), false)).toHaveProperty(
+        "file",
+      );
+      expect(await saveExport(dir, "plain", "png", new TextEncoder().encode("two"), false)).toHaveProperty(
+        "error",
+      );
+      expect(await saveExport(dir, "plain", "png", new TextEncoder().encode("2"), true)).toHaveProperty(
+        "file",
+      );
+      expect(await readFile(join(dir, "plain.png"), "utf8")).toBe("2");
+    } finally {
+      await rm(base, { recursive: true, force: true });
+    }
+  });
+
+  it("the lookup gate refuses to queue beyond its limit", async () => {
+    const gate = createRateGate(50, 120);
+    await gate();
+    const queued = [gate(), gate(), gate()]; // waits of 50, 100 and 150 ms
+    await expect(queued[2]).rejects.toThrow(/queued up/);
+    await Promise.all(queued.slice(0, 2));
   });
 });

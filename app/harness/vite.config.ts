@@ -54,6 +54,16 @@ function liveServer(): Plugin {
           res.end();
           return;
         }
+        // Tool calls run with the token from .env: only the harness page itself may send them.
+        const origin = req.headers.origin;
+        if (
+          (origin && new URL(origin).host !== req.headers.host) ||
+          !req.headers["content-type"]?.includes("application/json")
+        ) {
+          res.statusCode = 403;
+          res.end();
+          return;
+        }
         try {
           const { name, arguments: args } = JSON.parse(await readBody(req));
           client ??= connect();

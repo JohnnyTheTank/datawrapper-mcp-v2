@@ -254,6 +254,19 @@ export function mountOAuth(app: Hono, o: OAuthOptions) {
         iss,
       );
     }
+    // An S256 challenge is the unpadded base64url of 32 bytes; anything else could never be met.
+    if (!/^[A-Za-z0-9_-]{43}$/.test(q.code_challenge)) {
+      return redirectWith(
+        c,
+        q.redirect_uri,
+        {
+          error: "invalid_request",
+          error_description: "code_challenge must be the base64url SHA-256 of the code_verifier",
+          state: q.state,
+        },
+        iss,
+      );
+    }
     if (q.resource && q.resource.replace(/\/$/, "") !== resource.replace(/\/$/, "")) {
       return redirectWith(
         c,

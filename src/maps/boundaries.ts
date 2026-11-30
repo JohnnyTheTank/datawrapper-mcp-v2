@@ -39,11 +39,16 @@ export const NOMINATIM_TIMEOUT_MS = 20_000;
  * callers can never take the same one; a caller that gives up while waiting returns its slot
  * if nobody queued behind it.
  */
-export function createRateGate(gapMs: number) {
+export function createRateGate(gapMs: number, maxWaitMs = Number.POSITIVE_INFINITY) {
   let next = 0;
   return async (signal?: AbortSignal): Promise<void> => {
     signal?.throwIfAborted();
     const at = Math.max(Date.now(), next);
+    // Too many callers queued already: say so now instead of holding the request open.
+    if (at - Date.now() > maxWaitMs)
+      throw new BoundaryError(
+        "OpenStreetMap lookups are queued up right now (one per second for the whole server). Try again in a minute.",
+      );
     next = at + gapMs;
     try {
       await sleep(at - Date.now(), signal);
@@ -54,7 +59,7 @@ export function createRateGate(gapMs: number) {
   };
 }
 
-const nominatimGate = createRateGate(1100);
+const nominatimGate = createRateGate(1100, 90_000);
 
 async function politeFetch(
   fetchImpl: FetchLike,

@@ -38,7 +38,8 @@ async function main() {
     try {
       const res = await fetch(url, { signal: AbortSignal.timeout(60_000) });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const db = gunzipSync(Buffer.from(await res.arrayBuffer()));
+      // The country database is a few MB; the cap stops a file that unpacks to something else entirely.
+      const db = gunzipSync(Buffer.from(await res.arrayBuffer()), { maxOutputLength: 256 * 1024 * 1024 });
       const reader = new Reader<CountryResponse>(db);
       if (!/country/i.test(reader.metadata.databaseType))
         throw new Error(`unexpected database type ${reader.metadata.databaseType}`);
