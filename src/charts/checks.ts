@@ -115,6 +115,45 @@ export function runChecks(
     }
   }
 
+  if (inline) {
+    const stacked =
+      type.id === "d3-bars-stacked" ||
+      type.id === "stacked-column-chart" ||
+      (type.id === "d3-area" && style.stacked);
+    const total = numeric.find((c) =>
+      /^(total|sum|all|overall|gesamt|summe|insgesamt)$/i.test(c.name.trim()),
+    );
+    if (stacked && total && numeric.length > 2)
+      w.push(
+        `Column "${total.name}" is stacked on top of its own parts, which doubles every bar. Leave it out (hide_columns) — style.totals shows the sum.`,
+      );
+    if ((type.id === "multiple-lines" || type.id === "multiple-columns") && numeric.length > 12)
+      w.push(
+        `${numeric.length} panels: on a phone that is a long scroll. Show the ones the story needs (style.panels.hide) or say in the intro how the panels are sorted.`,
+      );
+    if (type.id === "d3-area" && inline.rowCount > 1 && inline.rowCount < 6)
+      w.push(
+        `Only ${inline.rowCount} dates: an area chart suggests a continuous trend between them; stacked columns show ${inline.rowCount} periods more honestly.`,
+      );
+    if (type.id === "d3-maps-choropleth" && numeric[0] && inline.rowCount >= 8) {
+      const cs = style.color_scale;
+      const even =
+        !cs ||
+        (!Array.isArray(cs.breaks) &&
+          (cs.breaks ?? "equidistant") === "equidistant" &&
+          (cs.interpolation ?? "linear") === "linear");
+      const vals = values(inline, numeric[0].name).sort((a, b) => a - b);
+      const [lo, hi, med] = [vals[0]!, vals[vals.length - 1]!, vals[Math.floor(vals.length / 2)]!];
+      if (even && cs?.max === undefined && hi > lo && (med - lo) / (hi - lo) < 0.1)
+        w.push(
+          `"${numeric[0].name}" is skewed (median ${med}, maximum ${hi}): with evenly spaced colors most regions get the same light color. Use color_scale.breaks: "quantiles" (or interpolation: "quantiles"), or cap the scale with color_scale.max.`,
+        );
+    }
+  }
+  if (input.title && input.title.length > 100)
+    w.push(
+      `The title has ${input.title.length} characters; on a phone that is four or more lines. State the finding in one sentence and move the rest to the intro.`,
+    );
   const distinctColors = new Set(Object.values(style.series_colors ?? {}).map((c) => c.toLowerCase()));
   if (distinctColors.size > 7)
     w.push(
@@ -172,7 +211,14 @@ export function runChecks(
     const tpl = `${tooltip.title ?? ""} ${tooltip.body ?? ""}`;
     for (const expr of tpl.match(/\{\{([^}]*)\}\}/g) ?? []) {
       const inner = expr.slice(2, -2).replace(/"[^"]*"|'[^']*'/g, "");
+      // Lambdas in array functions: MAP(f(d) = d[0] * 2, list) — f and its parameters are no columns.
+      const lambda = new Set<string>();
+      for (const m of inner.matchAll(/\b([a-z])\(([a-z_, ]+)\)\s*=(?!=)/g)) {
+        lambda.add(m[1]!);
+        for (const prm of m[2]!.split(",")) lambda.add(prm.trim());
+      }
       for (const id of inner.match(/[A-Za-z_][A-Za-z0-9_]*/g) ?? []) {
+        if (lambda.has(id) && !keys.has(id)) continue;
         if (
           /^[A-Z][A-Z_]+$/.test(id) ||
           ["true", "false", "null", "and", "or", "not", "in", "symbols", "first", "length"].includes(id)

@@ -1,0 +1,198 @@
+/** Second batch of findings from the Datawrapper blog (research/blog/findings.md). */
+import { describe, expect, it } from "vitest";
+import { applyStyle } from "../../src/catalog/style.js";
+import { runChecks } from "../../src/charts/checks.js";
+import { buildChart, resolveTypeOrThrow } from "../../src/charts/service.js";
+import { githubRawUrl, normalizeData } from "../../src/data/normalize.js";
+
+const series = normalizeData({ csv: "Year,A,B\n2020,5,4\n2021,6,5\n2022,7,6" });
+const points = normalizeData({ csv: "Name,x,y,pop\na,1,2,10\nb,2,3,500" });
+
+describe("F-002 line value labels and symbols", () => {
+  it("maps value_labels, symbol_style and symbol_size per series", () => {
+    const v = applyStyle(
+      "d3-lines",
+      {
+        series_styles: {
+          A: { value_labels: { max: 2, last_outside: true }, symbol_style: "hollow" },
+          B: { value_labels: false, symbols: "last", symbol_size: 5 },
+        },
+      },
+      series,
+      [],
+    ).visualize;
+    expect(v.lines).toEqual({
+      A: {
+        valueLabels: { enabled: true, maxInnerLabels: 2, lastValueOutside: true },
+        symbols: { enabled: true, on: "every", style: "hollow", size: 6 },
+      },
+      B: { valueLabels: { enabled: false }, symbols: { enabled: true, on: "last", size: 5 } },
+    });
+  });
+});
+
+describe("F-005 / F-006 scatter", () => {
+  it("sets size legend layout, values, format and label position", () => {
+    const v = applyStyle(
+      "d3-scatter-plot",
+      {
+        size_legend: {
+          title: "People",
+          layout: "nested",
+          values: [100, 500],
+          format: "0a",
+          label_position: "below",
+        },
+      },
+      points,
+      [],
+    ).visualize;
+    expect(v).toMatchObject({
+      "show-size-legend": true,
+      "size-legend-type": "nested",
+      "size-legend-values-setting": "custom",
+      "size-legend-values": [100, 500],
+      "size-legend-label-format": "0a",
+      "size-legend-label-position": "below",
+    });
+  });
+
+  it("writes the outline color of custom areas", () => {
+    const v = applyStyle(
+      "d3-scatter-plot",
+      {
+        custom_lines: [
+          {
+            points: [
+              [1, 1],
+              [2, 3],
+              [3, 1],
+            ],
+            color: "#ffcc00",
+            stroke: "#c71e1d",
+          },
+        ],
+      },
+      points,
+      [],
+    ).visualize;
+    expect(v["custom-lines"]).toBe("1,1,2,3,3,1 @color:#ffcc00 @stroke:#c71e1d");
+  });
+});
+
+describe("F-008 / F-009 / F-010 maps", () => {
+  const build = (type: string, input: Record<string, unknown>) =>
+    buildChart({} as never, resolveTypeOrThrow(type), input as never, {});
+
+  it("sets arrow angles and colors by sign", async () => {
+    const r = await build("d3-maps-symbols", {
+      data: { csv: "City,lat,lon,Change\nA,52,13,5\nB,48,11,-3" },
+      map: {
+        symbols: {
+          shape: "arrow",
+          arrows: { angles: "opposite", angle: 35, color: "#15607a", negative_color: "#c71e1d" },
+        },
+      },
+    });
+    const v = r.metadata.visualize as Record<string, unknown>;
+    expect(v).toMatchObject({
+      "symbol-shape": "arrow",
+      "arrow-angle-type": "opposite",
+      "arrow-opposed-angle": 35,
+      "symbol-color": "#15607a",
+      "symbol-color-negative": "#c71e1d",
+    });
+    expect(v["arrow-symmetric-angle"]).toBeUndefined();
+  });
+
+  it("passes place label type, alignment and inverted color", async () => {
+    const r = await build("d3-maps-symbols", {
+      data: { csv: "City,lat,lon,Change\nA,52,13,5" },
+      map: {
+        labels: {
+          places: [
+            { text: "Berlin", lat: 52.5, lon: 13.4, type: "capital", align: "bl", inverted: true },
+            { text: "Bavaria", lat: 48.8, lon: 11.5 },
+          ],
+        },
+      },
+    });
+    const places = (r.metadata.visualize as { labels: { places: Record<string, unknown>[] } }).labels.places;
+    expect(places[0]).toMatchObject({ type: "capital", align: "bl", inverted: true });
+    expect(places[1]).toMatchObject({ type: "point", align: "tr", inverted: false });
+  });
+
+  it("uses the requested number of quantile classes", () => {
+    const scale = (cs: Record<string, unknown>) =>
+      (
+        applyStyle("d3-maps-choropleth", { color_scale: cs }, undefined, []).visualize.colorscale as {
+          interpolation: string;
+        }
+      ).interpolation;
+    expect(scale({ interpolation: "quantiles", quantile_classes: 4 })).toBe("quantiles-4");
+    expect(scale({ interpolation: "quantiles" })).toBe("quantiles-5");
+  });
+});
+
+describe("F-015 GitHub links as live data", () => {
+  it("rewrites file pages to raw URLs and leaves other URLs alone", () => {
+    expect(githubRawUrl("https://github.com/o/r/blob/main/data/x.csv?plain=1")).toBe(
+      "https://raw.githubusercontent.com/o/r/main/data/x.csv",
+    );
+    expect(githubRawUrl("https://raw.githubusercontent.com/o/r/main/x.csv")).toBeUndefined();
+    expect(githubRawUrl("https://github.com/o/r")).toBeUndefined();
+    const d = normalizeData({ external_url: "https://github.com/o/r/blob/main/x.csv" });
+    expect(d.kind === "external" && d.externalUrl).toBe("https://raw.githubusercontent.com/o/r/main/x.csv");
+    expect(d.warnings.join()).toMatch(/raw GitHub file/);
+  });
+});
+
+describe("checks", () => {
+  const check = (type: string, csv: string, input: Record<string, unknown> = {}) =>
+    runChecks(resolveTypeOrThrow(type), normalizeData({ csv }), input).join("\n");
+
+  it("F-011: accepts lambdas and array functions in tooltips", () => {
+    const body =
+      "{{ JOIN(MAP(f(d) = CONCAT(d[1], ': ', d[0]), SORT([[value, 'a'], [other, 'b']], false, f(d) = d[0])), '<br>') }}";
+    const out = check("d3-maps-choropleth", "Region,Value,Other\nA,1,2", { style: { tooltip: { body } } });
+    expect(out).not.toMatch(/is not a column key/);
+    expect(
+      check("d3-maps-choropleth", "Region,Value\nA,1", { style: { tooltip: { body: "{{ nope }}" } } }),
+    ).toMatch(/"nope" is not a column key/);
+  });
+
+  it("C-03: a Total column inside a stacked chart", () => {
+    expect(check("stacked-column-chart", "Year,A,B,Total\n2020,1,2,3\n2021,2,2,4")).toMatch(
+      /"Total" is stacked/,
+    );
+    expect(check("column-chart", "Year,A,B,Total\n2020,1,2,3")).not.toMatch(/is stacked/);
+    expect(check("d3-bars-stacked", "Cat,A,B\nx,1,2")).not.toMatch(/is stacked/);
+  });
+
+  it("C-04: very long titles", () => {
+    expect(check("d3-bars", "A,B\nx,1", { title: "x".repeat(101) })).toMatch(/title has 101 characters/);
+    expect(check("d3-bars", "A,B\nx,1", { title: "x".repeat(100) })).not.toMatch(/title has/);
+  });
+
+  it("C-06: skewed values on an evenly spaced map scale", () => {
+    const csv = `Region,Value\n${[1, 2, 2, 3, 3, 4, 4, 5, 900].map((v, i) => `R${i},${v}`).join("\n")}`;
+    expect(check("d3-maps-choropleth", csv)).toMatch(/is skewed \(median 3, maximum 900\)/);
+    expect(check("d3-maps-choropleth", csv, { style: { color_scale: { breaks: "quantiles" } } })).not.toMatch(
+      /skewed/,
+    );
+    expect(check("d3-maps-choropleth", csv, { style: { color_scale: { max: 10 } } })).not.toMatch(/skewed/);
+    const even = `Region,Value\n${[1, 2, 3, 4, 5, 6, 7, 8, 9].map((v, i) => `R${i},${v}`).join("\n")}`;
+    expect(check("d3-maps-choropleth", even)).not.toMatch(/skewed/);
+  });
+
+  it("C-07: many panels, area charts with few dates", () => {
+    const cols = Array.from({ length: 13 }, (_, i) => `S${i}`);
+    expect(check("multiple-lines", `Year,${cols.join(",")}\n2020,${cols.map(() => 1).join(",")}`)).toMatch(
+      /13 panels/,
+    );
+    expect(check("d3-area", "Year,A,B\n2020,1,2\n2021,2,3\n2022,3,4")).toMatch(/Only 3 dates/);
+    expect(
+      check("d3-area", `Year,A\n${Array.from({ length: 6 }, (_, i) => `${2015 + i},${i}`).join("\n")}`),
+    ).not.toMatch(/Only/);
+  });
+});

@@ -589,6 +589,12 @@ export function googleSheetCsvUrl(url: string): string | undefined {
   return `https://docs.google.com/spreadsheets/d/${id}/export?format=csv${gid ? `&gid=${gid}` : ""}`;
 }
 
+/** GitHub file pages (…/blob/<ref>/<path>) → the raw file, which is what a live-data fetch needs. */
+export function githubRawUrl(url: string): string | undefined {
+  const m = url.match(/^https:\/\/github\.com\/([^/]+)\/([^/]+)\/(?:blob|raw)\/([^?#]+)(?:[?#].*)?$/);
+  return m ? `https://raw.githubusercontent.com/${m[1]}/${m[2]}/${m[3]}` : undefined;
+}
+
 /** Normalise any supported input. External sources are not fetched (Datawrapper does that). */
 export function normalizeData(input: DataInput): NormalizedData {
   const given = (["csv", "rows", "columns", "external_url", "google_sheet"] as const).filter(
@@ -619,9 +625,11 @@ export function normalizeData(input: DataInput): NormalizedData {
       warnings.push(
         `external_url: using the Google Sheet's CSV export (${sheetCsv}) so Datawrapper can fetch it live.`,
       );
+    const raw = githubRawUrl(input.external_url);
+    if (raw) warnings.push(`external_url: using the raw GitHub file (${raw}); the file page is HTML.`);
     return {
       kind: "external",
-      externalUrl: sheetCsv ?? input.external_url,
+      externalUrl: raw ?? sheetCsv ?? input.external_url,
       externalMetadataUrl: input.external_metadata_url,
       headers: [],
       rows: [],

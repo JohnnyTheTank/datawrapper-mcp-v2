@@ -44,7 +44,7 @@ Preparing files in mapshaper: `-simplify 5% keep-shapes` (size), `-dissolve <id>
 - **Sequential** (low → high): one hue, light to dark. Default choice.
 - **Diverging** (below/above a midpoint such as 0 % change or the national average): `color_scale.center` + three colors (`["#2166ac","#f7f7f7","#b2182b"]`).
 - **Steps vs continuous**: steps (`mode: "steps"`, 4–7 `steps`) are easier to read and to state in text ("over 8 %"). `breaks: "rounded"` gives round legend boundaries (best default), `"quantiles"` the same number of regions per color, `"equidistant"` equal value intervals, `"natural"` Jenks breaks, or your own values `breaks: [0, 5, 10, 20]`.
-- Continuous scales: `interpolation: "natural"`/`"quantiles"` stresses differences among high values.
+- Continuous scales: `interpolation: "natural"`/`"quantiles"` stresses differences among high values; `quantile_classes` sets how many (2 = median, 4 = quartiles, 5 default, 10 = deciles).
 - **Which one?** Steps when readers should read off values or the text names thresholds; continuous when the overall pattern and outliers matter. Breaks follow the message: `equidistant` shows outliers (most regions share one color when the data is skewed), `quantiles` with about 4 classes shows the regional pattern (but hides how far the top is from the rest), `rounded` is the readable default. Skewed data (a few very high values): quantile breaks or a capped `max`.
 - **Diverging only with a meaningful midpoint** (0 % change, the average, 50 % in a two-party race): light grey in the middle rather than white, a different hue on each side, and the midpoint labelled in the legend. Otherwise sequential — it is an editorial choice what counts as the middle.
 - Two hues (yellow → blue, light green → dark blue) separate classes better than shades of one; avoid red–yellow–green and rainbow scales.
@@ -62,7 +62,7 @@ Preparing files in mapshaper: `-simplify 5% keep-shapes` (size), `-dissolve <id>
 
 - Map **rates** (per 100,000, %, per capita), not totals — totals just show where people live.
 - Small regions vanish: add a table alongside, a symbol map, or zoom in with `map.crop_to_data` (+ `map.hide_empty` to drop regions without data) and an inset (`map.mini_map: true`) for orientation.
-- Labels: `map.labels: {places: [{text: "Munich", lat: 48.14, lon: 11.58}]}` (≤ 30 places) or, on choropleths, `map.labels: {column: "Label"}` with a column such as `Bayern<br>3.4 %` for name + value. Unicode symbols (▲ ● ★) in a label column mark regions on a choropleth (one or two shapes).
+- Labels: `map.labels: {places: [{text: "Munich", lat: 48.14, lon: 11.58}]}` (≤ 30 places; per place `type: "capital"` for a square, `"region"`/`"country"` for text without a dot, `align: "bl"` to move the text, `inverted: true` on dark colors) or, on choropleths, `map.labels: {column: "Label"}` with a column such as `Bayern<br>3.4 %` for name + value. Unicode symbols (▲ ● ★) in a label column mark regions on a choropleth (one or two shapes).
 - `map.zoomable: true` lets readers zoom; `map.mini_map: {type: "region"}` then shows the visible part.
 - Translated region names: match on the basemap's key column (codes or English names) and show your translated column in tooltips and labels; `language` only translates footer and separators.
 - Mention the year of boundaries if regions changed (district reforms).
@@ -83,7 +83,7 @@ Without `map.basemap` the world map is used. Symbols are placed by **coordinates
 
 - Look: `map.symbols: {shape: "square" | "spike" | "arrow" | …, max_size: 30, opacity: 0.8, outline: false, multiply: true, responsive: true}`.
 - Many points: `map.group_symbols: true` merges overlapping symbols (with counts); tooltip functions for groups are in tooltips-and-number-formats.
-- Negative values cannot be sizes: size by the absolute value and show the sign by color/tooltip, or `shape: "arrow"` (arrow maps point up/down by sign; they cannot be colored by value).
+- Negative values cannot be sizes: size by the absolute value and show the sign by color/tooltip, or `shape: "arrow"` with `arrows: {angles: "opposite", angle: 30, color: "#15607a", negative_color: "#c71e1d"}` — arrow length shows the size of the change, direction and color its sign (`symmetric`: both point up, leaning right/left — the election-swing look; `opposite`: up-right vs. down-left). Arrows take two colors by sign, not a color scale.
 - Symbol size encodes area (perceptually correct); keep the max size moderate.
 
 ## Tooltips

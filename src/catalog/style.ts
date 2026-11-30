@@ -170,6 +170,15 @@ export const styleSchema = z
           .describe(
             "Continuous scales: spread colors evenly (linear) or to stress high values (natural/quantiles).",
           ),
+        quantile_classes: z
+          .number()
+          .int()
+          .min(2)
+          .max(11)
+          .optional()
+          .describe(
+            "With interpolation 'quantiles': 2 = median, 4 = quartiles, 5 = quintiles (default), 10 = deciles.",
+          ),
         steps: z.number().int().min(2).max(12).optional(),
         min: z.number().optional(),
         max: z.number().optional(),
@@ -790,7 +799,7 @@ export function applyStyle(
           ? "equidistant"
           : cs.interpolation === "natural"
             ? "natural-9"
-            : "quantiles-5";
+            : `quantiles-${cs.quantile_classes ?? 5}`;
     if (cs.min !== undefined) scale.rangeMin = cs.min;
     if (cs.max !== undefined) scale.rangeMax = cs.max;
     if (cs.center !== undefined) scale.rangeCenter = cs.center;

@@ -22,6 +22,13 @@ see CHANGELOG "Unreleased". Verified with 4 more test charts built through the s
 - F-001: the chart-wide `connectMissingPoints` is set together with the per-line flags; only the
   per-line form was tested on its own.
 
+## Implemented (round 2, 2026-11-30, unreleased)
+
+F-002, F-005, F-006, F-008, F-009, F-010, F-011, F-015, C-03, C-04, C-06, C-07. Rendered through the
+server's own tools with 4 test charts (4 creates, 4 exports, deleted). F-011 (tooltip functions) and
+F-015 (GitHub links) are local logic with unit tests only: tooltips are not part of a PNG, and the
+URL rewrite was not fetched by Datawrapper. C-05 (contrast, neon colors) is still open.
+
 ## Top picks
 
 | # | Finding | Effort |

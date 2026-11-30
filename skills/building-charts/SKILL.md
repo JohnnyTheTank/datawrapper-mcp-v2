@@ -40,7 +40,7 @@ Dates: ISO (`2024-03-01`), years (`2024`), months (`2024-03`, `2024 3`), quarter
 
 `describe_chart_type(type)` shows the column roles, an example and the options for any type.
 
-Live data: `data.external_url` (a public CSV; Google Sheets links are turned into their CSV export) makes Datawrapper fetch the data itself: every minute for 24 h after publishing, then hourly until 30 days after the last publish, then it stops (republishing restarts the clock). `data.google_sheet` only refreshes when the chart is opened in the editor — use `external_url` for live charts. Add `data.external_metadata_url` (a public JSON with `title`, `describe.intro`, `annotate.notes`, `describe.source-name`, `describe.source-url`, `describe.aria-description`) to update texts live; its values override what is set on the chart. Derived values for live data: `computed_columns: [{name: "Density", formula: "population / area"}]` (column keys lower-cased, `_` for other characters; `IF()`, `ROUND()`, aggregates like `population__sum`). JSON data must be converted to CSV first.
+Live data: `data.external_url` (a public CSV; Google Sheets links are turned into their CSV export, GitHub file pages into the raw file) makes Datawrapper fetch the data itself: every minute for 24 h after publishing, then hourly until 30 days after the last publish, then it stops (republishing restarts the clock). `data.google_sheet` only refreshes when the chart is opened in the editor — use `external_url` for live charts. Add `data.external_metadata_url` (a public JSON with `title`, `describe.intro`, `annotate.notes`, `describe.source-name`, `describe.source-url`, `describe.aria-description`) to update texts live; its values override what is set on the chart. Derived values for live data: `computed_columns: [{name: "Density", formula: "population / area"}]` (column keys lower-cased, `_` for other characters; `IF()`, `ROUND()`, aggregates like `population__sum`). JSON data must be converted to CSV first.
 
 ## The `style` field (preferred)
 
@@ -56,6 +56,7 @@ Intent-level settings, mapped to the right option for each chart type:
 - bars/columns: `group_by`, `color_by`, `overlays` (targets, error ranges), `totals` (stacked), `value_label_position`, `label_position: "above"` (long labels), `bar_thickness`, `mirror` (population pyramid)
 - small multiples: `panels: {per_row: 3, per_row_mobile: 2}`, `sort`, `independent_scales`
 - scatter: `trend_line`, `custom_lines` (y = x, quadrants), `symbols`, `labels: {always: [...]}`, `axis_position`
+- scatter extras: `size_legend: {title, layout: "nested", values: [100, 500, 1000], format: "0a", label_position: "below"}`; custom areas take `stroke` for their outline. Lines: `series_styles: {A: {value_labels: {max: 3, last_outside: true}, symbol_style: "hollow", symbol_size: 6}}` labels the first, the last and up to `max` values in between.
 - pies/donuts: `group_slices`, `center_label`, `slice_labels`, `as_percent`
 - tables: `table: {bars, sparklines, flags, hide_on_mobile, per_page, search, markdown}`
 - maps/tables: `color_scale: {colors: ["#fee8c8","#e34a33"], mode: "steps", steps: 5, breaks: "quantiles"}`

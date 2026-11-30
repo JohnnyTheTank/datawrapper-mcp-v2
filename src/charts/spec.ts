@@ -104,6 +104,15 @@ export const mapFields = z
               text: z.string(),
               lat: z.number().min(-90).max(90),
               lon: z.number().min(-180).max(180),
+              type: z
+                .enum(["point", "capital", "region", "country"])
+                .optional()
+                .describe("point (dot, default), capital (square), region or country (text without a dot)."),
+              align: z
+                .enum(["tl", "tr", "bl", "br"])
+                .optional()
+                .describe("Where the text sits relative to the place: top/bottom + left/right (default tr)."),
+              inverted: z.boolean().optional().describe("Light text for dark map colors."),
             }),
           )
           .max(30)
@@ -196,6 +205,20 @@ export const mapFields = z
         outline: z.union([z.boolean(), z.string()]).optional().describe("Outline on/off or its color."),
         multiply: z.boolean().optional().describe("Multiply colors where symbols overlap."),
         responsive: z.boolean().optional().describe("Smaller symbols on small screens."),
+        arrows: z
+          .object({
+            angles: z
+              .enum(["symmetric", "opposite"])
+              .optional()
+              .describe(
+                "symmetric (default): positive values lean right, negative left, both pointing up. opposite: positive up-right, negative down-left.",
+              ),
+            angle: z.number().min(0).max(90).optional().describe("Lean in degrees."),
+            color: z.string().optional().describe("Color of positive arrows."),
+            negative_color: z.string().optional().describe("Color of negative arrows."),
+          })
+          .optional()
+          .describe("With shape 'arrow': direction and colors by the value's sign."),
       })
       .optional()
       .describe("Symbol maps: symbol look."),

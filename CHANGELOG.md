@@ -23,6 +23,17 @@ From the Datawrapper blog (see `research/blog/findings.md`); every option was re
 - New hints: pies and donuts with more than 5 slices (unless grouped), more than 7 different `series_colors`.
 - Skills: a "Colors" section (categories, grey, sensitive topics, color keys), how to choose a map color scale (steps vs. continuous, breaks by message, diverging), rules for stacked charts, areas and line axes, recipes for recurring charts, chart series and translations. The server instructions mention the copy-and-update workflow.
 
+### More from the blog (second batch)
+
+- **Lines:** `series_styles[column]` takes `value_labels: {max, last_outside}`, `symbol_style: "hollow"` and `symbol_size`.
+- **Scatter:** `size_legend` takes `layout` (stacked/nested), `values`, `format`, `label_position`; `custom_lines` areas take `stroke`.
+- **Arrow maps:** `map.symbols.arrows: {angles, angle, color, negative_color}`.
+- **Map place labels:** `type` (point, capital, region, country), `align`, `inverted`.
+- **Color scales:** `color_scale.quantile_classes` (2–11) for continuous quantile scales.
+- **Live data:** GitHub file pages (`…/blob/…`) in `external_url` are rewritten to the raw file.
+- **Tooltips:** the local check accepts lambdas (`f(d) = …`) in array functions; the skill documents SORT/MAP/FILTER/SLICE.
+- **New hints:** a "Total" column inside a stacked chart, titles over 100 characters, skewed values on an evenly spaced choropleth scale, more than 12 panels, area charts with fewer than 6 dates.
+
 ### Usage statistics (HTTP)
 
 - **Each user is counted once, also across restarts and deploys.** Users are counted through keyed hashes of the user id (HMAC-SHA256, key `STATS_SECRET` or derived from `OAUTH_SECRET`) instead of a random salt per process: one hash per day and a separate one per month, which cannot be linked to each other. Before, everyone active before and after a restart was counted twice that day.

@@ -133,6 +133,24 @@ export const extraStyleFields = {
           .boolean()
           .optional()
           .describe("Draw the line across empty cells (series with fewer data points than the others)."),
+        symbol_style: z.enum(["filled", "hollow"]).optional().describe("Hollow = ring in the line color."),
+        symbol_size: z.number().min(1).max(20).optional().describe("Symbol size in px (default 3)."),
+        value_labels: z
+          .union([
+            z.boolean(),
+            z.object({
+              max: z
+                .number()
+                .int()
+                .min(0)
+                .max(100)
+                .optional()
+                .describe("How many values between first and last get a label (Datawrapper picks them)."),
+              last_outside: z.boolean().optional().describe("Put the last value right of the line end."),
+            }),
+          ])
+          .optional()
+          .describe("Label values on this line: true, false or {max, last_outside}."),
       }),
     )
     .optional()
@@ -215,6 +233,7 @@ export const extraStyleFields = {
         opacity: z.number().min(0).max(1).optional(),
         width: z.number().min(0.5).max(10).optional(),
         style: z.enum(["solid", "dashed", "dotted"]).optional(),
+        stroke: z.string().optional().describe("Areas: outline color (default: the fill color)."),
       }),
     )
     .max(30)
@@ -231,7 +250,20 @@ export const extraStyleFields = {
     .optional()
     .describe("Scatter: symbol look."),
   size_legend: z
-    .union([z.literal(false), z.object({ title: z.string().optional(), position: z.string().optional() })])
+    .union([
+      z.literal(false),
+      z.object({
+        title: z.string().optional(),
+        position: z.string().optional(),
+        layout: z
+          .enum(["stacked", "nested"])
+          .optional()
+          .describe("Circles side by side (default) or inside each other."),
+        values: z.array(z.number()).min(1).max(6).optional().describe("Values shown (default: automatic)."),
+        format: z.string().optional().describe("Number format of the labels, e.g. '0a'."),
+        label_position: z.enum(["right", "below"]).optional(),
+      }),
+    ])
     .optional()
     .describe("Scatter: size legend (false hides it)."),
   axis_position: z
@@ -657,6 +689,25 @@ export function applyExtraStyle(
           l.colorKey = st.label === "legend";
         }
         if (st.connect_gaps !== undefined) l.connectMissingPoints = st.connect_gaps;
+        if (st.symbol_style || st.symbol_size !== undefined)
+          l.symbols = {
+            enabled: true,
+            on: "every",
+            ...((l.symbols as object) ?? {}),
+            ...(st.symbol_style ? { style: st.symbol_style === "hollow" ? "hollow" : "fill" } : {}),
+            size: st.symbol_size ?? (st.symbol_style === "hollow" ? 6 : 3),
+          };
+        if (st.value_labels !== undefined) {
+          const vl = st.value_labels;
+          l.valueLabels = {
+            ...((l.valueLabels as object) ?? {}),
+            enabled: vl !== false,
+            ...(typeof vl === "object" && vl.max !== undefined ? { maxInnerLabels: vl.max } : {}),
+            ...(typeof vl === "object" && vl.last_outside !== undefined
+              ? { lastValueOutside: vl.last_outside }
+              : {}),
+          };
+        }
       }
     }
   }
@@ -767,6 +818,7 @@ export function applyExtraStyle(
         }
         const flags = [
           l.color ? `@color:${l.color}` : "",
+          l.stroke ? `@stroke:${l.stroke}` : "",
           l.opacity !== undefined ? `@opacity:${l.opacity}` : "",
           l.width !== undefined ? `@width:${l.width}` : "",
           l.style === "dashed" ? "@dashed" : l.style === "dotted" ? "@dotted" : "",
@@ -792,6 +844,16 @@ export function applyExtraStyle(
     }
     if (typeof style.size_legend === "object" && style.size_legend.position)
       v["size-legend-position"] = style.size_legend.position;
+    if (typeof style.size_legend === "object") {
+      const sl = style.size_legend;
+      if (sl.layout) v["size-legend-type"] = sl.layout;
+      if (sl.values) {
+        v["size-legend-values-setting"] = "custom";
+        v["size-legend-values"] = sl.values;
+      }
+      if (sl.format) v["size-legend-label-format"] = sl.format;
+      if (sl.label_position) v["size-legend-label-position"] = sl.label_position;
+    }
   }
   if (style.axis_position && scatterOnly("axis_position")) {
     if (style.axis_position.x) v["x-pos"] = style.axis_position.x;
