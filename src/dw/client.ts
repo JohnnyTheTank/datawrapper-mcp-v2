@@ -8,7 +8,7 @@
  * - Errors become `DatawrapperApiError`s whose message tells the model how to recover.
  * - The token never appears in messages, errors or logs.
  */
-import { createHash } from "node:crypto";
+import { createHmac, randomBytes } from "node:crypto";
 import { sleep, withTimeout } from "../lib/abort.js";
 import type {
   BasemapDetail,
@@ -136,6 +136,9 @@ function hintFor(status: number, path: string): string {
   }
 }
 
+/** New in every process, so a `cacheScope` means nothing outside the process that made it. */
+const SCOPE_SALT = randomBytes(16).toString("hex");
+
 export class DatawrapperClient {
   readonly baseUrl: string;
   /** Per-request timeout in ms. */
@@ -143,7 +146,8 @@ export class DatawrapperClient {
   /** The injected fetch. It adds no token, so it may be used for third-party requests. */
   readonly fetchImpl: FetchLike;
   /**
-   * Identifies the account behind this client (a hash of API host and token, never the token).
+   * Identifies the account behind this client: an HMAC keyed with the token over the API host and
+   * a per-process salt (never the token itself, and not a plain hash of it).
    * Anything kept across requests that depends on the caller is stored under it, so one user of a
    * shared server never gets what another user's token fetched.
    */
@@ -157,8 +161,8 @@ export class DatawrapperClient {
     if (!opts.token) throw new Error("A Datawrapper API token is required.");
     this.token = opts.token;
     this.baseUrl = (opts.baseUrl ?? DEFAULT_BASE_URL).replace(/\/$/, "");
-    this.cacheScope = createHash("sha256")
-      .update(`${this.baseUrl}\n${opts.token}`)
+    this.cacheScope = createHmac("sha256", opts.token)
+      .update(`${SCOPE_SALT}\n${this.baseUrl}`)
       .digest("hex")
       .slice(0, 32);
     this.fetchImpl = opts.fetch ?? globalThis.fetch.bind(globalThis);
