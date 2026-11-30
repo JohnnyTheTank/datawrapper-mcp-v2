@@ -1,45 +1,16 @@
-/** Server-rendered HTML for the OAuth consent flow (no scripts, strict CSP). */
+/** Server-rendered HTML for the OAuth consent flow and the privacy policy (no scripts, strict CSP). */
+import { esc, type LegalLinks, layout } from "./site.js";
 
-const esc = (s: string) =>
-  s.replace(
-    /[&<>"']/g,
-    (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[ch]!,
-  );
+export type { LegalLinks } from "./site.js";
 
-const STYLE = `
-:root{color-scheme:light dark;--bg:#f6f6f4;--card:#fff;--fg:#1c1c1c;--muted:#666;--border:#ddd;--accent:#1d81a2;--err:#c71e1d}
-@media (prefers-color-scheme:dark){:root{--bg:#161615;--card:#222221;--fg:#eee;--muted:#aaa;--border:#3a3a38;--accent:#4fb3d4;--err:#ff7b7b}}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;display:flex;justify-content:center;padding:40px 16px}
-.card{background:var(--card);border:1px solid var(--border);border-radius:12px;width:100%;padding:28px}
-h1{font-size:20px;margin:0 0 4px}p{margin:8px 0}.muted{color:var(--muted);font-size:13px}
-ol{padding-left:20px;margin:12px 0}li{margin:6px 0}code{font-size:13px;background:var(--bg);padding:1px 5px;border-radius:4px}
-label{display:block;font-weight:600;margin:16px 0 6px}input[type=password]{width:100%;padding:10px;border:1px solid var(--border);border-radius:8px;background:var(--bg);color:var(--fg);font:14px ui-monospace,Menlo,monospace}
-.row{display:flex;flex-direction:row-reverse;gap:10px;margin-top:18px}button{flex:1;padding:10px;border-radius:8px;border:1px solid var(--border);background:var(--card);color:var(--fg);font:inherit;cursor:pointer}
-button.primary{background:var(--accent);border-color:transparent;color:#fff;font-weight:600}.err{color:var(--err);font-weight:600}
-.badge{display:inline-block;font-size:12px;padding:1px 8px;border-radius:999px;border:1px solid var(--border)}.badge.warn{border-color:var(--err);color:var(--err)}
-.caution{border-left:3px solid var(--err);padding:6px 10px;background:var(--bg);border-radius:4px}a{color:var(--accent)}
-.wrap{max-width:480px;width:100%}.wide{max-width:680px}footer{text-align:center;margin-top:14px;font-size:13px;color:var(--muted)}footer a{color:var(--muted);margin:0 8px}
-h2{font-size:16px;margin:20px 0 4px}ul{padding-left:20px;margin:8px 0}`;
-
-/** Links to the operator's legal pages, shown in every page footer. */
-export interface LegalLinks {
-  /** Privacy policy URL; defaults to the server's own /privacy page. */
-  privacyUrl?: string;
-  /** Imprint / legal notice of the operator (required for public services in Germany). */
-  imprintUrl?: string;
-}
-
-function footer(l: LegalLinks): string {
-  const links = [
-    `<a href="https://github.com/JohnnyTheTank/datawrapper-mcp-v2#readme">Docs</a>`,
-    `<a href="${esc(l.privacyUrl ?? "/privacy")}">Privacy</a>`,
-    l.imprintUrl ? `<a href="${esc(l.imprintUrl)}">Imprint</a>` : "",
-  ];
-  return `<footer>${links.filter(Boolean).join("")}</footer>`;
-}
-
-function shell(title: string, body: string, legal: LegalLinks = {}, wide = false): string {
-  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title><style>${STYLE}</style></head><body><div class="wrap${wide ? " wide" : ""}"><main class="card">${body}</main>${footer(legal)}</div></body></html>`;
+/** Sign-in and error pages: logo only, no navigation that could pull people out of the flow. */
+function shell(title: string, body: string, legal: LegalLinks = {}): string {
+  return layout({
+    title,
+    body: `<div class="page-narrow"><div class="card">${body}</div></div>`,
+    legal,
+    nav: "minimal",
+  });
 }
 
 export interface ConsentClient {
@@ -90,7 +61,7 @@ ${warning}
 <label for="token">Datawrapper API token</label>
 <input id="token" name="token" type="password" autocomplete="off" spellcheck="false" placeholder="Paste your token" required>
 ${p.error ? `<p class="err" role="alert">${esc(p.error)}</p>` : ""}
-<div class="row"><button type="submit" name="action" value="allow" class="primary">Connect</button><button type="submit" name="action" value="deny" formnovalidate>Cancel</button></div>
+<div class="row"><button type="submit" name="action" value="allow" class="btn primary">Connect</button><button type="submit" name="action" value="deny" class="btn" formnovalidate>Cancel</button></div>
 </form>
 <p class="muted">Revoke access any time by deleting the token in Datawrapper. Connections end after 180 days at the latest.</p>`,
     p.legal,
@@ -105,32 +76,16 @@ export function errorPage(message: string, legal?: LegalLinks): string {
   );
 }
 
-/** Landing page at `/`. */
-export function homePage(p: { mcpUrl: string; version: string; legal?: LegalLinks }): string {
-  return shell(
-    "Datawrapper MCP V2",
-    `<h1>Datawrapper MCP V2</h1>
-<p>An MCP server for <a href="https://www.datawrapper.de" rel="noopener noreferrer">Datawrapper</a>: create, style, preview and publish charts, maps and tables from Claude, ChatGPT and other MCP clients.</p>
-<label for="url">MCP server URL</label>
-<p><code id="url">${esc(p.mcpUrl)}</code></p>
-<h2>Connect</h2>
-<ol>
-<li>In your client, add a custom connector (claude.ai: <em>Settings → Connectors → Add custom connector</em>) with the URL above.</li>
-<li>Sign in: paste a Datawrapper API token on the consent page that opens.</li>
-</ol>
-<p class="muted">Version ${esc(p.version)} · open source under the MIT license.</p>`,
-    p.legal,
-  );
-}
-
 /** Privacy policy for this server (what the hosted service processes). */
-export function privacyPage(p: { host: string; legal?: LegalLinks }): string {
+export function privacyPage(p: { host: string; legal?: LegalLinks; stars?: number }): string {
   const controller = p.legal?.imprintUrl
     ? `the operator named in the <a href="${esc(p.legal.imprintUrl)}">imprint</a>`
     : `the operator of <code>${esc(p.host)}</code>`;
-  return shell(
-    "Privacy policy · Datawrapper MCP V2",
-    `<h1>Privacy policy</h1>
+  return layout({
+    title: "Privacy policy · Datawrapper MCP",
+    stars: p.stars,
+    legal: p.legal,
+    body: `<article class="article"><h1>Privacy policy</h1>
 <p class="muted">For the Datawrapper MCP V2 server at <code>${esc(p.host)}</code>.</p>
 <h2>Controller</h2>
 <p>Responsible for this service is ${controller}.</p>
@@ -157,8 +112,6 @@ export function privacyPage(p: { host: string; legal?: LegalLinks }): string {
 </ul>
 <h2>Legal basis and your rights</h2>
 <p>Processing is necessary to provide the service you request (Art. 6(1)(b) GDPR) and, for technical logs and the anonymous usage statistics, our legitimate interest in keeping it secure and in knowing how much and where it is used (Art. 6(1)(f) GDPR). You have the right to access, rectification, erasure, restriction, objection and to lodge a complaint with a supervisory authority. Contact the controller for any request.</p>
-<p class="muted">Source code: <a href="https://github.com/JohnnyTheTank/datawrapper-mcp-v2">github.com/JohnnyTheTank/datawrapper-mcp-v2</a></p>`,
-    p.legal,
-    true,
-  );
+<p class="muted">Source code: <a href="https://github.com/JohnnyTheTank/datawrapper-mcp-v2">github.com/JohnnyTheTank/datawrapper-mcp-v2</a></p></article>`,
+  });
 }

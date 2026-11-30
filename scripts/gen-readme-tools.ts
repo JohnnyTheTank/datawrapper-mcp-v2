@@ -4,33 +4,11 @@
  * Usage: npx tsx scripts/gen-readme-tools.ts
  */
 import { readFileSync, writeFileSync } from "node:fs";
+import { TOOL_GROUPS, toolKind, toolSummary } from "../src/tools/groups.js";
 import { connect, fakeApi } from "../test/helpers.js";
 
-const GROUPS: [string, string[]][] = [
-  ["🔎 Discover", ["whoami", "analyze_data", "describe_chart_type", "list_themes", "get_guide"]],
-  [
-    "📊 Create & edit",
-    ["create_chart", "update_chart", "preview_chart", "get_chart", "search_charts", "open_in_editor"],
-  ],
-  ["🗺️ Maps", ["find_basemap", "match_regions"]],
-  ["🚀 Publish & export", ["publish_chart", "get_embed_code", "unpublish_chart", "export_chart"]],
-  [
-    "🗂️ Organise",
-    [
-      "copy_chart",
-      "move_charts",
-      "create_folder",
-      "update_folder",
-      "copy_folder",
-      "delete_folder",
-      "list_folders",
-      "delete_chart",
-      "restore_charts",
-      "get_comments",
-      "add_comment",
-    ],
-  ],
-];
+const GROUPS: [string, string[]][] = TOOL_GROUPS.map((g) => [`${g.emoji} ${g.title}`, g.tools]);
+const KIND_ICON = { read: "📖", write: "✏️", confirm: "⚠️" } as const;
 
 const START = "<!-- START AUTOMATED TOOLS -->";
 const END = "<!-- END AUTOMATED TOOLS -->";
@@ -45,17 +23,11 @@ const missing = tools.map((t) => t.name).filter((n) => !grouped.has(n));
 if (missing.length) throw new Error(`Tools without a README group: ${missing.join(", ")}`);
 
 function kind(name: string): string {
-  const a = byName.get(name)?.annotations ?? {};
-  if (["publish_chart", "unpublish_chart", "delete_chart"].includes(name)) return "⚠️";
-  return a.readOnlyHint ? "📖" : "✏️";
+  return KIND_ICON[toolKind(name, byName.get(name)?.annotations)];
 }
 
 function summary(description = ""): string {
-  const text = description.replace(/^Datawrapper:\s*/, "");
-  let first = text.match(/^(.+?[.!?])(\s|$)/)?.[1] ?? text;
-  // Drop long enumerations after a colon ("…on a topic: a, b, c, …").
-  first = first.replace(/:\s[^:]{60,}$/, ".");
-  return (first.charAt(0).toUpperCase() + first.slice(1)).replace(/\\/g, "\\\\").replace(/\|/g, "\\|");
+  return toolSummary(description).replace(/\\/g, "\\\\").replace(/\|/g, "\\|");
 }
 
 const blocks = GROUPS.map(([title, names]) => {

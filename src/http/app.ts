@@ -7,6 +7,7 @@
  *   /authorize /token /register                  OAuth 2.1 AS (see oauth.ts)
  *   /server-card, /.well-known/mcp/server-card   pre-connection discovery (SEP-2127)
  *   /, /privacy                                  landing page and privacy policy
+ *   /assets/*, /favicon.*, /robots.txt, ...      static files of the pages (public/)
  *   /stats                                       anonymous daily usage counts (Bearer STATS_TOKEN)
  *   /healthz                                     liveness (answers for any Host)
  */
@@ -27,8 +28,11 @@ import { Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import type { Config } from "../config.js";
 import { createServer, SERVER_NAME } from "../server.js";
+import { type Asset, loadAssets } from "./assets.js";
 import { deriveKeys, looksLikeJwe } from "./crypto.js";
 import { type CountryLookup, loadCountryLookup } from "./geo.js";
+import { GitHubStars } from "./github.js";
+import { HOME_CSS, homePage } from "./home.js";
 import { clientIp, isAnthropicEgress } from "./ip.js";
 import {
   ACCESS_TTL,
@@ -38,8 +42,10 @@ import {
   SCOPE,
   verifyAccessToken,
 } from "./oauth.js";
-import { homePage, type LegalLinks, privacyPage } from "./pages.js";
+import { type LegalLinks, privacyPage } from "./pages.js";
+import { pageCsp, SITE_CSS, setAssetVersion } from "./site.js";
 import { UsageStats } from "./stats.js";
+import { loadToolCatalog, type ToolCatalog } from "./tool-catalog.js";
 
 export interface HttpOptions {
   publicUrl: URL;
@@ -63,6 +69,10 @@ export interface HttpOptions {
   stats?: UsageStats;
   /** Offline IP → country lookup for the statistics. */
   countryLookup?: CountryLookup;
+  /** GitHub star count for the landing page; without it the page shows no count. */
+  stars?: GitHubStars;
+  /** Static files of the pages; defaults to the package's public/ folder. */
+  assets?: Map<string, Asset>;
   /** Bearer token for GET /stats; the endpoint is off without it. */
   statsToken?: string;
   fetch?: typeof fetch;
@@ -294,17 +304,94 @@ export function createHttpApp(config: Config, opts: HttpOptions) {
     return handler.fetch(req, { authInfo: auth });
   });
 
-  const pageHeaders = {
+  const pageHeaders = (script = false) => ({
     "X-Frame-Options": "DENY",
-    "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'",
+    "Content-Security-Policy": pageCsp(script),
     "Referrer-Policy": "no-referrer",
+  });
+
+  // Static files: everything is in memory; versioned /assets/ URLs are cached for a year.
+  const assets = opts.assets ?? loadAssets(config.publicDir);
+  const stylesheet = SITE_CSS + HOME_CSS;
+  const contentHash = createHash("sha256").update(stylesheet);
+  for (const [path, file] of assets) contentHash.update(path).update(file.body);
+  setAssetVersion(contentHash.digest("base64url").slice(0, 12));
+  const forever = "public, max-age=31536000, immutable";
+  const oneDay = "public, max-age=86400";
+  app.get("/assets/site.css", (c) =>
+    c.body(stylesheet, 200, { "Content-Type": "text/css; charset=utf-8", "Cache-Control": forever }),
+  );
+  app.get("/assets/*", (c) => {
+    const file = assets.get(c.req.path.slice("/assets/".length));
+    if (!file) return c.notFound();
+    return c.body(file.body, 200, { "Content-Type": file.type, "Cache-Control": forever });
+  });
+  for (const name of ["favicon.ico", "favicon.svg", "apple-touch-icon.png"]) {
+    app.get(`/${name}`, (c) => {
+      const file = assets.get(name);
+      if (!file) return c.notFound();
+      return c.body(file.body, 200, { "Content-Type": file.type, "Cache-Control": oneDay });
+    });
+  }
+  app.get("/site.webmanifest", (c) =>
+    c.body(
+      JSON.stringify({
+        name: "Datawrapper MCP",
+        short_name: "Datawrapper MCP",
+        start_url: "/",
+        display: "browser",
+        background_color: "#f4f7f8",
+        theme_color: "#15607a",
+        icons: [
+          { src: "/assets/icon-192.png", sizes: "192x192", type: "image/png" },
+          { src: "/assets/icon-512.png", sizes: "512x512", type: "image/png" },
+        ],
+      }),
+      200,
+      { "Content-Type": "application/manifest+json", "Cache-Control": oneDay },
+    ),
+  );
+  const origin = base.href.replace(/\/$/, "");
+  app.get("/robots.txt", (c) =>
+    c.text(
+      `User-agent: *\nAllow: /\nDisallow: /authorize\nDisallow: /mcp\nSitemap: ${origin}/sitemap.xml\n`,
+      200,
+      {
+        "Cache-Control": oneDay,
+      },
+    ),
+  );
+  app.get("/sitemap.xml", (c) =>
+    c.body(
+      `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>${origin}/</loc></url>${opts.legal?.privacyUrl ? "" : `<url><loc>${origin}/privacy</loc></url>`}</urlset>\n`,
+      200,
+      { "Content-Type": "application/xml; charset=utf-8", "Cache-Control": oneDay },
+    ),
+  );
+
+  // The landing page lists the server's real tools, fetched once through the handler (no network).
+  let toolCatalog: Promise<ToolCatalog | undefined> | undefined;
+  const tools = () => {
+    toolCatalog ??= loadToolCatalog((req) => handler.fetch(req)).catch((e) => {
+      console.error(`[pages] could not list tools: ${(e as Error).message}`);
+      toolCatalog = undefined;
+      return undefined;
+    });
+    return toolCatalog;
   };
-  app.get("/", (c) =>
+
+  app.get("/", async (c) =>
     c.req.header("accept")?.includes("text/html")
       ? c.html(
-          homePage({ mcpUrl: resourceUrl.href, version: config.version, legal: opts.legal }),
+          homePage({
+            baseUrl: origin,
+            mcpUrl: resourceUrl.href,
+            stars: opts.stars?.get(),
+            tools: await tools(),
+            legal: opts.legal,
+          }),
           200,
-          pageHeaders,
+          pageHeaders(true),
         )
       : c.text(
           `${SERVER_NAME} MCP server ${config.version}\nMCP endpoint: ${resourceUrl.href}\nDocs: https://github.com/JohnnyTheTank/datawrapper-mcp-v2\n`,
@@ -313,7 +400,11 @@ export function createHttpApp(config: Config, opts: HttpOptions) {
   app.get("/privacy", (c) => {
     const external = opts.legal?.privacyUrl;
     if (external && !external.startsWith("/")) return c.redirect(external, 302);
-    return c.html(privacyPage({ host: base.host, legal: opts.legal }), 200, pageHeaders);
+    return c.html(
+      privacyPage({ host: base.host, legal: opts.legal, stars: opts.stars?.get() }),
+      200,
+      pageHeaders(),
+    );
   });
 
   app.get("/stats", (c) => {
@@ -372,6 +463,9 @@ export async function startHttpServer(config: Config): Promise<void> {
     minCountryUsers: Number(process.env.STATS_MIN_COUNTRY_USERS ?? 5),
   });
   stats.start();
+  // Fetch the star count now so the first visitor already sees it.
+  const stars = new GitHubStars();
+  void stars.refresh();
   const countryLookup = loadCountryLookup(
     process.env.GEOIP_DB || resolve(dirname(config.skillsDir), "geoip/dbip-country-lite.mmdb"),
   );
@@ -395,6 +489,7 @@ export async function startHttpServer(config: Config): Promise<void> {
       imprintUrl: process.env.IMPRINT_URL || undefined,
     },
     stats,
+    stars,
     countryLookup,
     statsToken: process.env.STATS_TOKEN || undefined,
   });
