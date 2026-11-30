@@ -9,7 +9,6 @@
  */
 import * as z from "zod/v4";
 import type { NormalizedData } from "../data/normalize.js";
-import { setPath } from "../metadata/merge.js";
 import { defaultVisualize, optionsFor } from "./options.js";
 import { getChartType } from "./registry.js";
 import { applyExtraStyle, extraStyleFields } from "./style-extras.js";
@@ -837,9 +836,4 @@ export function applyStyle(
   }
   applyExtraStyle(typeId, style, data, warnings, current, p, { has, objectWith, family });
   return p;
-}
-
-/** Utility for callers that want to set nested option paths ("legends.color.title"). */
-export function setVisualizePath(patch: MetadataPatch, path: string, value: unknown): void {
-  setPath(patch.visualize, path, value);
 }

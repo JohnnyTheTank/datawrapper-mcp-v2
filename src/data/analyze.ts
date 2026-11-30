@@ -2,7 +2,7 @@
  * Data → chart-type recommendations and data/axis validation, following Datawrapper's own
  * chart-choice guidance (bars for comparisons, lines for time, pies only for few parts, …).
  */
-import { type ChartTypeInfo, getChartType } from "../catalog/registry.js";
+import type { ChartTypeInfo } from "../catalog/registry.js";
 import { type ColumnProfile, durationSeconds, type NormalizedData, parseNumber } from "./normalize.js";
 
 export interface Recommendation {
@@ -385,8 +385,4 @@ export function toCsv(headers: string[], rows: string[][]): string {
 
 function csvCell(v: string): string {
   return /[",\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v;
-}
-
-export function familyOf(id: string) {
-  return getChartType(id)?.family;
 }

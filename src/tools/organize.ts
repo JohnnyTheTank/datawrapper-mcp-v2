@@ -4,16 +4,19 @@ import * as z from "zod/v4";
 import type { DatawrapperClient } from "../dw/client.js";
 import type { ChartComment, Folder } from "../dw/types.js";
 import { plural } from "../lib/text.js";
-import { confirmAction, declinedText, safe, type ToolEnv, text } from "./util.js";
+import {
+  BULK_COPY_CONFIRM_ABOVE,
+  chartId,
+  confirmAction,
+  declinedText,
+  notConfirmed,
+  safe,
+  type ToolEnv,
+  text,
+  userConfirmed,
+} from "./util.js";
 
-const chartId = z.string().regex(/^[A-Za-z0-9]{5}$/, "Chart ids are 5 characters, e.g. 'aBc12'.");
 const folderId = z.number().int().positive();
-const userConfirmed = z
-  .boolean()
-  .optional()
-  .describe(
-    "true means the user explicitly approved this exact action in the conversation; it then counts as the confirmation and no client dialog is shown. Without it, clients with elicitation show a confirmation dialog.",
-  );
 
 /** Subfolders and charts below a folder (recursive, capped to keep API calls bounded). */
 async function folderContents(c: DatawrapperClient, id: number, signal: AbortSignal) {
@@ -58,19 +61,6 @@ const stripComment = (cm: ChartComment): Record<string, unknown> => ({
   body: cm.body,
   replies: (cm.children ?? []).map(stripComment),
 });
-
-type Confirm = ReturnType<typeof confirmAction>;
-function notConfirmed(conf: Confirm, cancelled: string, ask: string) {
-  if (conf.status === "ask") return conf.result;
-  if (conf.status === "unsupported")
-    return text(
-      "This server requires a confirmation dialog for this action, but the client does not support elicitation. Do it in the Datawrapper app or use a client with confirmation support.",
-      { isError: true },
-    );
-  if (conf.status === "declined") return text(cancelled, { isError: true });
-  if (conf.status === "needs_arg") return text(ask, { isError: true });
-  return undefined;
-}
 
 export function registerOrganizeTools({ server, client, config }: ToolEnv) {
   const confirm = (ctx: ServerContext, message: string, flag: boolean | undefined) =>
@@ -137,11 +127,12 @@ export function registerOrganizeTools({ server, client, config }: ToolEnv) {
     {
       title: "Copy folder",
       description:
-        "Datawrapper: copy a folder with all its subfolders and charts (the charts become new drafts with new ids) into another folder, the root or a team. Each copied chart counts as a create operation.",
+        "Datawrapper: copy a folder with all its subfolders and charts (the charts become new drafts with new ids) into another folder, the root or a team. Each copied chart counts as a create operation; folders with more than 5 charts ask for confirmation (a client dialog, or `user_confirmed: true` after the user agreed).",
       inputSchema: z.object({
         folder_id: folderId,
         parent_id: folderId.nullable().optional().describe("Destination folder id; null or omitted = root."),
         team_id: z.string().nullable().optional().describe("Destination team; null = your personal charts."),
+        user_confirmed: userConfirmed,
       }),
       annotations: {
         readOnlyHint: false,
@@ -150,10 +141,19 @@ export function registerOrganizeTools({ server, client, config }: ToolEnv) {
         openWorldHint: true,
       },
     },
-    safe(async ({ folder_id, parent_id, team_id }, ctx) => {
+    safe(async ({ folder_id, parent_id, team_id, user_confirmed }, ctx) => {
       const c = client();
       const signal = ctx.mcpReq.signal;
       const src = await folderContents(c, folder_id, signal);
+      if (src.charts > BULK_COPY_CONFIRM_ABOVE || src.truncated) {
+        const what = `folder "${src.name}" (${folder_id}) with ${src.truncated ? "at least " : ""}${plural(src.charts, "chart")} (one create operation of the monthly API quota each)`;
+        const stop = notConfirmed(
+          confirm(ctx, `Copy ${what}?`, user_confirmed),
+          declinedText("Nothing copied.", config.requireElicitation),
+          `Nothing copied. Ask the user to confirm copying ${what}, then call again with user_confirmed: true.`,
+        );
+        if (stop) return stop;
+      }
       const before = await folderParents(c, signal);
       await c.copyFolders(
         [folder_id],

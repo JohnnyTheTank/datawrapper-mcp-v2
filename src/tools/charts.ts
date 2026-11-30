@@ -10,9 +10,20 @@ import type { Chart, LoginStep } from "../dw/types.js";
 import { plural } from "../lib/text.js";
 import { formatDiff } from "../metadata/merge.js";
 import { chartHeader, chartStructured } from "./format.js";
-import { bullet, confirmAction, declinedText, quotaNote, safe, section, type ToolEnv, text } from "./util.js";
-
-const chartId = z.string().regex(/^[A-Za-z0-9]{5}$/, "Chart ids are 5 characters, e.g. 'aBc12'.");
+import {
+  BULK_COPY_CONFIRM_ABOVE,
+  bullet,
+  chartId,
+  confirmAction,
+  declinedText,
+  notConfirmed,
+  quotaNote,
+  safe,
+  section,
+  type ToolEnv,
+  text,
+  userConfirmed,
+} from "./util.js";
 
 const externalConfirmed = z
   .boolean()
@@ -63,12 +74,11 @@ export function registerChartTools({ server, client, config }: ToolEnv) {
     );
   }
 
-  const wantPreview = (arg: string | undefined, kind: "create" | "update") => {
+  // DW_PREVIEW: "auto" and "always" both render after create/update; "never" only on preview: "png".
+  const wantPreview = (arg: string | undefined) => {
     if (arg === "none") return false;
     if (arg === "png") return true;
-    if (config.preview === "never") return false;
-    if (config.preview === "always") return true;
-    return kind === "create" || kind === "update";
+    return config.preview !== "never";
   };
 
   async function withPreview(
@@ -157,7 +167,7 @@ export function registerChartTools({ server, client, config }: ToolEnv) {
         res.chart,
         [{ type: "text", text: lines.filter(Boolean).join("\n") }],
         structured,
-        wantPreview(input.preview, "create"),
+        wantPreview(input.preview),
         signal,
       );
     }),
@@ -192,7 +202,12 @@ export function registerChartTools({ server, client, config }: ToolEnv) {
         preview: previewField,
         user_confirmed: externalConfirmed,
       }),
-      annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: true },
+      annotations: {
+        readOnlyHint: false,
+        destructiveHint: false,
+        idempotentHint: false,
+        openWorldHint: true,
+      },
       _meta: APP_TOOL_META,
     },
     safe(async (input, ctx): Promise<CallToolResult | InputRequiredResult> => {
@@ -240,7 +255,7 @@ export function registerChartTools({ server, client, config }: ToolEnv) {
         res.chart,
         [{ type: "text", text: lines.filter(Boolean).join("\n") }],
         structured,
-        changed && wantPreview(input.preview, "update"),
+        changed && wantPreview(input.preview),
         signal,
       );
     }),
@@ -290,7 +305,7 @@ export function registerChartTools({ server, client, config }: ToolEnv) {
     {
       title: "Copy chart",
       description:
-        "Datawrapper: duplicate a chart (data, settings, annotations) as a new draft, to make variants or update a chart for a new period without touching the original. `chart_ids` copies up to 100 charts at once, also into another team. `fork` copies a public forkable chart from someone else. Each copy counts as a create operation.",
+        "Datawrapper: duplicate a chart (data, settings, annotations) as a new draft, to make variants or update a chart for a new period without touching the original. `chart_ids` copies up to 100 charts at once, also into another team. `fork` copies a public forkable chart from someone else. Each copy counts as a create operation; copying more than 5 charts in one call asks for confirmation (a client dialog, or `user_confirmed: true` after the user agreed).",
       inputSchema: z.object({
         chart_id: chartId.optional().describe("The chart to copy (or use chart_ids)."),
         chart_ids: z.array(chartId).min(1).max(100).optional().describe("Copy several charts in one call."),
@@ -306,6 +321,7 @@ export function registerChartTools({ server, client, config }: ToolEnv) {
           .boolean()
           .optional()
           .describe("chart_ids: append '(Copy)' to the titles (default true)."),
+        user_confirmed: userConfirmed,
       }),
       annotations: {
         readOnlyHint: false,
@@ -314,53 +330,68 @@ export function registerChartTools({ server, client, config }: ToolEnv) {
         openWorldHint: true,
       },
     },
-    safe(async ({ chart_id, chart_ids, mode, title, folder_id, team_id, workspace, mark_as_copy }, ctx) => {
-      const c = client();
-      const signal = ctx.mcpReq.signal;
-      if (!chart_id && !chart_ids) return text("Pass chart_id or chart_ids.", { isError: true });
-      if (chart_ids || team_id !== undefined || workspace) {
-        if (mode === "fork") return text("Forking works one chart at a time (chart_id).", { isError: true });
-        if (title && (chart_ids?.length ?? 0) > 1)
-          return text("`title` only works when copying a single chart.", { isError: true });
-        const ids = chart_ids ?? [chart_id!];
-        const destination =
-          folder_id !== undefined || team_id !== undefined || workspace
-            ? {
-                folderId: folder_id ?? null,
-                ...(team_id !== undefined ? { teamId: team_id } : {}),
-                ...(workspace ? { workspace } : {}),
-              }
-            : undefined;
-        let copies = await c.copyCharts(ids, destination, mark_as_copy ?? true, signal);
-        if (title && copies[0]) copies = [await c.patchChart(copies[0].id, { title }, signal)];
-        return text(
-          `Copied ${plural(copies.length, "chart")}:\n${copies.map((cp, i) => `- \`${cp.forkedFrom ?? ids[i]}\` → \`${cp.id}\` "${cp.title}"`).join("\n")}\n\n${quotaNote("create", copies.length)}`,
-          {
-            structuredContent: {
-              copies: copies.map((cp, i) => ({
-                source_id: cp.forkedFrom ?? ids[i],
-                ...chartStructured(cp).chart,
-              })),
+    safe(
+      async (
+        { chart_id, chart_ids, mode, title, folder_id, team_id, workspace, mark_as_copy, user_confirmed },
+        ctx,
+      ): Promise<CallToolResult | InputRequiredResult> => {
+        const c = client();
+        const signal = ctx.mcpReq.signal;
+        if (!chart_id && !chart_ids) return text("Pass chart_id or chart_ids.", { isError: true });
+        if (chart_ids || team_id !== undefined || workspace) {
+          if (mode === "fork")
+            return text("Forking works one chart at a time (chart_id).", { isError: true });
+          if (title && (chart_ids?.length ?? 0) > 1)
+            return text("`title` only works when copying a single chart.", { isError: true });
+          const ids = chart_ids ?? [chart_id!];
+          if (ids.length > BULK_COPY_CONFIRM_ABOVE) {
+            const what = `${ids.length} charts (${ids.length} create operations of the monthly API quota)`;
+            const stop = notConfirmed(
+              confirmAction(server, ctx, `Copy ${what}?`, user_confirmed, config.requireElicitation),
+              declinedText("Nothing copied.", config.requireElicitation),
+              `Nothing copied. Ask the user to confirm copying ${what}, then call again with user_confirmed: true.`,
+            );
+            if (stop) return stop;
+          }
+          const destination =
+            folder_id !== undefined || team_id !== undefined || workspace
+              ? {
+                  folderId: folder_id ?? null,
+                  ...(team_id !== undefined ? { teamId: team_id } : {}),
+                  ...(workspace ? { workspace } : {}),
+                }
+              : undefined;
+          let copies = await c.copyCharts(ids, destination, mark_as_copy ?? true, signal);
+          if (title && copies[0]) copies = [await c.patchChart(copies[0].id, { title }, signal)];
+          return text(
+            `Copied ${plural(copies.length, "chart")}:\n${copies.map((cp, i) => `- \`${cp.forkedFrom ?? ids[i]}\` → \`${cp.id}\` "${cp.title}"`).join("\n")}\n\n${quotaNote("create", copies.length)}`,
+            {
+              structuredContent: {
+                copies: copies.map((cp, i) => ({
+                  source_id: cp.forkedFrom ?? ids[i],
+                  ...chartStructured(cp).chart,
+                })),
+              },
             },
+          );
+        }
+        const id = chart_id!;
+        const original = mode === "fork" ? undefined : await c.getChart(id, signal);
+        let copy = mode === "fork" ? await c.forkChart(id, signal) : await c.copyChart(id, signal);
+        const patch: Record<string, unknown> = {};
+        if (title) patch.title = title;
+        if (folder_id !== undefined) patch.folderId = folder_id;
+        // Datawrapper's copy can reset the theme when copying into personal folders — restore it.
+        if (original && copy.theme !== original.theme) patch.theme = original.theme;
+        if (Object.keys(patch).length) copy = await c.patchChart(copy.id, patch, signal);
+        return text(
+          `Copied \`${id}\` → new draft \`${copy.id}\`.\n${chartHeader(copy)}\n\n${quotaNote("create")}`,
+          {
+            structuredContent: chartStructured(copy),
           },
         );
-      }
-      const id = chart_id!;
-      const original = mode === "fork" ? undefined : await c.getChart(id, signal);
-      let copy = mode === "fork" ? await c.forkChart(id, signal) : await c.copyChart(id, signal);
-      const patch: Record<string, unknown> = {};
-      if (title) patch.title = title;
-      if (folder_id !== undefined) patch.folderId = folder_id;
-      // Datawrapper's copy can reset the theme when copying into personal folders — restore it.
-      if (original && copy.theme !== original.theme) patch.theme = original.theme;
-      if (Object.keys(patch).length) copy = await c.patchChart(copy.id, patch, signal);
-      return text(
-        `Copied \`${id}\` → new draft \`${copy.id}\`.\n${chartHeader(copy)}\n\n${quotaNote("create")}`,
-        {
-          structuredContent: chartStructured(copy),
-        },
-      );
-    }),
+      },
+    ),
   );
 
   // ------------------------------------------------------------------ move_charts

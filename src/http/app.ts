@@ -341,8 +341,25 @@ export function createHttpApp(config: Config, opts: HttpOptions) {
   return { app, handler, resourceUrl };
 }
 
+/** Reads a whole-number env setting; an invalid value warns and falls back instead of becoming NaN. */
+export function intEnv(
+  name: string,
+  fallback: number,
+  min = 0,
+  env: NodeJS.ProcessEnv = process.env,
+): number {
+  const raw = env[name]?.trim();
+  if (!raw) return fallback;
+  const n = Number(raw);
+  if (Number.isInteger(n) && n >= min) return n;
+  console.error(
+    `[datawrapper-mcp] ${name}=${JSON.stringify(raw)} is not a whole number >= ${min}; using ${fallback}.`,
+  );
+  return fallback;
+}
+
 export async function startHttpServer(config: Config): Promise<void> {
-  const port = Number(process.env.PORT ?? 3000);
+  const port = intEnv("PORT", 3000, 1);
   const host = process.env.HOST ?? "127.0.0.1";
   const publicUrl = new URL(
     process.env.PUBLIC_URL ?? `http://${host === "0.0.0.0" ? "localhost" : host}:${port}`,
@@ -369,7 +386,7 @@ export async function startHttpServer(config: Config): Promise<void> {
     );
   const stats = new UsageStats({
     file: process.env.STATS_FILE || undefined,
-    minCountryUsers: Number(process.env.STATS_MIN_COUNTRY_USERS ?? 5),
+    minCountryUsers: intEnv("STATS_MIN_COUNTRY_USERS", 5),
   });
   stats.start();
   const countryLookup = loadCountryLookup(
@@ -385,11 +402,11 @@ export async function startHttpServer(config: Config): Promise<void> {
     publicUrl,
     oauthSecret,
     allowRawTokens: process.env.ALLOW_RAW_TOKENS === "true",
-    trustProxyHops: Number(process.env.TRUST_PROXY_HOPS ?? 0),
+    trustProxyHops: intEnv("TRUST_PROXY_HOPS", 0),
     allowedHosts: process.env.ALLOWED_HOSTS?.split(",")
       .map((s) => s.trim())
       .filter(Boolean),
-    rateLimitPerMinute: Number(process.env.RATE_LIMIT_PER_MINUTE ?? 240),
+    rateLimitPerMinute: intEnv("RATE_LIMIT_PER_MINUTE", 240, 1),
     legal: {
       privacyUrl: process.env.PRIVACY_URL || undefined,
       imprintUrl: process.env.IMPRINT_URL || undefined,
