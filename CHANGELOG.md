@@ -1,6 +1,6 @@
 # Changelog — Datawrapper MCP V2
 
-## Unreleased
+## 2.6.0 — 2026-11-30
 
 ### Unknown fields are reported
 
@@ -19,6 +19,11 @@
 - `describe_chart_type` lists the fields inside object-valued `style` fields with their values (`color_scale.mode`: `"continuous" | "steps"`). With the field names alone, agents guessed values.
 - Agent evals: `npx tsx scripts/eval/run.ts` lets `claude -p` solve the tasks in `evals/` against a fake Datawrapper API and scores the charts by machine (see docs/development.md).
 - `npx tsx scripts/tool-budget.ts` prints the size of every tool definition; a test keeps the list below a ceiling.
+
+### Chart viewer (MCP App)
+
+- Larger preview: inline, the image uses the space header, toolbar and warnings leave of the 500 px card instead of a fixed 260 px; in fullscreen it fills the stage width, keeps its aspect ratio and stays within the host's container height.
+- Sharper preview: `preview_chart` takes an optional `zoom` (1–2, default 1). The viewer asks for zoom 2 on Refresh, the width/theme/chart-only toggles and when it switches to fullscreen, and falls back to 1x if a 2x image exceeds the size limit. `create_chart` and `update_chart` keep returning 1x images, so the model's context does not grow.
 
 ### Security
 
