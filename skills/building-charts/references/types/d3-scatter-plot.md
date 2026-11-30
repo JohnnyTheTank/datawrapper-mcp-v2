@@ -43,18 +43,57 @@ The fields of `style` (create_chart, update_chart) that this type supports; othe
 | `log_scale` | boolean \| "x" \| "y" \| "both" | Logarithmic value axis (true = y). Scatter plots: 'x', 'y' or 'both'. |
 | `grid` | "on" \| "off" \| "lines" \| "labels" | Value-axis grid. Scatter plots (both axes): 'lines' = lines without labels, 'labels' = labels only. |
 | `legend` | boolean \| {enabled, title, position, labels, custom_labels, orienta… | Show the color key / legend (true/false), or an object with title, position and labels. Column and line charts: false labels series directly. |
+| `legend.enabled` | boolean | Default true. |
+| `legend.title` | string | Legend title (maps, tables), e.g. 'Unemployment rate in %'. |
+| `legend.position` | string | Maps: above \| below \| inside-left-top \| inside-right-top \| inside-left-bottom \| inside-right-bottom. Tables: above \| below. Pies: top \| bottom \| left \| right. |
+| `legend.labels` | "ranges" \| "ruler" \| "custom" | Maps/tables: label style. |
+| `legend.custom_labels` | string[] | Maps/tables: one label per step. |
+| `legend.orientation` | "horizontal" \| "vertical" | Maps: legend direction. |
+| `legend.reverse` | boolean |  |
+| `legend.interactive` | boolean | Maps/tables: highlight regions on hover over the legend. |
 | `plot_height` | number \| {ratio} | Plot height in px (lines, areas, columns, scatter, small-multiple panels; maps: maximum height), or {ratio} to keep the aspect ratio. Bars, dot plots and tables grow with their rows. |
+| `plot_height.ratio` | number | Height as a share of the width, e.g. 0.5. |
 | `tooltip` | boolean \| {title, body, sticky} | Custom tooltip templates (maps, scatter). {{ column }} placeholders use column names lower-cased with non-alphanumerics replaced by '_'. Supports FORMAT(x, '0.0'), ROUND(), IF() and HTML. |
+| `tooltip.title` | string |  |
+| `tooltip.body` | string |  |
+| `tooltip.sticky` | boolean |  |
 | `dark_mode` | "auto" \| "auto_keep_colors" \| "light" | 'auto' follows the reader's OS dark mode (colors adapted); 'auto_keep_colors' too but keeps your colors; 'light' always light. |
 | `footer_buttons` | "get-the-data" \| "download-image" \| "download-pdf" \| "download-svg"… | Footer links shown under the chart (others are hidden). |
 | `color_by` | string | Bars/dot plots/scatter: text column whose values color the bars/symbols (colors via series_colors). |
 | `x_ticks` | number,string[] | Explicit x-axis ticks (lines, areas, columns, scatter). |
 | `trend_line` | "linear" \| "quadratic" \| "cubic" \| "exponential" \| "logarithmic" \| … | Scatter: regression line (exponential needs y > 0) or a custom line from two points. |
+| `trend_line.from` | [number, number] |  |
+| `trend_line.to` | [number, number] |  |
+| `trend_line.unlimited` | boolean | Extend beyond the two points. |
 | `custom_lines` | {y, x, points, fn, color, opacity, width, style, stroke}[] | Scatter: reference lines/areas (diagonal y = x, quadrants, targets). |
+| `custom_lines.y` | number | Horizontal line at y. |
+| `custom_lines.x` | number | Vertical line at x. |
+| `custom_lines.points` | [number, number][] | Line through points; 3+ points that close a shape draw an area. |
+| `custom_lines.fn` | string | Function of x, e.g. 'y = 2*x + 1' (not on date axes). |
+| `custom_lines.color` | string |  |
+| `custom_lines.opacity` | number |  |
+| `custom_lines.width` | number |  |
+| `custom_lines.style` | "solid" \| "dashed" \| "dotted" |  |
+| `custom_lines.stroke` | string | Areas: outline color (default: the fill color). |
 | `symbols` | {opacity, outline, size, max_size, shape} | Scatter: symbol look. |
+| `symbols.opacity` | number |  |
+| `symbols.outline` | boolean |  |
+| `symbols.size` | number | Fixed symbol size. |
+| `symbols.max_size` | number | Largest symbol when sized by a column. |
+| `symbols.shape` | "circle" \| "square" \| "diamond" \| "triangle" \| "cross" \| "star" \| "… |  |
 | `size_legend` | boolean \| {title, position, layout, values, format, label_position} | Scatter: size legend (false hides it). |
+| `size_legend.title` | string |  |
+| `size_legend.position` | string |  |
+| `size_legend.layout` | "stacked" \| "nested" | Circles side by side (default) or inside each other. |
+| `size_legend.values` | number[] | Values shown (default: automatic). |
+| `size_legend.format` | string | Number format of the labels, e.g. '0a'. |
+| `size_legend.label_position` | "right" \| "below" |  |
 | `axis_position` | {x, y} | Scatter: where the axes sit ('off' hides one, e.g. for timelines). |
+| `axis_position.x` | "bottom" \| "top" \| "zero" \| "off" |  |
+| `axis_position.y` | "left" \| "zero" \| "off" |  |
 | `labels` | {always, auto} | Scatter: point labels without greying out the other points (unlike highlight). |
+| `labels.always` | string[] | Points that keep a visible label (values of the label column). |
+| `labels.auto` | boolean | Let Datawrapper label some points automatically. |
 | `hide_title` | boolean | Hide the title but keep it for search (e.g. when the article has a headline). |
 | `share_buttons` | boolean | Show social share buttons. |
 

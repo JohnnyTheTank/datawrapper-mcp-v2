@@ -48,17 +48,50 @@ The fields of `style` (create_chart, update_chart) that this type supports; othe
 | `log_scale` | boolean \| "x" \| "y" \| "both" | Logarithmic value axis (true = y). Scatter plots: 'x', 'y' or 'both'. |
 | `grid` | "on" \| "off" \| "lines" \| "labels" | Value-axis grid. Scatter plots (both axes): 'lines' = lines without labels, 'labels' = labels only. |
 | `legend` | boolean \| {enabled, title, position, labels, custom_labels, orienta… | Show the color key / legend (true/false), or an object with title, position and labels. Column and line charts: false labels series directly. |
+| `legend.enabled` | boolean | Default true. |
+| `legend.title` | string | Legend title (maps, tables), e.g. 'Unemployment rate in %'. |
+| `legend.position` | string | Maps: above \| below \| inside-left-top \| inside-right-top \| inside-left-bottom \| inside-right-bottom. Tables: above \| below. Pies: top \| bottom \| left \| right. |
+| `legend.labels` | "ranges" \| "ruler" \| "custom" | Maps/tables: label style. |
+| `legend.custom_labels` | string[] | Maps/tables: one label per step. |
+| `legend.orientation` | "horizontal" \| "vertical" | Maps: legend direction. |
+| `legend.reverse` | boolean |  |
+| `legend.interactive` | boolean | Maps/tables: highlight regions on hover over the legend. |
 | `line_width` | "thinnest" \| "thin" \| "medium" \| "thick" | Width of all lines (line charts). |
 | `line_symbols` | "none" \| "last" \| "every" \| "first" \| "both" | Dots on line data points ('both' = first and last). |
 | `interpolation` | "linear" \| "curved" \| "step" \| "step-after" \| "step-before" | Line interpolation. With gaps or to show where data points are, prefer 'step-after'/'step-before'. |
 | `plot_height` | number \| {ratio} | Plot height in px (lines, areas, columns, scatter, small-multiple panels; maps: maximum height), or {ratio} to keep the aspect ratio. Bars, dot plots and tables grow with their rows. |
+| `plot_height.ratio` | number | Height as a share of the width, e.g. 0.5. |
 | `tooltip` | boolean \| {title, body, sticky} | Custom tooltip templates (maps, scatter). {{ column }} placeholders use column names lower-cased with non-alphanumerics replaced by '_'. Supports FORMAT(x, '0.0'), ROUND(), IF() and HTML. |
+| `tooltip.title` | string |  |
+| `tooltip.body` | string |  |
+| `tooltip.sticky` | boolean |  |
 | `dark_mode` | "auto" \| "auto_keep_colors" \| "light" | 'auto' follows the reader's OS dark mode (colors adapted); 'auto_keep_colors' too but keeps your colors; 'light' always light. |
 | `footer_buttons` | "get-the-data" \| "download-image" \| "download-pdf" \| "download-svg"… | Footer links shown under the chart (others are hidden). |
 | `area_fills` | {from, to, color, opacity, negative_color, interpolation}[] | Line charts: fill the area between two lines or a line and zero. |
+| `area_fills.from` | string | Column name. |
+| `area_fills.to` | string | Column name or 'zero' for the zero line. |
+| `area_fills.color` | string |  |
+| `area_fills.opacity` | number | Default 0.3. |
+| `area_fills.negative_color` | string | Second color where `from` is above `to` (the difference to − from is negative). |
+| `area_fills.interpolation` | "linear" \| "curved" \| "step-after" \| "step-before" | Match the lines' interpolation (step-after for step lines). |
 | `band` | {lower, upper, color, opacity} | Line charts: confidence band between two columns (fill + both bound lines hidden). |
+| `band.lower` | string | Column name. |
+| `band.upper` | string | Column name. |
+| `band.color` | string |  |
+| `band.opacity` | number |  |
 | `ridgeline` | {overlap, color, opacity} | Line charts: ridgeline (joy) plot — each value column becomes a filled ridge stacked from top (first column) to bottom, for distributions over many years or groups. Datawrapper has no native type; the server adds offset base columns. |
+| `ridgeline.overlap` | number | How far each series reaches into the one above (0 = none, default 0.5). |
+| `ridgeline.color` | string | Fill color of all ridges (default: the series colors). |
+| `ridgeline.opacity` | number | Fill opacity (default 0.85). |
 | `series_styles` | {…} | Line charts: per-series styling, e.g. {'Forecast': {dash: 'dashed'}, 'Average': {width: 'thin'}}; width 'invisible' + symbols 'every' draws dots only. |
+| `series_styles.width` | "thinnest" \| "thin" \| "medium" \| "thick" \| "invisible" |  |
+| `series_styles.dash` | "solid" \| "dashed" \| "dotted" |  |
+| `series_styles.symbols` | "none" \| "last" \| "every" \| "first" \| "both" |  |
+| `series_styles.label` | "direct" \| "legend" \| "none" |  |
+| `series_styles.connect_gaps` | boolean | Draw the line across empty cells (series with fewer data points than the others). |
+| `series_styles.symbol_style` | "filled" \| "hollow" | Hollow = ring in the line color. |
+| `series_styles.symbol_size` | number | Symbol size in px (default 3). |
+| `series_styles.value_labels` | boolean \| {max, last_outside} | Label values on this line: true, false or {max, last_outside}. |
 | `connect_gaps` | boolean | Line charts: draw every line across empty cells (yearly next to monthly series). Default false: an empty cell breaks the line. |
 | `x_ticks` | number,string[] | Explicit x-axis ticks (lines, areas, columns, scatter). |
 | `hide_title` | boolean | Hide the title but keep it for search (e.g. when the article has a headline). |

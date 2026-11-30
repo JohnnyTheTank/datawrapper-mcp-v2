@@ -36,9 +36,31 @@ The fields of `style` (create_chart, update_chart) that this type supports; othe
 | `number_divisor` | number | Divide values by 10^n before display: 3 = thousands, 6 = millions, 9 = billions, -2 = multiply by 100. |
 | `number_columns` | string[] | Columns the number format applies to (default: all numeric columns). |
 | `legend` | boolean \| {enabled, title, position, labels, custom_labels, orienta… | Show the color key / legend (true/false), or an object with title, position and labels. Column and line charts: false labels series directly. |
+| `legend.enabled` | boolean | Default true. |
+| `legend.title` | string | Legend title (maps, tables), e.g. 'Unemployment rate in %'. |
+| `legend.position` | string | Maps: above \| below \| inside-left-top \| inside-right-top \| inside-left-bottom \| inside-right-bottom. Tables: above \| below. Pies: top \| bottom \| left \| right. |
+| `legend.labels` | "ranges" \| "ruler" \| "custom" | Maps/tables: label style. |
+| `legend.custom_labels` | string[] | Maps/tables: one label per step. |
+| `legend.orientation` | "horizontal" \| "vertical" | Maps: legend direction. |
+| `legend.reverse` | boolean |  |
+| `legend.interactive` | boolean | Maps/tables: highlight regions on hover over the legend. |
 | `plot_height` | number \| {ratio} | Plot height in px (lines, areas, columns, scatter, small-multiple panels; maps: maximum height), or {ratio} to keep the aspect ratio. Bars, dot plots and tables grow with their rows. |
+| `plot_height.ratio` | number | Height as a share of the width, e.g. 0.5. |
 | `color_scale` | {palette, colors, mode, breaks, interpolation, quantile_classes, st… | Choropleth/symbol maps and table heatmaps: color gradient. Steps suit reading off values, a continuous scale shows the overall pattern; breaks 'quantiles' bring out the regional pattern, 'equidistant' the outliers; values around a midpoint (0, an average) take `center` with a diverging palette. |
+| `color_scale.palette` | number | Index of a theme gradient (see list_themes). |
+| `color_scale.colors` | string[] | Custom gradient from low to high, e.g. ['#fee8c8','#e34a33']. |
+| `color_scale.mode` | "continuous" \| "steps" |  |
+| `color_scale.breaks` | "equidistant" \| "quantiles" \| "natural" \| "pretty" \| "rounded" \| nu… | How step breaks are computed, or your own break values, e.g. [0, 5, 10, 20] (inner boundaries; implies mode 'steps'). |
+| `color_scale.interpolation` | "linear" \| "natural" \| "quantiles" | Continuous scales: spread colors evenly (linear) or to stress high values (natural/quantiles). |
+| `color_scale.quantile_classes` | number | With interpolation 'quantiles': 2 = median, 4 = quartiles, 5 = quintiles (default), 10 = deciles. |
+| `color_scale.steps` | number |  |
+| `color_scale.min` | number |  |
+| `color_scale.max` | number |  |
+| `color_scale.center` | number | Midpoint for diverging scales. |
 | `tooltip` | boolean \| {title, body, sticky} | Custom tooltip templates (maps, scatter). {{ column }} placeholders use column names lower-cased with non-alphanumerics replaced by '_'. Supports FORMAT(x, '0.0'), ROUND(), IF() and HTML. |
+| `tooltip.title` | string |  |
+| `tooltip.body` | string |  |
+| `tooltip.sticky` | boolean |  |
 | `dark_mode` | "auto" \| "auto_keep_colors" \| "light" | 'auto' follows the reader's OS dark mode (colors adapted); 'auto_keep_colors' too but keeps your colors; 'light' always light. |
 | `footer_buttons` | "get-the-data" \| "download-image" \| "download-pdf" \| "download-svg"… | Footer links shown under the chart (others are hidden). |
 | `hide_title` | boolean | Hide the title but keep it for search (e.g. when the article has a headline). |

@@ -1,0 +1,26 @@
+{
+  "description": "Conditions the eval runner (scripts/eval/run.ts) compares. `env` goes to the eval MCP server (scripts/eval/server.ts), e.g. DW_TOOL_SCHEMA, DW_MCP_INSTRUCTIONS or EVAL_SKILLS. `toolSearch: false` puts every tool schema into the model's context from the first request (ENABLE_TOOL_SEARCH=false); `true` defers the tools behind Claude Code's ToolSearch tool.",
+  "default": ["full", "compact"],
+  "variants": {
+    "full": {
+      "description": "Full input schemas, all of them in context from the start.",
+      "env": { "DW_TOOL_SCHEMA": "full" },
+      "toolSearch": false
+    },
+    "compact": {
+      "description": "Compact input schemas (loose objects for deep options), all of them in context from the start.",
+      "env": { "DW_TOOL_SCHEMA": "compact" },
+      "toolSearch": false
+    },
+    "full-search": {
+      "description": "Full input schemas, loaded on demand through tool search (Claude Code's default).",
+      "env": { "DW_TOOL_SCHEMA": "full" },
+      "toolSearch": true
+    },
+    "compact-search": {
+      "description": "Compact input schemas, loaded on demand through tool search.",
+      "env": { "DW_TOOL_SCHEMA": "compact" },
+      "toolSearch": true
+    }
+  }
+}

@@ -1,0 +1,50 @@
+{
+  "ev001": {
+    "id": "ev001",
+    "type": "d3-maps-choropleth",
+    "title": "Unemployment",
+    "theme": "datawrapper",
+    "language": "en-US",
+    "publicVersion": 0,
+    "createdAt": "2026-01-01T10:00:01.000Z",
+    "data": "Bundesland,Quote\nBayern,3.4\nBerlin,9.1\nHessen,5.3",
+    "metadata": {
+      "axes": {
+        "keys": "Bundesland",
+        "values": "Quote"
+      },
+      "visualize": {
+        "basemap": "germany-states",
+        "map-key-attr": "name",
+        "colorscale": {
+          "mode": "continuous",
+          "stopCount": 5
+        }
+      }
+    }
+  },
+  "ev002": {
+    "id": "ev002",
+    "type": "d3-maps-choropleth",
+    "title": "Unemployment",
+    "theme": "datawrapper",
+    "language": "en-US",
+    "publicVersion": 0,
+    "createdAt": "2026-01-01T10:00:02.000Z",
+    "data": "Bundesland,Quote\nBayern,3.4\nBerlin,9.1\nHesse,5.3",
+    "metadata": {
+      "axes": {
+        "keys": "Bundesland",
+        "values": "Quote"
+      },
+      "visualize": {
+        "basemap": "germany-states",
+        "map-key-attr": "name",
+        "colorscale": {
+          "mode": "continuous",
+          "stopCount": 5
+        }
+      }
+    }
+  }
+}

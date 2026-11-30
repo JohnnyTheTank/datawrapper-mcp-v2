@@ -24,15 +24,19 @@ export interface Config {
   requestTimeoutMs?: number;
   /**
    * What `tools/list` shows for update_chart (`DW_TOOL_SCHEMA`): `full` repeats the nested schemas
-   * of create_chart, `compact` names their fields and points to create_chart. Validation is the
-   * same in both.
+   * of create_chart; `compact` names the fields of `style`, `map` and `annotations` and points to
+   * create_chart. Validation is the same in both.
    */
   toolSchema: ToolSchemaVariant;
 }
 
 export type ToolSchemaVariant = "full" | "compact";
-/** The variant a server uses when `DW_TOOL_SCHEMA` is not set. */
-export const DEFAULT_TOOL_SCHEMA: ToolSchemaVariant = "full";
+/**
+ * The variant a server uses when `DW_TOOL_SCHEMA` is not set. `compact` since agent evals showed
+ * that charts are built and changed equally well with it (Haiku and Sonnet, with all schemas in
+ * context and with tool search); `DW_TOOL_SCHEMA=full` switches back.
+ */
+export const DEFAULT_TOOL_SCHEMA: ToolSchemaVariant = "compact";
 
 /** A positive whole number from the environment; anything else is ignored with a warning. */
 function positiveInt(name: string, raw: string | undefined): number | undefined {

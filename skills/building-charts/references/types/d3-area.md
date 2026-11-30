@@ -40,16 +40,36 @@ The fields of `style` (create_chart, update_chart) that this type supports; othe
 | `x_format` | string | X axis label format, e.g. 'YYYY', "MMM 'YY" for dates, '0,0' for numbers. |
 | `grid` | "on" \| "off" \| "lines" \| "labels" | Value-axis grid. Scatter plots (both axes): 'lines' = lines without labels, 'labels' = labels only. |
 | `legend` | boolean \| {enabled, title, position, labels, custom_labels, orienta… | Show the color key / legend (true/false), or an object with title, position and labels. Column and line charts: false labels series directly. |
+| `legend.enabled` | boolean | Default true. |
+| `legend.title` | string | Legend title (maps, tables), e.g. 'Unemployment rate in %'. |
+| `legend.position` | string | Maps: above \| below \| inside-left-top \| inside-right-top \| inside-left-bottom \| inside-right-bottom. Tables: above \| below. Pies: top \| bottom \| left \| right. |
+| `legend.labels` | "ranges" \| "ruler" \| "custom" | Maps/tables: label style. |
+| `legend.custom_labels` | string[] | Maps/tables: one label per step. |
+| `legend.orientation` | "horizontal" \| "vertical" | Maps: legend direction. |
+| `legend.reverse` | boolean |  |
+| `legend.interactive` | boolean | Maps/tables: highlight regions on hover over the legend. |
 | `line_width` | "thinnest" \| "thin" \| "medium" \| "thick" | Width of all lines (line charts). |
 | `line_symbols` | "none" \| "last" \| "every" \| "first" \| "both" | Dots on line data points ('both' = first and last). |
 | `interpolation` | "linear" \| "curved" \| "step" \| "step-after" \| "step-before" | Line interpolation. With gaps or to show where data points are, prefer 'step-after'/'step-before'. |
 | `stacked` | boolean | Area charts: stack the areas. |
 | `stack_to_100` | boolean | Area charts: stack to 100%. Stacked bars: show percentages. |
 | `plot_height` | number \| {ratio} | Plot height in px (lines, areas, columns, scatter, small-multiple panels; maps: maximum height), or {ratio} to keep the aspect ratio. Bars, dot plots and tables grow with their rows. |
+| `plot_height.ratio` | number | Height as a share of the width, e.g. 0.5. |
 | `tooltip` | boolean \| {title, body, sticky} | Custom tooltip templates (maps, scatter). {{ column }} placeholders use column names lower-cased with non-alphanumerics replaced by '_'. Supports FORMAT(x, '0.0'), ROUND(), IF() and HTML. |
+| `tooltip.title` | string |  |
+| `tooltip.body` | string |  |
+| `tooltip.sticky` | boolean |  |
 | `dark_mode` | "auto" \| "auto_keep_colors" \| "light" | 'auto' follows the reader's OS dark mode (colors adapted); 'auto_keep_colors' too but keeps your colors; 'light' always light. |
 | `footer_buttons` | "get-the-data" \| "download-image" \| "download-pdf" \| "download-svg"… | Footer links shown under the chart (others are hidden). |
 | `series_styles` | {…} | Line charts: per-series styling, e.g. {'Forecast': {dash: 'dashed'}, 'Average': {width: 'thin'}}; width 'invisible' + symbols 'every' draws dots only. |
+| `series_styles.width` | "thinnest" \| "thin" \| "medium" \| "thick" \| "invisible" |  |
+| `series_styles.dash` | "solid" \| "dashed" \| "dotted" |  |
+| `series_styles.symbols` | "none" \| "last" \| "every" \| "first" \| "both" |  |
+| `series_styles.label` | "direct" \| "legend" \| "none" |  |
+| `series_styles.connect_gaps` | boolean | Draw the line across empty cells (series with fewer data points than the others). |
+| `series_styles.symbol_style` | "filled" \| "hollow" | Hollow = ring in the line color. |
+| `series_styles.symbol_size` | number | Symbol size in px (default 3). |
+| `series_styles.value_labels` | boolean \| {max, last_outside} | Label values on this line: true, false or {max, last_outside}. |
 | `x_ticks` | number,string[] | Explicit x-axis ticks (lines, areas, columns, scatter). |
 | `hide_title` | boolean | Hide the title but keep it for search (e.g. when the article has a headline). |
 | `share_buttons` | boolean | Show social share buttons. |

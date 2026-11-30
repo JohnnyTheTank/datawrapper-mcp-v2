@@ -11,7 +11,9 @@ import { measureTools } from "../../scripts/tool-budget.js";
  */
 // Raised by about 1,500 for the confirmations of the security audit after 2.5.3 (open_in_editor,
 // moves and copies into another team).
-const MAX_TOTAL = { full: 168_000, compact: 118_600 };
+// compact keeps the markers schema and names the style fields with their values (about 15,000
+// more than names alone): agent evals needed both to update maps without extra calls.
+const MAX_TOTAL = { full: 168_000, compact: 133_500 };
 const MAX_OUTPUT_SCHEMAS = 11_000;
 const MAX_INSTRUCTIONS = 2_600;
 /** No tool besides the two chart builders may grow large unnoticed. */
@@ -31,8 +33,8 @@ describe("tool list budget", () => {
     const { tools } = await measureTools({ DW_TOOL_SCHEMA: "compact" });
     const big = tools.filter((t) => t.total > MAX_OTHER_TOOL).map((t) => t.name);
     expect(big.sort()).toEqual(["create_chart", "update_chart"]);
-    // The compact update_chart is a fraction of create_chart.
+    // The compact update_chart is less than half of create_chart.
     const size = (name: string) => tools.find((t) => t.name === name)!.total;
-    expect(size("update_chart")).toBeLessThan(size("create_chart") / 4);
+    expect(size("update_chart")).toBeLessThan(size("create_chart") / 2);
   });
 });

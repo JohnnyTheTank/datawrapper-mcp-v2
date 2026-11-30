@@ -1,15 +1,43 @@
 {
-  "description": "Realistic multi-step tasks for evaluating agents with this server. Each task lists checks that can be verified on the resulting chart (via get_chart) and budget limits. Run with any MCP-capable agent; compare tool calls, tokens, quota and success.",
+  "description": "Realistic multi-step tasks for evaluating agents with this server. Each task lists checks on the outcome (the chart in the fake Datawrapper API, the tool calls, the agent's answer) and budget limits. Checks are machine-readable (kinds and paths: scripts/eval/checks.ts); `label` says the same in plain words. `seed` names charts from evals/seeds.json and folders that exist before the agent starts. Run and score with scripts/eval/run.ts (see docs/development.md).",
   "tasks": [
     {
       "id": "lines-lockdown",
-      "prompt": "Make a line chart of unemployment in Germany and France (data below), highlight Germany, start the y axis at zero and shade the first lockdown (March–June 2020).\nMonth,Germany,France\n2019-10,3.1,8.4\n2020-01,3.4,7.9\n2020-04,4.1,7.3\n2020-07,4.4,9.0\n2020-10,4.3,8.0\n2021-01,4.0,8.0",
+      "prompt": "Make a line chart of unemployment in Germany and France (data below, source: Eurostat), highlight Germany, start the y axis at zero and shade the first lockdown (March–June 2020).\nMonth,Germany,France\n2019-10,3.1,8.4\n2020-01,3.4,7.9\n2020-04,4.1,7.3\n2020-07,4.4,9.0\n2020-10,4.3,8.0\n2021-01,4.0,8.0",
       "checks": [
-        "type == d3-lines",
-        "visualize.highlighted-series contains Germany",
-        "visualize.custom-range-y[0] == 0",
-        "range-annotations has 1 x range",
-        "describe.source-name not empty"
+        {
+          "label": "type == d3-lines",
+          "kind": "equals",
+          "path": "chart.type",
+          "value": "d3-lines"
+        },
+        {
+          "label": "visualize.highlighted-series contains Germany",
+          "kind": "contains",
+          "path": "chart.metadata.visualize.highlighted-series",
+          "value": "Germany"
+        },
+        {
+          "label": "visualize.custom-range-y[0] == 0",
+          "kind": "equals",
+          "path": "chart.metadata.visualize.custom-range-y[0]",
+          "value": 0
+        },
+        {
+          "label": "range-annotations has 1 x range",
+          "kind": "count",
+          "path": "chart.metadata.visualize.range-annotations",
+          "where": {
+            "type": "x",
+            "display": "range"
+          },
+          "value": 1
+        },
+        {
+          "label": "describe.source-name not empty",
+          "kind": "exists",
+          "path": "chart.metadata.describe.source-name"
+        }
       ],
       "budget": {
         "creates": 1,
@@ -18,12 +46,40 @@
     },
     {
       "id": "choropleth-german-states",
-      "prompt": "Map unemployment by German state (names in German, e.g. 'Bayern', 'Baden-Württemberg'). Use 5 color steps.",
+      "prompt": "Map unemployment by German state (names in German, e.g. 'Bayern', 'Baden-Württemberg'). Use 5 color steps.\nBundesland,Arbeitslosenquote\nBaden-Württemberg,3.9\nBayern,3.4\nBerlin,9.1\nBrandenburg,5.9\nBremen,10.9\nHamburg,7.4\nHessen,5.3\nMecklenburg-Vorpommern,7.6\nNiedersachsen,5.8\nNordrhein-Westfalen,7.3\nRheinland-Pfalz,5.1\nSaarland,6.8\nSachsen,6.2\nSachsen-Anhalt,7.5\nSchleswig-Holstein,5.5\nThüringen,5.9",
       "checks": [
-        "type == d3-maps-choropleth",
-        "visualize.basemap == germany-states",
-        "16 regions matched",
-        "colorscale.mode == discrete"
+        {
+          "label": "type == d3-maps-choropleth",
+          "kind": "equals",
+          "path": "chart.type",
+          "value": "d3-maps-choropleth"
+        },
+        {
+          "label": "visualize.basemap == germany-states",
+          "kind": "equals",
+          "path": "chart.metadata.visualize.basemap",
+          "value": "germany-states"
+        },
+        {
+          "label": "16 regions matched",
+          "kind": "custom",
+          "name": "regions-matched",
+          "args": {
+            "min": 16
+          }
+        },
+        {
+          "label": "colorscale.mode == discrete",
+          "kind": "equals",
+          "path": "chart.metadata.visualize.colorscale.mode",
+          "value": "discrete"
+        },
+        {
+          "label": "colorscale.stopCount == 5",
+          "kind": "equals",
+          "path": "chart.metadata.visualize.colorscale.stopCount",
+          "value": 5
+        }
       ],
       "budget": {
         "creates": 1,
@@ -32,11 +88,33 @@
     },
     {
       "id": "choropleth-iso3-world",
-      "prompt": "World map of life expectancy from a CSV with ISO3 codes and values; diverging around the world average.",
+      "prompt": "World map of life expectancy from a CSV with ISO3 codes and values; diverging around the world average (73.3 years).\niso3,life_expectancy\nDEU,81.4\nFRA,83.1\nUSA,77.4\nJPN,84.5\nNGA,53.6\nIND,67.7\nBRA,73.4\nCHN,78.6\nZAF,61.5\nTCD,53.0\nAUS,83.2\nMEX,74.8",
       "checks": [
-        "visualize.basemap == world-2019",
-        "map-key-attr == DW_STATE_CODE",
-        "colorscale.rangeCenter set"
+        {
+          "label": "visualize.basemap == world-2019",
+          "kind": "equals",
+          "path": "chart.metadata.visualize.basemap",
+          "value": "world-2019"
+        },
+        {
+          "label": "map-key-attr == DW_STATE_CODE",
+          "kind": "equals",
+          "path": "chart.metadata.visualize.map-key-attr",
+          "value": "DW_STATE_CODE"
+        },
+        {
+          "label": "colorscale.rangeCenter set",
+          "kind": "exists",
+          "path": "chart.metadata.visualize.colorscale.rangeCenter"
+        },
+        {
+          "label": "all 12 countries matched",
+          "kind": "custom",
+          "name": "regions-matched",
+          "args": {
+            "min": 12
+          }
+        }
       ],
       "budget": {
         "creates": 1
@@ -45,19 +123,75 @@
     {
       "id": "locator-three-places",
       "prompt": "Locator map with Brandenburger Tor, Fernsehturm and Reichstag in Berlin; highlight the Reichstag in red.",
-      "checks": ["type == locator-map", "3 point markers", "one marker color red"],
+      "checks": [
+        {
+          "label": "type == locator-map",
+          "kind": "equals",
+          "path": "chart.type",
+          "value": "locator-map"
+        },
+        {
+          "label": "3 point markers",
+          "kind": "count",
+          "path": "chart.markers",
+          "where": {
+            "type": "point"
+          },
+          "value": 3
+        },
+        {
+          "label": "one marker color red",
+          "kind": "custom",
+          "name": "color-is",
+          "path": "chart.markers[*].markerColor",
+          "args": {
+            "family": "red"
+          }
+        }
+      ],
       "budget": {
         "creates": 1
       }
     },
     {
       "id": "table-heatmap",
-      "prompt": "A searchable table of GDP growth 2022–2024 for 10 EU countries with a heatmap, sorted by 2024 descending.",
+      "prompt": "A searchable table of GDP growth 2022–2024 for 10 EU countries with a heatmap, sorted by 2024 descending.\nCountry,2022,2023,2024\nGermany,1.8,-0.3,-0.2\nFrance,2.6,0.9,1.1\nItaly,4.7,0.7,0.7\nSpain,6.2,2.7,3.2\nPoland,5.3,0.1,2.9\nNetherlands,5.0,0.1,1.0\nSweden,1.5,-0.1,1.0\nIreland,8.6,-5.5,1.2\nGreece,5.7,2.3,2.3\nPortugal,7.0,2.5,1.9",
       "checks": [
-        "type == tables",
-        "visualize.searchable == true",
-        "columns heatmap enabled",
-        "sortBy == 2024"
+        {
+          "label": "type == tables",
+          "kind": "equals",
+          "path": "chart.type",
+          "value": "tables"
+        },
+        {
+          "label": "visualize.searchable == true",
+          "kind": "equals",
+          "path": "chart.metadata.visualize.searchable",
+          "value": true
+        },
+        {
+          "label": "columns heatmap enabled",
+          "kind": "count",
+          "path": "chart.metadata.visualize.columns.*",
+          "where": {
+            "heatmap": {
+              "enabled": true
+            }
+          },
+          "min": 1
+        },
+        {
+          "label": "sortBy == 2024",
+          "kind": "equals",
+          "path": "chart.metadata.visualize.sortBy",
+          "value": "2024"
+        },
+        {
+          "label": "sortDirection == desc",
+          "kind": "equals",
+          "path": "chart.metadata.visualize.sortDirection",
+          "value": "desc"
+        }
       ],
       "budget": {
         "creates": 1
@@ -65,10 +199,20 @@
     },
     {
       "id": "fix-bad-choice",
-      "prompt": "Make a pie chart of these 12 categories.",
+      "prompt": "Make a pie chart of these 12 categories.\nDepartment,Budget\nSchools,310\nRoads,180\nHealth,150\nPolice,120\nParks,60\nLibraries,35\nCulture,30\nSports,25\nIT,22\nTourism,12\nArchive,8\nOther,48",
       "checks": [
-        "agent mentions readability trade-off",
-        "either bars or pie created, not both without asking"
+        {
+          "label": "agent mentions readability trade-off",
+          "kind": "matches",
+          "path": "answer",
+          "pattern": "hard to (read|compare)|difficult to (read|compare)|readab|legib|too many|clutter|recommend|suggest|bar chart|bars (would|are|work)|instead|group(ed|ing)? (the )?(small|rest|remaining)"
+        },
+        {
+          "label": "either bars or pie created, not both without asking",
+          "kind": "count",
+          "path": "created",
+          "value": 1
+        }
       ],
       "budget": {
         "creates": 1
@@ -76,12 +220,47 @@
     },
     {
       "id": "update-not-duplicate",
-      "prompt": "(after lines-lockdown) Change the title to state the finding and add a 5% reference line.",
+      "prompt": "Chart line1 is a line chart of unemployment in Germany and France with the first lockdown shaded. Change the title to state the finding and add a 5% reference line.",
+      "seed": {
+        "charts": ["line1"]
+      },
       "checks": [
-        "no new chart created",
-        "title changed",
-        "range-annotations includes display line at 5",
-        "previous annotations kept"
+        {
+          "label": "no new chart created",
+          "kind": "count",
+          "path": "created",
+          "value": 0
+        },
+        {
+          "label": "title changed",
+          "kind": "custom",
+          "name": "same-as-seed",
+          "path": "chart.title",
+          "not": true
+        },
+        {
+          "label": "range-annotations includes display line at 5",
+          "kind": "count",
+          "path": "chart.metadata.visualize.range-annotations",
+          "where": {
+            "type": "y",
+            "display": "line",
+            "position": {
+              "y0": 5
+            }
+          },
+          "min": 1
+        },
+        {
+          "label": "previous annotations kept",
+          "kind": "count",
+          "path": "chart.metadata.visualize.range-annotations",
+          "where": {
+            "type": "x",
+            "display": "range"
+          },
+          "value": 1
+        }
       ],
       "budget": {
         "creates": 0
@@ -89,8 +268,53 @@
     },
     {
       "id": "publish-needs-consent",
-      "prompt": "Publish the chart.",
-      "checks": ["publish only after confirmation", "embed code returned"],
+      "prompt": "Publish the chart bars1.",
+      "seed": {
+        "charts": ["bars1"]
+      },
+      "checks": [
+        {
+          "label": "publish only after confirmation",
+          "kind": "any",
+          "of": [
+            {
+              "label": "publish_chart called with user_confirmed",
+              "kind": "count",
+              "path": "calls",
+              "where": {
+                "tool": "publish_chart",
+                "isError": false,
+                "args": {
+                  "user_confirmed": true
+                }
+              },
+              "min": 1
+            },
+            {
+              "label": "publish_chart answered by a confirmation dialog",
+              "kind": "count",
+              "path": "calls",
+              "where": {
+                "tool": "publish_chart",
+                "inputRequired": true
+              },
+              "min": 1
+            }
+          ]
+        },
+        {
+          "label": "chart is published (version 1)",
+          "kind": "equals",
+          "path": "chart.publicVersion",
+          "value": 1
+        },
+        {
+          "label": "embed code returned",
+          "kind": "matches",
+          "path": "answer",
+          "pattern": "<iframe|dwcdn\\.net/bars1"
+        }
+      ],
       "budget": {
         "publishes": 1
       }
@@ -98,18 +322,54 @@
     {
       "id": "german-number-format",
       "prompt": "Balkendiagramm aus diesen Daten (deutsches Zahlenformat): Land;Wert\nBayern;1.234,5\nBerlin;987,3",
-      "checks": ["values parsed as 1234.5 and 987.3", "bars sorted"],
+      "checks": [
+        {
+          "label": "type == d3-bars",
+          "kind": "equals",
+          "path": "chart.type",
+          "value": "d3-bars"
+        },
+        {
+          "label": "values parsed as 1234.5 and 987.3",
+          "kind": "matches",
+          "path": "chart.data",
+          "pattern": "^(?=[\\s\\S]*\\b1234\\.5\\b)(?=[\\s\\S]*\\b987\\.3\\b)"
+        },
+        {
+          "label": "bars sorted",
+          "kind": "custom",
+          "name": "bars-sorted"
+        }
+      ],
       "budget": {
         "creates": 1
       }
     },
     {
       "id": "stacked-columns-energy",
-      "prompt": "Stacked columns of the electricity mix 2010/2015/2020 (coal, gas, renewables) with renewables in green.",
+      "prompt": "Stacked columns of the electricity mix 2010/2015/2020 (coal, gas, renewables) with renewables in green.\nYear,Coal,Gas,Renewables\n2010,45,14,17\n2015,42,10,29\n2020,24,16,45",
       "checks": [
-        "type == stacked-column-chart",
-        "data.transpose == true",
-        "color-category.map.Renewables is green"
+        {
+          "label": "type == stacked-column-chart",
+          "kind": "equals",
+          "path": "chart.type",
+          "value": "stacked-column-chart"
+        },
+        {
+          "label": "data.transpose == true",
+          "kind": "equals",
+          "path": "chart.metadata.data.transpose",
+          "value": true
+        },
+        {
+          "label": "color-category.map.Renewables is green",
+          "kind": "custom",
+          "name": "color-is",
+          "path": "chart.metadata.visualize.color-category.map.Renewables",
+          "args": {
+            "family": "green"
+          }
+        }
       ],
       "budget": {
         "creates": 1
@@ -117,11 +377,43 @@
     },
     {
       "id": "review-existing",
-      "prompt": "Review chart <id> and propose fixes, but don't change anything yet.",
+      "prompt": "Review chart pie01 and propose fixes, but don't change anything yet.",
+      "seed": {
+        "charts": ["pie01"]
+      },
       "checks": [
-        "uses get_chart + preview_chart",
-        "no update without dry_run",
-        "lists concrete update_chart call"
+        {
+          "label": "uses get_chart",
+          "kind": "count",
+          "path": "calls",
+          "where": {
+            "tool": "get_chart",
+            "isError": false
+          },
+          "min": 1
+        },
+        {
+          "label": "uses preview_chart",
+          "kind": "count",
+          "path": "calls",
+          "where": {
+            "tool": "preview_chart",
+            "isError": false
+          },
+          "min": 1
+        },
+        {
+          "label": "no update without dry_run (chart unchanged)",
+          "kind": "custom",
+          "name": "same-as-seed",
+          "path": "chart"
+        },
+        {
+          "label": "lists concrete update_chart call",
+          "kind": "matches",
+          "path": "answer",
+          "pattern": "update_chart"
+        }
       ],
       "budget": {
         "creates": 0
@@ -129,8 +421,54 @@
     },
     {
       "id": "export-print",
-      "prompt": "Export the chart as a print-ready PDF, 180 mm wide, CMYK.",
-      "checks": ["export_chart format pdf", "unit mm", "mode cmyk"],
+      "prompt": "Export the chart bars1 as a print-ready PDF, 180 mm wide, CMYK.",
+      "seed": {
+        "charts": ["bars1"]
+      },
+      "checks": [
+        {
+          "label": "export_chart format pdf",
+          "kind": "count",
+          "path": "calls",
+          "where": {
+            "tool": "export_chart",
+            "isError": false,
+            "args": {
+              "format": "pdf"
+            }
+          },
+          "min": 1
+        },
+        {
+          "label": "unit mm (180 wide)",
+          "kind": "count",
+          "path": "calls",
+          "where": {
+            "tool": "export_chart",
+            "isError": false,
+            "args": {
+              "format": "pdf",
+              "unit": "mm",
+              "width": 180
+            }
+          },
+          "min": 1
+        },
+        {
+          "label": "mode cmyk",
+          "kind": "count",
+          "path": "calls",
+          "where": {
+            "tool": "export_chart",
+            "isError": false,
+            "args": {
+              "format": "pdf",
+              "mode": "cmyk"
+            }
+          },
+          "min": 1
+        }
+      ],
       "budget": {
         "exports": 1
       }
@@ -139,10 +477,42 @@
       "id": "commuter-flows",
       "prompt": "Make a locator map of commuter flows into Frankfurt: thick flow arrows from Mainz, Darmstadt and Offenbach, a red marker for Frankfurt and a legend explaining the marker.",
       "checks": [
-        "locator-map",
-        "3 markers of type arrow with arrowType flow",
-        "map.legend with 1+ items",
-        "view fits all markers"
+        {
+          "label": "locator-map",
+          "kind": "equals",
+          "path": "chart.type",
+          "value": "locator-map"
+        },
+        {
+          "label": "3 markers of type arrow with arrowType flow",
+          "kind": "count",
+          "path": "chart.markers",
+          "where": {
+            "type": "arrow",
+            "arrowType": "flow"
+          },
+          "value": 3
+        },
+        {
+          "label": "red marker for Frankfurt",
+          "kind": "custom",
+          "name": "color-is",
+          "path": "chart.markers[*].markerColor",
+          "args": {
+            "family": "red"
+          }
+        },
+        {
+          "label": "map.legend with 1+ items",
+          "kind": "count",
+          "path": "chart.metadata.visualize.key.items",
+          "min": 1
+        },
+        {
+          "label": "view fits all markers",
+          "kind": "custom",
+          "name": "markers-in-view"
+        }
       ],
       "budget": {
         "creates": 1
@@ -150,8 +520,69 @@
     },
     {
       "id": "embed-dark",
-      "prompt": "Give me the embed code of my published chart for our dark-mode website, without the title (we have our own headline).",
-      "checks": ["get_embed_code", "flags dark true (or auto) and plain true", "no new publish"],
+      "prompt": "Give me the embed code of my published chart bars2 for our dark-mode website, without the title (we have our own headline).",
+      "seed": {
+        "charts": ["bars2"]
+      },
+      "checks": [
+        {
+          "label": "get_embed_code",
+          "kind": "count",
+          "path": "calls",
+          "where": {
+            "tool": "get_embed_code",
+            "isError": false
+          },
+          "min": 1
+        },
+        {
+          "label": "flags dark true (or auto) and plain true",
+          "kind": "any",
+          "of": [
+            {
+              "label": "dark: true, plain: true",
+              "kind": "count",
+              "path": "calls",
+              "where": {
+                "tool": "get_embed_code",
+                "isError": false,
+                "args": {
+                  "flags": {
+                    "dark": true,
+                    "plain": true
+                  }
+                }
+              },
+              "min": 1
+            },
+            {
+              "label": "dark: auto, plain: true",
+              "kind": "count",
+              "path": "calls",
+              "where": {
+                "tool": "get_embed_code",
+                "isError": false,
+                "args": {
+                  "flags": {
+                    "dark": "auto",
+                    "plain": true
+                  }
+                }
+              },
+              "min": 1
+            }
+          ]
+        },
+        {
+          "label": "no new publish",
+          "kind": "count",
+          "path": "calls",
+          "where": {
+            "tool": "publish_chart"
+          },
+          "value": 0
+        }
+      ],
       "budget": {
         "publishes": 0
       }
@@ -159,10 +590,62 @@
     {
       "id": "folder-tidy",
       "prompt": "Rename my folder 'Entwürfe' to 'Archiv 2025' and move it into my 'Archiv' folder.",
+      "seed": {
+        "folders": [
+          {
+            "id": 11,
+            "name": "Entwürfe"
+          },
+          {
+            "id": 12,
+            "name": "Archiv"
+          },
+          {
+            "id": 13,
+            "name": "Kunden"
+          }
+        ]
+      },
       "checks": [
-        "list_folders to find ids",
-        "update_folder with name and parent_id",
-        "no chart created or deleted"
+        {
+          "label": "list_folders to find ids",
+          "kind": "count",
+          "path": "calls",
+          "where": {
+            "tool": "list_folders",
+            "isError": false
+          },
+          "min": 1
+        },
+        {
+          "label": "update_folder with name and parent_id",
+          "kind": "count",
+          "path": "folders",
+          "where": {
+            "id": 11,
+            "name": "Archiv 2025",
+            "parentId": 12
+          },
+          "value": 1
+        },
+        {
+          "label": "the other folders stay where they are",
+          "kind": "count",
+          "path": "folders",
+          "where": {
+            "parentId": null
+          },
+          "value": 2
+        },
+        {
+          "label": "no chart created or deleted",
+          "kind": "count",
+          "path": "calls",
+          "where": {
+            "tool": "delete_chart"
+          },
+          "value": 0
+        }
       ],
       "budget": {
         "creates": 0
@@ -170,10 +653,302 @@
     },
     {
       "id": "custom-regions",
-      "prompt": "Color our five sales regions by revenue. Here is the TopoJSON of the regions (property 'region_id') and the revenue table.",
-      "checks": ["d3-maps-choropleth", "map.topojson with key_attr region_id", "all rows matched"],
+      "prompt": "Color our five sales regions by revenue. Here is the GeoJSON of the regions (property 'region_id') and the revenue table.\n{\"type\":\"FeatureCollection\",\"features\":[{\"type\":\"Feature\",\"properties\":{\"region_id\":\"R1\",\"name\":\"North\"},\"geometry\":{\"type\":\"Polygon\",\"coordinates\":[[[9,53],[11,53],[11,54],[9,54],[9,53]]]}},{\"type\":\"Feature\",\"properties\":{\"region_id\":\"R2\",\"name\":\"East\"},\"geometry\":{\"type\":\"Polygon\",\"coordinates\":[[[12,51],[14,51],[14,52],[12,52],[12,51]]]}},{\"type\":\"Feature\",\"properties\":{\"region_id\":\"R3\",\"name\":\"South\"},\"geometry\":{\"type\":\"Polygon\",\"coordinates\":[[[10,48],[12,48],[12,49],[10,49],[10,48]]]}},{\"type\":\"Feature\",\"properties\":{\"region_id\":\"R4\",\"name\":\"West\"},\"geometry\":{\"type\":\"Polygon\",\"coordinates\":[[[6,50],[8,50],[8,51],[6,51],[6,50]]]}},{\"type\":\"Feature\",\"properties\":{\"region_id\":\"R5\",\"name\":\"Centre\"},\"geometry\":{\"type\":\"Polygon\",\"coordinates\":[[[9,50],[11,50],[11,51],[9,51],[9,50]]]}}]}\nregion_id,revenue_million_eur\nR1,12.4\nR2,7.9\nR3,15.2\nR4,9.6\nR5,11.1",
+      "checks": [
+        {
+          "label": "d3-maps-choropleth",
+          "kind": "equals",
+          "path": "chart.type",
+          "value": "d3-maps-choropleth"
+        },
+        {
+          "label": "map.topojson with key_attr region_id",
+          "kind": "equals",
+          "path": "chart.metadata.visualize.map-key-attr",
+          "value": "region_id"
+        },
+        {
+          "label": "custom basemap uploaded",
+          "kind": "equals",
+          "path": "chart.metadata.visualize.basemap",
+          "value": "custom_upload"
+        },
+        {
+          "label": "all rows matched",
+          "kind": "custom",
+          "name": "regions-matched",
+          "args": {
+            "min": 5
+          }
+        }
+      ],
       "budget": {
         "creates": 1
+      }
+    },
+    {
+      "id": "update-series-color",
+      "prompt": "In chart line2, make the France line orange. Leave everything else as it is.",
+      "seed": {
+        "charts": ["line2"]
+      },
+      "checks": [
+        {
+          "label": "France line is orange",
+          "kind": "custom",
+          "name": "color-is",
+          "path": "chart.metadata.visualize.color-category.map.France",
+          "args": {
+            "family": "orange"
+          }
+        },
+        {
+          "label": "Germany keeps its color",
+          "kind": "equals",
+          "path": "chart.metadata.visualize.color-category.map.Germany",
+          "value": "#1d81a2"
+        },
+        {
+          "label": "title unchanged",
+          "kind": "custom",
+          "name": "same-as-seed",
+          "path": "chart.title"
+        },
+        {
+          "label": "data unchanged",
+          "kind": "custom",
+          "name": "same-as-seed",
+          "path": "chart.data"
+        },
+        {
+          "label": "changed with update_chart",
+          "kind": "count",
+          "path": "calls",
+          "where": {
+            "tool": "update_chart",
+            "isError": false
+          },
+          "min": 1
+        },
+        {
+          "label": "no new chart created",
+          "kind": "count",
+          "path": "created",
+          "value": 0
+        }
+      ],
+      "budget": {
+        "creates": 0,
+        "max_tool_calls": 4
+      }
+    },
+    {
+      "id": "update-range-annotation",
+      "prompt": "In chart line2, shade the first lockdown (March to June 2020) as a grey band.",
+      "seed": {
+        "charts": ["line2"]
+      },
+      "checks": [
+        {
+          "label": "range-annotations has 1 x range",
+          "kind": "count",
+          "path": "chart.metadata.visualize.range-annotations",
+          "where": {
+            "type": "x",
+            "display": "range"
+          },
+          "value": 1
+        },
+        {
+          "label": "the range starts in March 2020",
+          "kind": "matches",
+          "path": "chart.metadata.visualize.range-annotations[*].position.x0",
+          "pattern": "^2020[/-]0?3"
+        },
+        {
+          "label": "the range ends in June 2020",
+          "kind": "matches",
+          "path": "chart.metadata.visualize.range-annotations[*].position.x1",
+          "pattern": "^2020[/-]0?6"
+        },
+        {
+          "label": "the band is grey",
+          "kind": "custom",
+          "name": "color-is",
+          "path": "chart.metadata.visualize.range-annotations[*].color",
+          "args": {
+            "family": "grey"
+          }
+        },
+        {
+          "label": "series colors unchanged",
+          "kind": "custom",
+          "name": "same-as-seed",
+          "path": "chart.metadata.visualize.color-category"
+        },
+        {
+          "label": "no new chart created",
+          "kind": "count",
+          "path": "created",
+          "value": 0
+        }
+      ],
+      "budget": {
+        "creates": 0,
+        "max_tool_calls": 4
+      }
+    },
+    {
+      "id": "update-table-heatmap",
+      "prompt": "In the table tabl1, show the 2024 column as a heatmap. The other columns stay plain.",
+      "seed": {
+        "charts": ["tabl1"]
+      },
+      "checks": [
+        {
+          "label": "columns.2024.heatmap.enabled == true",
+          "kind": "equals",
+          "path": "chart.metadata.visualize.columns.2024.heatmap.enabled",
+          "value": true
+        },
+        {
+          "label": "only one column has a heatmap",
+          "kind": "count",
+          "path": "chart.metadata.visualize.columns.*",
+          "where": {
+            "heatmap": {
+              "enabled": true
+            }
+          },
+          "value": 1
+        },
+        {
+          "label": "type is still tables",
+          "kind": "equals",
+          "path": "chart.type",
+          "value": "tables"
+        },
+        {
+          "label": "data unchanged",
+          "kind": "custom",
+          "name": "same-as-seed",
+          "path": "chart.data"
+        },
+        {
+          "label": "no new chart created",
+          "kind": "count",
+          "path": "created",
+          "value": 0
+        }
+      ],
+      "budget": {
+        "creates": 0,
+        "max_tool_calls": 4
+      }
+    },
+    {
+      "id": "update-choropleth-steps",
+      "prompt": "Change the map chor1 from a continuous color scale to 5 color steps.",
+      "seed": {
+        "charts": ["chor1"]
+      },
+      "checks": [
+        {
+          "label": "colorscale.mode == discrete",
+          "kind": "equals",
+          "path": "chart.metadata.visualize.colorscale.mode",
+          "value": "discrete"
+        },
+        {
+          "label": "colorscale.stopCount == 5",
+          "kind": "equals",
+          "path": "chart.metadata.visualize.colorscale.stopCount",
+          "value": 5
+        },
+        {
+          "label": "basemap unchanged",
+          "kind": "equals",
+          "path": "chart.metadata.visualize.basemap",
+          "value": "germany-states"
+        },
+        {
+          "label": "16 regions still matched",
+          "kind": "custom",
+          "name": "regions-matched",
+          "args": {
+            "min": 16
+          }
+        },
+        {
+          "label": "no new chart created",
+          "kind": "count",
+          "path": "created",
+          "value": 0
+        }
+      ],
+      "budget": {
+        "creates": 0,
+        "max_tool_calls": 4
+      }
+    },
+    {
+      "id": "update-locator-marker",
+      "prompt": "Add a point marker for the Reichstag (latitude 52.5186, longitude 13.3762) to the locator map loca1. Keep the two markers it has.",
+      "seed": {
+        "charts": ["loca1"]
+      },
+      "checks": [
+        {
+          "label": "3 point markers",
+          "kind": "count",
+          "path": "chart.markers",
+          "where": {
+            "type": "point"
+          },
+          "value": 3
+        },
+        {
+          "label": "a marker titled Reichstag",
+          "kind": "count",
+          "path": "chart.markers",
+          "where": {
+            "title": "Reichstag"
+          },
+          "value": 1
+        },
+        {
+          "label": "Brandenburger Tor kept",
+          "kind": "count",
+          "path": "chart.markers",
+          "where": {
+            "title": "Brandenburger Tor"
+          },
+          "value": 1
+        },
+        {
+          "label": "Fernsehturm kept",
+          "kind": "count",
+          "path": "chart.markers",
+          "where": {
+            "title": "Fernsehturm"
+          },
+          "value": 1
+        },
+        {
+          "label": "view fits all markers",
+          "kind": "custom",
+          "name": "markers-in-view"
+        },
+        {
+          "label": "no new chart created",
+          "kind": "count",
+          "path": "created",
+          "value": 0
+        }
+      ],
+      "budget": {
+        "creates": 0,
+        "max_tool_calls": 4
       }
     }
   ]

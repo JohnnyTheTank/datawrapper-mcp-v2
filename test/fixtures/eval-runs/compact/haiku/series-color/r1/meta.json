@@ -1,0 +1,74 @@
+{
+  "task": {
+    "id": "series-color",
+    "prompt": "In chart line2, make the France line orange.",
+    "seed": {
+      "charts": [
+        {
+          "theme": "datawrapper",
+          "language": "en-US",
+          "title": "Unemployment rose in Germany during the pandemic",
+          "type": "d3-lines",
+          "metadata": {
+            "describe": {
+              "source-name": "Eurostat"
+            },
+            "visualize": {
+              "color-category": {
+                "map": {
+                  "Germany": "#1d81a2",
+                  "France": "#c71e1d"
+                }
+              }
+            }
+          },
+          "id": "line2",
+          "publicVersion": 0,
+          "data": "Month,Germany,France\n2019-10,3.1,8.4\n2020-01,3.4,7.9\n2020-04,4.1,7.3\n2020-07,4.4,9\n2020-10,4.3,8\n2021-01,4,8"
+        }
+      ]
+    },
+    "checks": [
+      {
+        "label": "France line is orange",
+        "kind": "custom",
+        "name": "color-is",
+        "path": "chart.metadata.visualize.color-category.map.France",
+        "args": {
+          "family": "orange"
+        }
+      },
+      {
+        "label": "Germany keeps its color",
+        "kind": "equals",
+        "path": "chart.metadata.visualize.color-category.map.Germany",
+        "value": "#1d81a2"
+      },
+      {
+        "label": "data unchanged",
+        "kind": "custom",
+        "name": "same-as-seed",
+        "path": "chart.data"
+      },
+      {
+        "label": "changed with update_chart",
+        "kind": "count",
+        "path": "calls",
+        "where": {
+          "tool": "update_chart",
+          "isError": false
+        },
+        "min": 1
+      }
+    ],
+    "budget": {
+      "creates": 0,
+      "max_tool_calls": 4
+    }
+  },
+  "variant": "compact",
+  "model": "haiku",
+  "rep": 1,
+  "exitCode": 1,
+  "durationMs": 1500
+}

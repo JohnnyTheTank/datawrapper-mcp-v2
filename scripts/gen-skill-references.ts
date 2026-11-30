@@ -42,11 +42,15 @@ for (const t of CHART_TYPES) {
       return `| \`${o.key}\` | ${o.types.join(" \\| ")} | ${o.default !== undefined ? `\`${cell(fmt(o.default))}\`` : ""} | ${values} | ${desc} |`;
     })
     .join("\n");
+  const short = (type: string) => (type.length > 70 ? `${type.slice(0, 67)}…` : type);
+  // Object-valued fields get one row per field inside them (`color_scale.mode`), with its values.
   const styleRows = styleFieldDocs(t.id)
-    .map(
-      (f) =>
-        `| \`${f.name}\` | ${cell(f.type.length > 70 ? `${f.type.slice(0, 67)}…` : f.type)} | ${cell(f.description)} |`,
-    )
+    .flatMap((f) => [
+      `| \`${f.name}\` | ${cell(short(f.type))} | ${cell(f.description)} |`,
+      ...(f.fields ?? []).map(
+        (n) => `| \`${f.name}.${n.name}\` | ${cell(short(n.type))} | ${cell(n.description)} |`,
+      ),
+    ])
     .join("\n");
   const md = `# ${t.title} (\`${t.id}\`)
 

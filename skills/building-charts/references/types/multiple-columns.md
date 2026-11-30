@@ -43,16 +43,47 @@ The fields of `style` (create_chart, update_chart) that this type supports; othe
 | `x_format` | string | X axis label format, e.g. 'YYYY', "MMM 'YY" for dates, '0,0' for numbers. |
 | `grid` | "on" \| "off" \| "lines" \| "labels" | Value-axis grid. Scatter plots (both axes): 'lines' = lines without labels, 'labels' = labels only. |
 | `legend` | boolean \| {enabled, title, position, labels, custom_labels, orienta… | Show the color key / legend (true/false), or an object with title, position and labels. Column and line charts: false labels series directly. |
+| `legend.enabled` | boolean | Default true. |
+| `legend.title` | string | Legend title (maps, tables), e.g. 'Unemployment rate in %'. |
+| `legend.position` | string | Maps: above \| below \| inside-left-top \| inside-right-top \| inside-left-bottom \| inside-right-bottom. Tables: above \| below. Pies: top \| bottom \| left \| right. |
+| `legend.labels` | "ranges" \| "ruler" \| "custom" | Maps/tables: label style. |
+| `legend.custom_labels` | string[] | Maps/tables: one label per step. |
+| `legend.orientation` | "horizontal" \| "vertical" | Maps: legend direction. |
+| `legend.reverse` | boolean |  |
+| `legend.interactive` | boolean | Maps/tables: highlight regions on hover over the legend. |
 | `plot_height` | number \| {ratio} | Plot height in px (lines, areas, columns, scatter, small-multiple panels; maps: maximum height), or {ratio} to keep the aspect ratio. Bars, dot plots and tables grow with their rows. |
+| `plot_height.ratio` | number | Height as a share of the width, e.g. 0.5. |
 | `tooltip` | boolean \| {title, body, sticky} | Custom tooltip templates (maps, scatter). {{ column }} placeholders use column names lower-cased with non-alphanumerics replaced by '_'. Supports FORMAT(x, '0.0'), ROUND(), IF() and HTML. |
+| `tooltip.title` | string |  |
+| `tooltip.body` | string |  |
+| `tooltip.sticky` | boolean |  |
 | `dark_mode` | "auto" \| "auto_keep_colors" \| "light" | 'auto' follows the reader's OS dark mode (colors adapted); 'auto_keep_colors' too but keeps your colors; 'light' always light. |
 | `footer_buttons` | "get-the-data" \| "download-image" \| "download-pdf" \| "download-svg"… | Footer links shown under the chart (others are hidden). |
 | `overlays` | {type, column, from, to, title, color, opacity, pattern, label_dire… | Bars/columns: targets or error ranges drawn on top of the bars (confidence intervals). |
+| `overlays.type` | "value" \| "range" | 'value' = a marker per bar (target); 'range' = from/to (error range). |
+| `overlays.column` | string | value overlays: column with the value. |
+| `overlays.from` | string | range overlays: lower bound column. |
+| `overlays.to` | string | range overlays: upper bound column. |
+| `overlays.title` | string | Name in the color key. |
+| `overlays.color` | string \| number |  |
+| `overlays.opacity` | number |  |
+| `overlays.pattern` | "solid" \| "diagonal-up" \| "diagonal-down" |  |
+| `overlays.label_directly` | boolean | Label the overlay on the first bar (default true). |
+| `overlays.in_legend` | boolean | Show in the color key (default true). |
 | `value_label_position` | "inside" \| "outside" \| "below" \| "left" \| "right" | Columns: inside/outside/below; bars: left/right. |
 | `bar_gap` | number | Columns: gap between columns in % (default 60). |
 | `independent_scales` | boolean | Split bars and small multiples: one scale per column/panel (default shared; harder to compare). |
 | `x_ticks` | number,string[] | Explicit x-axis ticks (lines, areas, columns, scatter). |
 | `panels` | {per_row, per_row_mobile, min_width, sort_by, reverse, labels_all_p… | Small multiples (multiple-lines/-columns): panel layout and order. |
+| `panels.per_row` | number | Panels per row on desktop. |
+| `panels.per_row_mobile` | number |  |
+| `panels.min_width` | number | Instead of per_row: minimum panel width in px. |
+| `panels.sort_by` | "start" \| "end" \| "difference" \| "change" \| "range" \| "title" |  |
+| `panels.reverse` | boolean |  |
+| `panels.labels_all_panels` | boolean | Axis labels in every panel. |
+| `panels.repeat` | {column, color, dash, width, in_legend, own_panel}[] | multiple-lines: columns drawn as a reference line in every panel (total, average, benchmark). |
+| `panels.hide` | string[] | Columns that get no panel. |
+| `panels.titles` | {…} | Panel titles per column, e.g. {'DE': 'Germany<br>−18 %'} (HTML: b, i, br, span). |
 | `hide_title` | boolean | Hide the title but keep it for search (e.g. when the article has a headline). |
 | `share_buttons` | boolean | Show social share buttons. |
 

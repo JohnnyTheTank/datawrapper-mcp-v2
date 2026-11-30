@@ -34,10 +34,22 @@ The fields of `style` (create_chart, update_chart) that this type supports; othe
 | `number_divisor` | number | Divide values by 10^n before display: 3 = thousands, 6 = millions, 9 = billions, -2 = multiply by 100. |
 | `number_columns` | string[] | Columns the number format applies to (default: all numeric columns). |
 | `legend` | boolean \| {enabled, title, position, labels, custom_labels, orienta… | Show the color key / legend (true/false), or an object with title, position and labels. Column and line charts: false labels series directly. |
+| `legend.enabled` | boolean | Default true. |
+| `legend.title` | string | Legend title (maps, tables), e.g. 'Unemployment rate in %'. |
+| `legend.position` | string | Maps: above \| below \| inside-left-top \| inside-right-top \| inside-left-bottom \| inside-right-bottom. Tables: above \| below. Pies: top \| bottom \| left \| right. |
+| `legend.labels` | "ranges" \| "ruler" \| "custom" | Maps/tables: label style. |
+| `legend.custom_labels` | string[] | Maps/tables: one label per step. |
+| `legend.orientation` | "horizontal" \| "vertical" | Maps: legend direction. |
+| `legend.reverse` | boolean |  |
+| `legend.interactive` | boolean | Maps/tables: highlight regions on hover over the legend. |
 | `dark_mode` | "auto" \| "auto_keep_colors" \| "light" | 'auto' follows the reader's OS dark mode (colors adapted); 'auto_keep_colors' too but keeps your colors; 'light' always light. |
 | `footer_buttons` | "get-the-data" \| "download-image" \| "download-pdf" \| "download-svg"… | Footer links shown under the chart (others are hidden). |
 | `group_slices` | {max, label} | Pies/donuts: show at most `max` slices, the rest as one 'Other' slice. Pies read well with up to 5 slices. |
+| `group_slices.max` | number |  |
+| `group_slices.label` | string | Default 'Other'. |
 | `center_label` | boolean \| {type, text} | Donuts: text in the center (the total by default). |
+| `center_label.type` | "total" \| "custom" |  |
+| `center_label.text` | string |  |
 | `slice_labels` | "inside" \| "outside" \| "none" | Pies/donuts: where slice labels go. |
 | `as_percent` | boolean | Pies/donuts: convert absolute values to percentages. |
 | `donut_hole_size` | number | Donuts: inner radius in % (default 50). |

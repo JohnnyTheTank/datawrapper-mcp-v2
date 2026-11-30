@@ -214,16 +214,66 @@ export interface StyleFieldDoc {
   name: string;
   type: string;
   description: string;
+  /**
+   * The fields inside an object-valued field (`color_scale.mode`, the items of `overlays`, the
+   * per-series objects of `series_styles`), one level deep, with their types and values.
+   */
+  fields?: StyleFieldDoc[];
 }
 
-/** The supported `style` fields of a type with their short type and description. */
+/** The object whose fields a field holds: itself, its array items, its record values or a union member. */
+function innerProperties(s: Json, depth = 0): Record<string, Json> | undefined {
+  if (depth > 3) return undefined;
+  if (s.properties) return s.properties;
+  for (const option of s.anyOf ?? s.oneOf ?? []) {
+    const found = innerProperties(option, depth + 1);
+    if (found) return found;
+  }
+  if (s.type === "array" && s.items) return innerProperties(s.items, depth + 1);
+  if (s.type === "object" && s.additionalProperties && typeof s.additionalProperties === "object")
+    return innerProperties(s.additionalProperties, depth + 1);
+  return undefined;
+}
+
+const doc = (name: string, s: Json): StyleFieldDoc => ({
+  name,
+  type: shortType(s),
+  description: s.description ?? "",
+});
+
+/**
+ * The supported `style` fields of a type with their short type and description; object-valued
+ * fields also list their own fields. Without the values an agent has to guess them: evals showed
+ * `color_scale: {mode: "discrete"}` (it is "steps") when only the field names were listed.
+ */
 export function styleFieldDocs(typeId: string): StyleFieldDoc[] {
   const props = schemaJson().properties ?? {};
-  return styleFieldsFor(typeId).map((name) => ({
-    name,
-    type: shortType(props[name]!),
-    description: props[name]!.description ?? "",
-  }));
+  return styleFieldsFor(typeId).map((name) => {
+    const inner = innerProperties(props[name]!);
+    return {
+      ...doc(name, props[name]!),
+      ...(inner ? { fields: Object.entries(inner).map(([k, v]) => doc(k, v)) } : {}),
+    };
+  });
+}
+
+/**
+ * All `style` fields in one line: names, enum values, and for object-valued fields the names (and
+ * enum values) of the fields inside them — `color_scale {palette, colors, mode: "continuous" |
+ * "steps", …}`. The compact tool schema shows this instead of the nested schema.
+ */
+export function styleSignature(): string {
+  const valued = (s: Json) => !!s.enum || (s.anyOf ?? s.oneOf ?? []).some((o) => !!o.enum);
+  const one = (name: string, s: Json) => (valued(s) ? `${name}: ${shortType(s)}` : name);
+  return Object.entries(schemaJson().properties ?? {})
+    .map(([name, s]) => {
+      const inner = innerProperties(s);
+      if (!inner) return one(name, s);
+      return `${name} {${Object.entries(inner)
+        .map(([k, v]) => one(k, v))
+        .join(", ")}}`;
+    })
+    .join("; ");
 }
 
 /** Field → chart types, for tests and the references generator. */

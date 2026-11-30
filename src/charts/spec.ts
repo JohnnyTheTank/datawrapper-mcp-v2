@@ -2,6 +2,7 @@
 import * as z from "zod/v4";
 import { annotationSchema } from "../catalog/annotations.js";
 import { styleSchema } from "../catalog/style.js";
+import { styleSignature } from "../catalog/style-support.js";
 import { dataInputSchema, MAX_INPUT_COLUMNS, maxKeys } from "../data/normalize.js";
 import { AREA_PATTERNS, LOCATOR_LAYERS, markerSchema } from "../maps/markers.js";
 
@@ -444,19 +445,16 @@ const byType = (options: readonly { shape: Record<string, z.ZodType> }[]) =>
     .join("; ");
 
 /**
- * The same four fields as in `chartContentFields`, described for `tools/list` without their nested
- * schemas: the names of their fields and where the details are. update_chart advertises these in
- * the compact tool schema (`DW_TOOL_SCHEMA=compact`); arguments are validated against the full
- * schemas either way, so both variants accept and reject exactly the same input.
+ * Three fields of `chartContentFields`, described for `tools/list` without their nested schemas:
+ * the names of their fields (for `style` with the enum values) and where the details are.
+ * update_chart advertises these in the compact tool schema (`DW_TOOL_SCHEMA=compact`); arguments
+ * are validated against the full schemas either way, so both variants accept and reject exactly
+ * the same input.
+ *
+ * `markers` keeps its full schema in both variants: with a loose one, agent evals showed a
+ * cautious dry run before every marker update (one more call), and markers are replaced as a list.
  */
 export const compactContentFields = {
-  markers: z
-    .array(z.record(z.string(), z.unknown()))
-    .max(1000)
-    .optional()
-    .describe(
-      `Locator maps only: the map's markers, in the same form as create_chart's \`markers\` (the list replaces the current markers). One object per marker, by \`type\`: ${byType(markerSchema.options)}. Details: create_chart or get_guide('locator-maps').`,
-    ),
   map: z
     .record(z.string(), z.unknown())
     .optional()
@@ -467,7 +465,7 @@ export const compactContentFields = {
     .record(z.string(), z.unknown())
     .optional()
     .describe(
-      `Styling, the same fields as create_chart's \`style\`: ${names(styleSchema.shape)}. describe_chart_type lists the fields the chart's type supports with their values; a field that does not exist is rejected with the closest names.`,
+      `Styling, the same fields as create_chart's \`style\` (objects list their own fields in braces; arrays and per-series objects hold such objects): ${styleSignature()}. describe_chart_type lists the fields the chart's type supports with their descriptions; a field that does not exist is rejected with the closest names.`,
     ),
   annotations: z
     .array(z.record(z.string(), z.unknown()))
