@@ -112,6 +112,7 @@ export async function createServer(deps: ServerDeps, reqCtx: McpRequestContext):
         baseUrl: config.baseUrl,
         fetch: deps.fetch,
         userAgent: `datawrapper-mcp/${config.version}`,
+        timeoutMs: config.requestTimeoutMs,
       });
       return client;
     },

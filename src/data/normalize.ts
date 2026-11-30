@@ -7,22 +7,49 @@ import * as z from "zod/v4";
 
 export const MAX_ROWS = 10_000;
 
+/** Hard input limits: far above what makes a usable chart, low enough to protect the server. */
+export const MAX_CSV_CHARS = 5_000_000;
+export const MAX_INPUT_ROWS = 50_000;
+export const MAX_INPUT_COLUMNS = 1_000;
+const TOO_BIG = "Aggregate or filter the data first, or pass a public CSV URL as data.external_url.";
+
 export const cellSchema = z.union([z.string(), z.number(), z.boolean(), z.null()]);
+
+/** Caps the number of keys of a record schema (Zod has no built-in check for that). */
+export function maxKeys<T extends z.ZodType<Record<string, unknown>>>(schema: T, max: number, what: string) {
+  return schema.refine((o) => Object.keys(o).length <= max, {
+    error: `At most ${max.toLocaleString("en-US")} ${what}.`,
+  });
+}
 
 export const dataInputSchema = z
   .object({
     csv: z
       .string()
+      .max(MAX_CSV_CHARS, {
+        error: `data.csv is longer than ${MAX_CSV_CHARS.toLocaleString("en-US")} characters. ${TOO_BIG}`,
+      })
       .optional()
       .describe("CSV or TSV text with a header row. Delimiter is auto-detected (comma, semicolon, tab)."),
     rows: z
-      .array(z.record(z.string(), cellSchema))
+      .array(maxKeys(z.record(z.string(), cellSchema), MAX_INPUT_COLUMNS, "columns per row"))
+      .max(MAX_INPUT_ROWS, {
+        error: `data.rows has more than ${MAX_INPUT_ROWS.toLocaleString("en-US")} rows. ${TOO_BIG}`,
+      })
       .optional()
       .describe(
         'Array of row objects, e.g. [{"country":"France","gdp":2.9}]. Keys of the first row become columns.',
       ),
-    columns: z
-      .record(z.string(), z.array(cellSchema))
+    columns: maxKeys(
+      z.record(
+        z.string(),
+        z.array(cellSchema).max(MAX_INPUT_ROWS, {
+          error: `A data.columns array has more than ${MAX_INPUT_ROWS.toLocaleString("en-US")} values. ${TOO_BIG}`,
+        }),
+      ),
+      MAX_INPUT_COLUMNS,
+      "columns in data.columns",
+    )
       .optional()
       .describe(
         'Column-oriented data, e.g. {"year":[2020,2021],"sales":[5,7]}. All arrays must have equal length.',

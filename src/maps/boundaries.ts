@@ -4,6 +4,8 @@
  * relations the editor uses. Nominatim's usage policy: at most 1 request per second, an
  * identifying User-Agent, and caching of results.
  */
+import type { FetchLike } from "../dw/client.js";
+import { sleep, withTimeout } from "../lib/abort.js";
 import { TtlCache } from "../lib/cache.js";
 import type { MarkerInput } from "./markers.js";
 
@@ -26,16 +28,56 @@ interface Hit {
 export class BoundaryError extends Error {}
 
 const cache = new TtlCache<Hit>(7 * 24 * 3600 * 1000, 300);
-let last = 0;
+export const NOMINATIM_TIMEOUT_MS = 20_000;
 
-async function politeFetch(fetchImpl: typeof fetch, url: string, signal?: AbortSignal): Promise<Response> {
-  const wait = last + 1100 - Date.now();
-  if (wait > 0) await new Promise((r) => setTimeout(r, wait));
-  last = Date.now();
-  return fetchImpl(url, { headers: { "User-Agent": USER_AGENT, Accept: "application/json" }, signal });
+/**
+ * Spaces request starts at least `gapMs` apart across all concurrent callers of the process
+ * (the hosted server shares one gate between users). Slots are handed out synchronously, so two
+ * callers can never take the same one; a caller that gives up while waiting returns its slot
+ * if nobody queued behind it.
+ */
+export function createRateGate(gapMs: number) {
+  let next = 0;
+  return async (signal?: AbortSignal): Promise<void> => {
+    signal?.throwIfAborted();
+    const at = Math.max(Date.now(), next);
+    next = at + gapMs;
+    try {
+      await sleep(at - Date.now(), signal);
+    } catch (e) {
+      if (next === at + gapMs) next = at;
+      throw e;
+    }
+  };
 }
 
-async function lookup(b: Boundary, fetchImpl: typeof fetch, signal?: AbortSignal): Promise<Hit> {
+const nominatimGate = createRateGate(1100);
+
+async function politeFetch(
+  fetchImpl: FetchLike,
+  url: string,
+  signal: AbortSignal | undefined,
+  timeoutMs: number,
+): Promise<Response> {
+  await nominatimGate(signal);
+  const limit = withTimeout(signal, timeoutMs);
+  try {
+    return await fetchImpl(url, {
+      headers: { "User-Agent": USER_AGENT, Accept: "application/json" },
+      signal: limit.signal,
+    });
+  } catch (e) {
+    if (limit.timedOut()) throw new Error(`no answer within ${Math.round(timeoutMs / 1000)} seconds`);
+    throw e;
+  }
+}
+
+async function lookup(
+  b: Boundary,
+  fetchImpl: FetchLike,
+  signal: AbortSignal | undefined,
+  timeoutMs: number,
+): Promise<Hit> {
   const params = new URLSearchParams({
     q: b.name,
     format: "jsonv2",
@@ -46,27 +88,34 @@ async function lookup(b: Boundary, fetchImpl: typeof fetch, signal?: AbortSignal
   });
   if (b.country) params.set("countrycodes", b.country.toLowerCase());
   const url = `${NOMINATIM_URL}?${params}`;
-  return cache.getOrSet(url, async () => {
-    let res: Response;
-    try {
-      res = await politeFetch(fetchImpl, url, signal);
-    } catch (e) {
-      throw new BoundaryError(`Boundary "${b.name}": OpenStreetMap lookup failed (${(e as Error).message}).`);
-    }
-    if (!res.ok)
-      throw new BoundaryError(`Boundary "${b.name}": OpenStreetMap lookup answered ${res.status}.`);
-    const hits = (await res.json()) as Hit[];
-    const polys = hits.filter((h) => h.geojson && /Polygon$/.test(h.geojson.type));
-    // Prefer administrative boundaries (relations) over parks, buildings or places of the same name.
-    const best = polys.find((h) => h.category === "boundary") ?? polys[0];
-    if (!best)
-      throw new BoundaryError(
-        hits.length
-          ? `Boundary "${b.name}": OpenStreetMap only has a point for "${hits[0]!.display_name}". Use a point marker, or a more specific name (e.g. "Bavaria, Germany").`
-          : `Boundary "${b.name}" not found on OpenStreetMap. Try the English or local name, add the country ("Kent, United Kingdom") or set country.`,
-      );
-    return best;
-  });
+  return cache.getOrSet(
+    url,
+    async (loadSignal) => {
+      let res: Response;
+      try {
+        res = await politeFetch(fetchImpl, url, loadSignal, timeoutMs);
+      } catch (e) {
+        if (loadSignal.aborted) throw e;
+        throw new BoundaryError(
+          `Boundary "${b.name}": OpenStreetMap lookup failed (${(e as Error).message}).`,
+        );
+      }
+      if (!res.ok)
+        throw new BoundaryError(`Boundary "${b.name}": OpenStreetMap lookup answered ${res.status}.`);
+      const hits = (await res.json()) as Hit[];
+      const polys = hits.filter((h) => h.geojson && /Polygon$/.test(h.geojson.type));
+      // Prefer administrative boundaries (relations) over parks, buildings or places of the same name.
+      const best = polys.find((h) => h.category === "boundary") ?? polys[0];
+      if (!best)
+        throw new BoundaryError(
+          hits.length
+            ? `Boundary "${b.name}": OpenStreetMap only has a point for "${hits[0]!.display_name}". Use a point marker, or a more specific name (e.g. "Bavaria, Germany").`
+            : `Boundary "${b.name}" not found on OpenStreetMap. Try the English or local name, add the country ("Kent, United Kingdom") or set country.`,
+        );
+      return best;
+    },
+    signal,
+  );
 }
 
 /**
@@ -76,17 +125,18 @@ async function lookup(b: Boundary, fetchImpl: typeof fetch, signal?: AbortSignal
 export async function resolveBoundaries(
   markers: MarkerInput[],
   notes: string[],
-  opts: { fetch?: typeof fetch; signal?: AbortSignal } = {},
+  opts: { fetch?: FetchLike; signal?: AbortSignal; timeoutMs?: number } = {},
 ): Promise<MarkerInput[]> {
   if (!markers.some((m) => m.type === "boundary")) return markers;
   const fetchImpl = opts.fetch ?? globalThis.fetch.bind(globalThis);
+  const timeoutMs = opts.timeoutMs ?? NOMINATIM_TIMEOUT_MS;
   const out: MarkerInput[] = [];
   for (const m of markers) {
     if (m.type !== "boundary") {
       out.push(m);
       continue;
     }
-    const hit = await lookup(m, fetchImpl, opts.signal);
+    const hit = await lookup(m, fetchImpl, opts.signal, timeoutMs);
     const g = hit.geojson!;
     const area: Area = {
       type: "area",

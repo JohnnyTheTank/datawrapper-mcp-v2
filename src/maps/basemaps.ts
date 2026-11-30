@@ -4,7 +4,7 @@
 import type { DatawrapperClient } from "../dw/client.js";
 import type { BasemapKeyValues, BasemapSummary } from "../dw/types.js";
 import { TtlCache } from "../lib/cache.js";
-import { didYouMean, fold } from "../lib/text.js";
+import { didYouMean, fold, foldCandidates } from "../lib/text.js";
 
 const DAY = 24 * 60 * 60 * 1000;
 const listCache = new TtlCache<BasemapSummary[]>(DAY);
@@ -110,7 +110,7 @@ export async function listBasemaps(
   client: DatawrapperClient,
   signal?: AbortSignal,
 ): Promise<BasemapSummary[]> {
-  return listCache.getOrSet(client.baseUrl, () => client.basemaps(signal));
+  return listCache.getOrSet(client.baseUrl, (s) => client.basemaps(s), signal);
 }
 
 const STOPWORDS = new Set([
@@ -222,7 +222,7 @@ export async function basemapKeyValues(
   key: string,
   signal?: AbortSignal,
 ): Promise<BasemapKeyValues> {
-  return valuesCache.getOrSet(`${id}/${key}`, () => client.basemapKeyValues(id, key, signal));
+  return valuesCache.getOrSet(`${id}/${key}`, (s) => client.basemapKeyValues(id, key, s), signal);
 }
 
 export interface RegionMatch {
@@ -282,34 +282,59 @@ const COUNTRY_ALIASES: string[][] = [
 const ALIAS_INDEX = new Map<string, string[]>();
 for (const group of COUNTRY_ALIASES) for (const name of group) ALIAS_INDEX.set(canonical(name), group);
 
+type Token = { word: string; abbreviated: boolean };
+
+const tokenize = (s: string): Token[] =>
+  s
+    .replace(/&/g, " and ")
+    .split(/\s+/)
+    .filter(Boolean)
+    .map((t) => ({ word: fold(t), abbreviated: t.endsWith(".") }));
+
+/** One basemap key's values, folded once for all inputs matched against them. */
+interface KeyIndex {
+  values: string[];
+  exact: Set<string>;
+  canon: Map<string, string>;
+  /** Values with abbreviated words ("Bosnia and Herz."), tokenized. */
+  abbreviated: { value: string; tokens: Token[] }[];
+  /** Digit count when every value is a numeric code (for restoring leading zeros), else 0. */
+  width: number;
+}
+
+function indexKey(values: string[]): KeyIndex {
+  return {
+    values,
+    exact: new Set(values),
+    canon: new Map(values.map((v) => [canonical(v), v])),
+    abbreviated: values.filter((v) => v.includes(".")).map((value) => ({ value, tokens: tokenize(value) })),
+    width:
+      values.length && values.every((v) => /^\d+$/.test(v)) ? Math.max(...values.map((v) => v.length)) : 0,
+  };
+}
+
 /**
  * Basemap value for an input that differs only by an alias ("UK" → "United Kingdom") or by an
  * abbreviated word in the basemap ("Bosnia and Herzegovina" → "Bosnia and Herz.").
  */
-function looseMatch(input: string, canon: Map<string, string>, values: string[]): string | undefined {
+function looseMatch(input: string, idx: KeyIndex): string | undefined {
   for (const alias of ALIAS_INDEX.get(canonical(input)) ?? []) {
-    const hit = canon.get(canonical(alias));
+    const hit = idx.canon.get(canonical(alias));
     if (hit) return hit;
   }
-  const tokens = (s: string) =>
-    s
-      .replace(/&/g, " and ")
-      .split(/\s+/)
-      .filter(Boolean)
-      .map((t) => ({ word: fold(t), abbreviated: t.endsWith(".") }));
-  const words = tokens(input);
-  const hits = values.filter((v) => {
-    if (!v.includes(".")) return false;
-    const parts = tokens(v);
-    return (
+  const words = tokenize(input);
+  const hits = idx.abbreviated.filter(
+    ({ tokens: parts }) =>
       parts.length === words.length &&
       parts.every((p, i) =>
         p.abbreviated ? !!p.word && words[i]!.word.startsWith(p.word) : words[i]!.word === p.word,
-      )
-    );
-  });
-  return hits.length === 1 ? hits[0] : undefined;
+      ),
+  );
+  return hits.length === 1 ? hits[0]!.value : undefined;
 }
+
+/** Unmatched values that get spelling suggestions (the ones tools show). */
+export const SUGGESTION_LIMIT = 25;
 
 /** Find the basemap key that best matches `values` and report what does not match. */
 export async function matchRegions(
@@ -338,28 +363,26 @@ export async function matchRegions(
     );
   }
   const input = [...new Set(values.map((v) => String(v).trim()).filter(Boolean))];
-  let best: RegionMatch | undefined;
+  const keyValues = await Promise.all(
+    keys.map(async (key) =>
+      ((await basemapKeyValues(client, basemapId, key, signal)).values ?? []).map((x) => String(x)),
+    ),
+  );
+  let best: (Omit<RegionMatch, "unmatched" | "perKey"> & { unmatched: string[]; idx: KeyIndex }) | undefined;
   const perKey: { key: string; matched: number }[] = [];
-  for (const key of keys) {
-    const kv = await basemapKeyValues(client, basemapId, key, signal);
-    const keyValues = (kv.values ?? []).map((x) => String(x));
-    const exact = new Set(keyValues);
-    const canon = new Map(keyValues.map((v) => [canonical(v), v]));
-    const width =
-      keyValues.length && keyValues.every((v) => /^\d+$/.test(v))
-        ? Math.max(...keyValues.map((v) => v.length))
-        : 0;
+  keys.forEach((key, k) => {
+    const idx = indexKey(keyValues[k]!);
     let matched = 0;
     const corrections: Record<string, string> = {};
     const unmatched: string[] = [];
     for (const v of input) {
-      if (exact.has(v)) {
+      if (idx.exact.has(v)) {
         matched++;
         continue;
       }
-      let fixed = canon.get(canonical(v)) ?? looseMatch(v, canon, keyValues);
-      if (!fixed && width && /^\d+$/.test(v))
-        fixed = exact.has(v.padStart(width, "0")) ? v.padStart(width, "0") : undefined;
+      let fixed = idx.canon.get(canonical(v)) ?? looseMatch(v, idx);
+      if (!fixed && idx.width && /^\d+$/.test(v))
+        fixed = idx.exact.has(v.padStart(idx.width, "0")) ? v.padStart(idx.width, "0") : undefined;
       if (fixed) {
         matched++;
         corrections[v] = fixed;
@@ -373,15 +396,24 @@ export async function matchRegions(
         matched,
         total: input.length,
         corrections,
-        perKey,
-        sampleValues: keyValues.slice(0, 8),
-        // Codes (FIPS, ZIP, AGS) one digit apart are different regions, not typos.
-        unmatched: unmatched.map((value) => ({
-          value,
-          suggestions: /^\d+$/.test(value.trim()) ? [] : didYouMean(value, keyValues, 3),
-        })),
+        sampleValues: idx.values.slice(0, 8),
+        unmatched,
+        idx,
       };
     }
-  }
-  return { ...best!, perKey };
+  });
+  if (!best)
+    throw new Error(`Basemap ${basemapId} has no region keys to match against. Pick another basemap.`);
+  const { idx, unmatched, ...match } = best;
+  const candidates = foldCandidates(idx.values);
+  return {
+    ...match,
+    perKey,
+    // Codes (FIPS, ZIP, AGS) one digit apart are different regions, not typos.
+    unmatched: unmatched.map((value, i) => ({
+      value,
+      suggestions:
+        i >= SUGGESTION_LIMIT || /^\d+$/.test(value.trim()) ? [] : didYouMean(value, candidates, 3),
+    })),
+  };
 }

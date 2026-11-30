@@ -271,7 +271,13 @@ export async function buildChart(
       );
     if (input.markers?.some((mk) => mk.type === "boundary")) {
       try {
-        input = { ...input, markers: await resolveBoundaries(input.markers, notes, { signal: opts.signal }) };
+        input = {
+          ...input,
+          markers: await resolveBoundaries(input.markers, notes, {
+            fetch: client.fetchImpl,
+            signal: opts.signal,
+          }),
+        };
       } catch (e) {
         if (e instanceof BoundaryError) throw new ChartInputError(e.message);
         throw e;
