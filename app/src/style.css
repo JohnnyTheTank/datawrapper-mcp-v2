@@ -149,10 +149,46 @@ button.icon {
   border-radius: 0 var(--radius) var(--radius) 0;
   border-left: 0;
 }
+/* Pressed states must read at a glance in any host theme: inactive options are
+   muted, the active one gets an accent tint, an accent ring and bold text. */
+.seg button[aria-pressed="false"],
+button.toggle[aria-pressed="false"] {
+  color: var(--muted);
+}
 .seg button[aria-pressed="true"],
 button.toggle[aria-pressed="true"] {
-  background: var(--surface);
+  position: relative;
+  z-index: 1;
+  background: color-mix(in srgb, var(--accent) 22%, transparent);
+  border-color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent);
+  color: var(--fg);
   font-weight: 600;
+}
+.seg button[aria-pressed="true"]:hover:not(:disabled),
+button.toggle[aria-pressed="true"]:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--accent) 30%, transparent);
+}
+/* A lone toggle has no sibling to compare with, so it also shows a check box. */
+button.toggle::before {
+  content: "";
+  display: inline-block;
+  width: 11px;
+  height: 11px;
+  margin-right: 6px;
+  vertical-align: -1px;
+  border: 1.5px solid currentColor;
+  border-radius: 3px;
+}
+button.toggle[aria-pressed="true"]::before {
+  content: "✓";
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--accent-fg);
+  font-size: 10px;
+  line-height: 9px;
+  text-align: center;
+  font-weight: 800;
 }
 /* Touch devices: 44px targets */
 @media (pointer: coarse) {
