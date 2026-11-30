@@ -1,0 +1,23 @@
+{
+  "type": "result",
+  "subtype": "success",
+  "is_error": false,
+  "num_turns": 6,
+  "result": "I created the map. Source: none given.",
+  "total_cost_usd": 0.03,
+  "usage": {
+    "input_tokens": 12,
+    "cache_creation_input_tokens": 71000,
+    "cache_read_input_tokens": 350000,
+    "output_tokens": 1500
+  },
+  "modelUsage": {
+    "claude-haiku-5-5": {
+      "inputTokens": 12,
+      "outputTokens": 1500,
+      "cacheReadInputTokens": 350000,
+      "cacheCreationInputTokens": 71000,
+      "costUSD": 0.03
+    }
+  }
+}

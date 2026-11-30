@@ -1,0 +1,10 @@
+{
+  "folders": [],
+  "quota": {
+    "creates": 1,
+    "publishes": 0,
+    "exports": 0
+  },
+  "seeded": ["line2"],
+  "writes": []
+}

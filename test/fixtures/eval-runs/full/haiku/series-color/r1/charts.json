@@ -1,0 +1,24 @@
+{
+  "line2": {
+    "theme": "datawrapper",
+    "language": "en-US",
+    "title": "Unemployment rose in Germany during the pandemic",
+    "type": "d3-lines",
+    "metadata": {
+      "describe": {
+        "source-name": "Eurostat"
+      },
+      "visualize": {
+        "color-category": {
+          "map": {
+            "Germany": "#1d81a2",
+            "France": "#f28c28"
+          }
+        }
+      }
+    },
+    "id": "line2",
+    "publicVersion": 0,
+    "data": "Month,Germany,France\n2019-10,3.1,8.4\n2020-01,3.4,7.9\n2020-04,4.1,7.3\n2020-07,4.4,9\n2020-10,4.3,8\n2021-01,4,8"
+  }
+}

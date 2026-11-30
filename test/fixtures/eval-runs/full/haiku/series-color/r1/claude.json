@@ -1,0 +1,23 @@
+{
+  "type": "result",
+  "subtype": "success",
+  "is_error": false,
+  "num_turns": 4,
+  "result": "The France line is orange now.",
+  "total_cost_usd": 0.02,
+  "usage": {
+    "input_tokens": 10,
+    "cache_creation_input_tokens": 70000,
+    "cache_read_input_tokens": 210000,
+    "output_tokens": 600
+  },
+  "modelUsage": {
+    "claude-haiku-5-5": {
+      "inputTokens": 10,
+      "outputTokens": 600,
+      "cacheReadInputTokens": 210000,
+      "cacheCreationInputTokens": 70000,
+      "costUSD": 0.02
+    }
+  }
+}

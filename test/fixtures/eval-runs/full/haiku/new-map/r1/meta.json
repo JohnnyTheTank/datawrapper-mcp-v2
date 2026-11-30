@@ -1,0 +1,53 @@
+{
+  "task": {
+    "id": "new-map",
+    "prompt": "Map unemployment by German state with 5 color steps.",
+    "checks": [
+      {
+        "label": "type == d3-maps-choropleth",
+        "kind": "equals",
+        "path": "chart.type",
+        "value": "d3-maps-choropleth"
+      },
+      {
+        "label": "all regions matched",
+        "kind": "custom",
+        "name": "regions-matched",
+        "args": {
+          "min": 3
+        }
+      },
+      {
+        "label": "colorscale.mode == discrete",
+        "kind": "equals",
+        "path": "chart.metadata.visualize.colorscale.mode",
+        "value": "discrete"
+      },
+      {
+        "label": "source named in the answer or the chart",
+        "kind": "any",
+        "of": [
+          {
+            "label": "describe.source-name",
+            "kind": "exists",
+            "path": "chart.metadata.describe.source-name"
+          },
+          {
+            "label": "answer names a source",
+            "kind": "matches",
+            "path": "answer",
+            "pattern": "source"
+          }
+        ]
+      }
+    ],
+    "budget": {
+      "creates": 1
+    }
+  },
+  "variant": "full",
+  "model": "haiku",
+  "rep": 1,
+  "exitCode": 0,
+  "durationMs": 20000
+}
