@@ -37,7 +37,12 @@ G-08, G-09, G-10, G-11, G-13, G-14, G-15, plus the notes for F-012 (right-to-lef
 2 creates, 4 exports, deleted) — beeswarm, radar, calendar heatmap and network graph are not written
 up because they were not rendered. Learned: `grid: "off"` on a scatter also removes the axis labels
 (`"labels"` keeps them); text annotations outside the data range are clipped unless `x_range`
-leaves room. Still open: C-05, F-014, F-016.
+leaves room. Still open: F-014, F-016.
+
+C-05 followed the same day: hints for almost invisible mark colors, pure saturated colors and
+unreadable table text (local rules with unit tests; no API calls). Not covered: text annotations
+(their colors are not passed to the checks) and equal-lightness palettes beyond the existing
+color-blindness check.
 
 ## Top picks
 

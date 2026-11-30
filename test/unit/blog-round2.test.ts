@@ -1,7 +1,7 @@
 /** Second batch of findings from the Datawrapper blog (research/blog/findings.md). */
 import { describe, expect, it } from "vitest";
 import { applyStyle } from "../../src/catalog/style.js";
-import { runChecks } from "../../src/charts/checks.js";
+import { contrast, fullHex, isNeon, runChecks } from "../../src/charts/checks.js";
 import { buildChart, resolveTypeOrThrow } from "../../src/charts/service.js";
 import { githubRawUrl, normalizeData } from "../../src/data/normalize.js";
 
@@ -194,5 +194,59 @@ describe("checks", () => {
     expect(
       check("d3-area", `Year,A\n${Array.from({ length: 6 }, (_, i) => `${2015 + i},${i}`).join("\n")}`),
     ).not.toMatch(/Only/);
+  });
+
+  it("C-05: color helpers", () => {
+    expect(fullHex("#F00")).toBe("#ff0000");
+    expect(fullHex(" #AaBbCc ")).toBe("#aabbcc");
+    expect(fullHex("red")).toBeUndefined();
+    expect(contrast("#000000", "#ffffff")).toBeCloseTo(21, 5);
+    expect(contrast("#777777", "#ffffff")).toBeCloseTo(4.48, 1);
+    expect(["#ff0000", "#00ff00", "#ffff00", "#ff00ff"].every(isNeon)).toBe(true);
+    expect(["#c71e1d", "#e3000f", "#1d81a2", "#000000", "#ffffff", "#cccccc"].some(isNeon)).toBe(false);
+  });
+
+  it("C-05: faint and glaring mark colors", () => {
+    const faint = check("d3-lines", "Year,A,B\n2020,1,2", {
+      style: { series_colors: { A: "#fffbe0", B: "#15607a" } },
+    });
+    expect(faint).toMatch(/#fffbe0 \(A\) is almost invisible/);
+    expect(faint).not.toMatch(/#15607a \(B\)/);
+    expect(check("d3-lines", "Year,A\n2020,1", { style: { series_colors: { A: "#cccccc" } } })).not.toMatch(
+      /invisible/,
+    );
+    expect(check("d3-bars", "Cat,V\nx,1", { style: { base_color: "#f00" } })).toMatch(
+      /#ff0000 \(base_color\): fully saturated/,
+    );
+    expect(
+      check("d3-bars", "Cat,V\nx,1", { style: { base_color: "#e3000f", negative_color: 2 } }),
+    ).not.toMatch(/saturated|invisible/);
+  });
+
+  it("C-05: unreadable table text", () => {
+    const table = "Country,Trend,Change\nA,up,3\nB,down,-2";
+    const bad = check("tables", table, {
+      style: {
+        table: {
+          cell_colors: {
+            Change: { by: "Trend", text: { up: "#ffe680" }, background: { up: "#fff7cc", down: "#1a1a1a" } },
+          },
+          rows: [{ row: "A", color: "#ffffff", background: "#eeeeee" }],
+        },
+      },
+    });
+    expect(bad).toMatch(/Change \/ up \(#ffe680 on #fff7cc, 1\.\d:1\)/);
+    expect(bad).toMatch(/Change \/ down \(#333333 on #1a1a1a/);
+    expect(bad).toMatch(/row A \(#ffffff on #eeeeee/);
+    const good = check("tables", table, {
+      style: {
+        table: {
+          cell_colors: {
+            Change: { by: "Trend", text: { down: "#c71e1d" }, background: { down: "#f9d6d5" } },
+          },
+        },
+      },
+    });
+    expect(good).not.toMatch(/hard to read/);
   });
 });

@@ -38,6 +38,10 @@ From the Datawrapper blog (see `research/blog/findings.md`); every option was re
 
 - Skills: surveys and polls, small multiples, log scales, dual-axis alternatives, titles and where text goes, right-to-left locales, table design, what to map (specific basemaps, small samples, two-party maps, cartograms), locator-map tips, a second signal besides color, and two rendered scatter recipes (strip plot with jitter, lollipop).
 
+### Color checks
+
+- New hints: series, base or negative colors that are almost invisible on white (contrast below 1.25:1), pure fully saturated colors (`#ff0000`, `#00ff00` …), and table text with less than 3:1 contrast on its cell or row background (`table.cell_colors`, `table.rows`).
+
 ### Usage statistics (HTTP)
 
 - **Each user is counted once, also across restarts and deploys.** Users are counted through keyed hashes of the user id (HMAC-SHA256, key `STATS_SECRET` or derived from `OAUTH_SECRET`) instead of a random salt per process: one hash per day and a separate one per month, which cannot be linked to each other. Before, everyone active before and after a restart was counted twice that day.

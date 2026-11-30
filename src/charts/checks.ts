@@ -266,6 +266,45 @@ export function runChecks(
         "The values have both signs: set color_scale.center: 0 with a diverging palette so zero is the neutral color.",
       );
   }
+  // Colors that are hard to see or hard to look at (series_colors, base and negative color).
+  const marks = [
+    ...Object.entries(style.series_colors ?? {}),
+    ["base_color", style.base_color] as const,
+    ["negative_color", style.negative_color] as const,
+  ]
+    .map(([k, c]) => [k, typeof c === "string" ? fullHex(c) : undefined] as const)
+    .filter((e): e is readonly [string, string] => !!e[1]);
+  const faint = marks.filter(([, c]) => contrast(c, "#ffffff") < 1.25);
+  if (faint.length && type.id !== "tables")
+    w.push(
+      `${faint.map(([k, c]) => `${c} (${k})`).join(", ")} ${faint.length > 1 ? "are" : "is"} almost invisible on a white background (contrast below 1.25:1). Use a darker shade; light grey for context should be about #cccccc or darker.`,
+    );
+  const neon = marks.filter(([, c]) => isNeon(c));
+  if (neon.length)
+    w.push(
+      `${neon.map(([k, c]) => `${c} (${k})`).join(", ")}: fully saturated colors glare and look louder than their neighbours. Slightly muted versions read better (e.g. #c71e1d instead of #ff0000, #1d81a2 instead of #0000ff).`,
+    );
+  // Table cells: text must stay readable on its background (WCAG asks for 4.5:1; warn below 3:1).
+  const cellPairs: [string, string, string][] = [];
+  for (const [col, cc] of Object.entries(style.table?.cell_colors ?? {}))
+    for (const cat of new Set([...Object.keys(cc.text ?? {}), ...Object.keys(cc.background ?? {})]))
+      cellPairs.push([`${col} / ${cat}`, cc.text?.[cat] ?? "#333333", cc.background?.[cat] ?? "#ffffff"]);
+  for (const row of style.table?.rows ?? [])
+    if (row.color || row.background)
+      cellPairs.push([`row ${row.row}`, row.color ?? "#333333", row.background ?? "#ffffff"]);
+  const unreadable = cellPairs
+    .map(([where, fg, bg]) => [where, fullHex(fg), fullHex(bg)] as const)
+    .filter((p): p is readonly [string, string, string] => !!p[1] && !!p[2])
+    .filter(([, fg, bg]) => contrast(fg, bg) < 3);
+  if (unreadable.length)
+    w.push(
+      `Table text is hard to read: ${unreadable
+        .slice(0, 4)
+        .map(([where, fg, bg]) => `${where} (${fg} on ${bg}, ${contrast(fg, bg).toFixed(1)}:1)`)
+        .join(
+          "; ",
+        )}. Aim for 4.5:1 — pastel backgrounds with dark text, or a light text color on dark fills.`,
+    );
   if (type.id === "tables" && style.color_scale && style.legend === undefined)
     w.push("Tables with a heatmap need a color key: set style.legend: {title: …}.");
 
@@ -357,6 +396,33 @@ const lin = (c: number) => {
 };
 
 /** CIE L* (0–100). */
+/** "#abc" / "#aabbcc" → "#aabbcc"; anything else (palette index, named color, rgba) → undefined. */
+export function fullHex(color: string): string | undefined {
+  const c = color.trim().toLowerCase();
+  if (/^#[0-9a-f]{6}$/.test(c)) return c;
+  if (/^#[0-9a-f]{3}$/.test(c)) return `#${c[1]}${c[1]}${c[2]}${c[2]}${c[3]}${c[3]}`;
+  return undefined;
+}
+
+const luminance = (hex: string) => {
+  const [r, g, b] = rgb(hex).map(lin) as [number, number, number];
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+};
+
+/** WCAG 2 contrast ratio of two 6-digit hex colors (1 = same, 21 = black on white). */
+export function contrast(a: string, b: string): number {
+  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x) as [number, number];
+  return (hi + 0.05) / (lo + 0.05);
+}
+
+/** Pure, fully saturated colors such as #ff0000, #00ff00, #ff00ff, #ffff00. */
+export function isNeon(hex: string): boolean {
+  const [r, g, b] = rgb(hex).map((v) => v / 255) as [number, number, number];
+  const [max, min] = [Math.max(r, g, b), Math.min(r, g, b)];
+  // Only the pure primaries and their mixes; strong brand and party colors (#e3000f) are fine.
+  return max >= 0.98 && min <= 0.02 && (max + min) / 2 >= 0.45;
+}
+
 export function lightness(hex: string): number {
   const [r, g, b] = rgb(hex).map(lin) as [number, number, number];
   const y = 0.2126 * r + 0.7152 * g + 0.0722 * b;
