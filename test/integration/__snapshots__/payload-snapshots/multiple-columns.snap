@@ -1,0 +1,80 @@
+{
+  "tool": "create_chart",
+  "requests": [
+    {
+      "method": "POST",
+      "path": "/charts",
+      "body": {
+        "title": "Solar grew fastest in Germany and Spain",
+        "type": "multiple-columns",
+        "metadata": {
+          "describe": {
+            "intro": "Electricity from solar in TWh",
+            "source-name": "Ember",
+            "number-format": "0"
+          },
+          "visualize": {
+            "base-color": "#e0a339",
+            "valueLabels": {
+              "enabled": true,
+              "format": "0",
+              "placement": "outside",
+              "preventOverlap": true,
+              "show": "hover"
+            },
+            "tooltip-number-format": "0",
+            "gridRowHeightMode": "fixed",
+            "gridRowHeightFixed": 140,
+            "gridLayout": "fixedCount",
+            "gridColumnCount": 2,
+            "gridColumnCountMobile": 2,
+            "sort": {
+              "enabled": true,
+              "by": "end",
+              "reverse": true
+            },
+            "xGridLabelAllColumns": true,
+            "yGridLabelAllColumns": true
+          },
+          "data": {
+            "column-format": {
+              "Germany": {
+                "type": "number",
+                "number-format": "0"
+              },
+              "Spain": {
+                "type": "number",
+                "number-format": "0"
+              },
+              "Italy": {
+                "type": "number",
+                "number-format": "0"
+              },
+              "France": {
+                "type": "number",
+                "number-format": "0"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "method": "PUT",
+      "path": "/charts/snp01/data",
+      "lines": [
+        "Year,Germany,Spain,Italy,France",
+        "2019,44.4,15.1,23.7,12.2",
+        "2020,49.5,20.7,24.9,13.4",
+        "2021,49.3,27.1,25,15.7",
+        "2022,60.3,33.2,28.1,19.6",
+        "2023,61.2,45,30.7,23.3",
+        "2024,71.2,56.5,36.1,25.1"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/charts/snp01?openComments=true"
+    }
+  ]
+}

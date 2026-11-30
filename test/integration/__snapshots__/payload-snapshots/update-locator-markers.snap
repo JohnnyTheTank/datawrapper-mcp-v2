@@ -1,0 +1,286 @@
+{
+  "tool": "update_chart",
+  "on": "locator-landmarks",
+  "requests": [
+    {
+      "method": "GET",
+      "path": "/charts/snp01?openComments=true"
+    },
+    {
+      "method": "PATCH",
+      "path": "/charts/snp01",
+      "body": {
+        "metadata": {
+          "visualize": {
+            "view": {
+              "center": [13.3777, 52.5163],
+              "zoom": 12.4,
+              "height": 75,
+              "pitch": 0,
+              "bearing": 0,
+              "fit": {
+                "top": [13.3777, 52.534109],
+                "bottom": [13.3777, 52.498484],
+                "left": [13.338672, 52.5163],
+                "right": [13.416728, 52.5163]
+              }
+            },
+            "compass": false,
+            "key": {
+              "enabled": false
+            }
+          },
+          "data": {
+            "json": true
+          }
+        }
+      }
+    },
+    {
+      "method": "PUT",
+      "path": "/charts/snp01/data",
+      "body": {
+        "markers": [
+          {
+            "id": "<id:1>",
+            "type": "point",
+            "title": "Brandenburger Tor",
+            "name": "",
+            "coordinates": [13.3777, 52.5163],
+            "orgLatLng": [13.3777, 52.5163],
+            "icon": {
+              "id": "flag",
+              "enabled": true,
+              "keepTrueStrokeSize": true,
+              "width": 901.3333333333333,
+              "height": 706.3333333333333,
+              "horiz-adv-x": 900,
+              "path": "M874 616q14 6 22-1t0-19q-96-138-164-213t-110-90-73-2-60 37-63 40-93-4-139-86l90-352-100 0-184 720 92 34q90 66 152 86t98 3 64-51 62-71 79-62 129-20 198 51z"
+            },
+            "iconStroke": {
+              "enabled": false,
+              "opacity": 1,
+              "weight": "style0"
+            },
+            "iconBackground": {
+              "enabled": false,
+              "style": "circle"
+            },
+            "iconText": {
+              "content": ""
+            },
+            "scale": 1,
+            "markerColor": "#c71e1d",
+            "anchor": "middle-right",
+            "offsetX": 0,
+            "offsetY": 0,
+            "labelStyle": "plain",
+            "rotate": 0,
+            "class": "",
+            "preset": "-",
+            "locked": false,
+            "text": {
+              "enabled": true,
+              "bold": false,
+              "italic": false,
+              "uppercase": false,
+              "space": false,
+              "color": "#c71e1d",
+              "fontSize": 14,
+              "halo": "#f2f3f0"
+            },
+            "visibility": {
+              "enabled": true,
+              "viewport": false
+            },
+            "tooltip": {
+              "enabled": false,
+              "text": ""
+            },
+            "connectorLine": {
+              "enabled": false,
+              "arrowHead": "lines",
+              "type": "curveRight",
+              "targetPadding": 3,
+              "stroke": 1,
+              "lineLength": 0
+            }
+          },
+          {
+            "id": "<id:2>",
+            "type": "point",
+            "title": "Reichstag",
+            "name": "",
+            "coordinates": [13.3762, 52.5186],
+            "orgLatLng": [13.3762, 52.5186],
+            "icon": {
+              "id": "circle",
+              "enabled": true,
+              "keepTrueStrokeSize": true,
+              "width": 1000,
+              "height": 700,
+              "horiz-adv-x": 1000,
+              "path": "M1000 350a500 500 0 0 0-500-500 500 500 0 0 0-500 500 500 500 0 0 0 500 500 500 500 0 0 0 500-500z"
+            },
+            "iconStroke": {
+              "enabled": false,
+              "opacity": 1,
+              "weight": "style0"
+            },
+            "iconBackground": {
+              "enabled": false,
+              "style": "circle"
+            },
+            "iconText": {
+              "content": ""
+            },
+            "scale": 1,
+            "markerColor": "#333333",
+            "anchor": "middle-left",
+            "offsetX": 0,
+            "offsetY": 0,
+            "labelStyle": "plain",
+            "rotate": 0,
+            "class": "",
+            "preset": "-",
+            "locked": false,
+            "text": {
+              "enabled": true,
+              "bold": false,
+              "italic": false,
+              "uppercase": false,
+              "space": false,
+              "color": "#333333",
+              "fontSize": 14,
+              "halo": "#f2f3f0"
+            },
+            "visibility": {
+              "enabled": true,
+              "viewport": false
+            },
+            "tooltip": {
+              "enabled": false,
+              "text": ""
+            },
+            "connectorLine": {
+              "enabled": false,
+              "arrowHead": "lines",
+              "type": "curveRight",
+              "targetPadding": 3,
+              "stroke": 1,
+              "lineLength": 0
+            }
+          },
+          {
+            "id": "<id:3>",
+            "type": "area",
+            "title": "1 km",
+            "visibility": {
+              "enabled": true,
+              "viewport": false
+            },
+            "fill": true,
+            "stroke": true,
+            "exactShape": false,
+            "highlight": false,
+            "properties": {
+              "fill": "#c71e1d",
+              "fill-opacity": 0.1,
+              "stroke": "#c71e1d",
+              "stroke-width": 1,
+              "stroke-opacity": 1,
+              "stroke-dasharray": "none",
+              "pattern": "solid",
+              "pattern-line-width": 3,
+              "pattern-line-gap": 3
+            },
+            "tooltip": {
+              "enabled": false,
+              "text": ""
+            },
+            "feature": {
+              "type": "Feature",
+              "properties": {},
+              "geometry": {
+                "type": "Polygon",
+                "coordinates": [
+                  [
+                    [13.3777, 52.525293],
+                    [13.379149, 52.52525],
+                    [13.380584, 52.52512],
+                    [13.381991, 52.524906],
+                    [13.383357, 52.524609],
+                    [13.384668, 52.524231],
+                    [13.385912, 52.523777],
+                    [13.387077, 52.523251],
+                    [13.388151, 52.522659],
+                    [13.389125, 52.522005],
+                    [13.389989, 52.521296],
+                    [13.390735, 52.520539],
+                    [13.391355, 52.519741],
+                    [13.391843, 52.51891],
+                    [13.392195, 52.518054],
+                    [13.392408, 52.517181],
+                    [13.392478, 52.516299],
+                    [13.392407, 52.515418],
+                    [13.392194, 52.514545],
+                    [13.391841, 52.513689],
+                    [13.391352, 52.512858],
+                    [13.390732, 52.51206],
+                    [13.389986, 52.511303],
+                    [13.389122, 52.510594],
+                    [13.388148, 52.50994],
+                    [13.387074, 52.509348],
+                    [13.385909, 52.508822],
+                    [13.384665, 52.508368],
+                    [13.383354, 52.507991],
+                    [13.381989, 52.507694],
+                    [13.380583, 52.50748],
+                    [13.379148, 52.50735],
+                    [13.3777, 52.507307],
+                    [13.376252, 52.50735],
+                    [13.374817, 52.50748],
+                    [13.373411, 52.507694],
+                    [13.372046, 52.507991],
+                    [13.370735, 52.508368],
+                    [13.369491, 52.508822],
+                    [13.368326, 52.509348],
+                    [13.367252, 52.50994],
+                    [13.366278, 52.510594],
+                    [13.365414, 52.511303],
+                    [13.364668, 52.51206],
+                    [13.364048, 52.512858],
+                    [13.363559, 52.513689],
+                    [13.363206, 52.514545],
+                    [13.362993, 52.515418],
+                    [13.362922, 52.516299],
+                    [13.362992, 52.517181],
+                    [13.363205, 52.518054],
+                    [13.363557, 52.51891],
+                    [13.364045, 52.519741],
+                    [13.364665, 52.520539],
+                    [13.365411, 52.521296],
+                    [13.366275, 52.522005],
+                    [13.367249, 52.522659],
+                    [13.368323, 52.523251],
+                    [13.369488, 52.523777],
+                    [13.370732, 52.524231],
+                    [13.372043, 52.524609],
+                    [13.373409, 52.524906],
+                    [13.374816, 52.52512],
+                    [13.376251, 52.52525],
+                    [13.3777, 52.525293]
+                  ]
+                ]
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/charts/snp01?openComments=true"
+    }
+  ]
+}

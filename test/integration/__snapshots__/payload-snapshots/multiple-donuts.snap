@@ -1,0 +1,87 @@
+{
+  "tool": "create_chart",
+  "requests": [
+    {
+      "method": "POST",
+      "path": "/charts",
+      "body": {
+        "title": "France runs on nuclear, Poland on coal",
+        "type": "d3-multiple-donuts",
+        "metadata": {
+          "describe": {
+            "intro": "Electricity generation by source in %, 2024",
+            "source-name": "Ember",
+            "number-append": " %"
+          },
+          "visualize": {
+            "color-category": {
+              "map": {
+                "Fossil": "#4d4d4d",
+                "Nuclear": "#e0a339",
+                "Renewables": "#7bbf91"
+              },
+              "categoryLabels": {}
+            },
+            "color-by-column": true,
+            "donut_hole_size": 45
+          },
+          "data": {
+            "transpose": true,
+            "column-format": {
+              "Fossil": {
+                "type": "number",
+                "number-format": "auto",
+                "number-append": " %"
+              },
+              "Nuclear": {
+                "type": "number",
+                "number-format": "auto",
+                "number-append": " %"
+              },
+              "Renewables": {
+                "type": "number",
+                "number-format": "auto",
+                "number-append": " %"
+              },
+              "France": {
+                "type": "number",
+                "number-format": "auto",
+                "number-append": " %"
+              },
+              "Germany": {
+                "type": "number",
+                "number-format": "auto",
+                "number-append": " %"
+              },
+              "Poland": {
+                "type": "number",
+                "number-format": "auto",
+                "number-append": " %"
+              },
+              "Spain": {
+                "type": "number",
+                "number-format": "auto",
+                "number-append": " %"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "method": "PUT",
+      "path": "/charts/snp01/data",
+      "lines": [
+        "Country,Fossil,Nuclear,Renewables",
+        "France,4,68,28",
+        "Germany,41,0,59",
+        "Poland,71,0,29",
+        "Spain,23,20,57"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/charts/snp01?openComments=true"
+    }
+  ]
+}

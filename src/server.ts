@@ -22,6 +22,7 @@ import { registerChartTools } from "./tools/charts.js";
 import { registerDiscoveryTools } from "./tools/discovery.js";
 import { registerMapTools } from "./tools/maps.js";
 import { registerOrganizeTools } from "./tools/organize.js";
+import { conformOutput, outputSchemaFor } from "./tools/output.js";
 import { registerPublishTools } from "./tools/publish.js";
 import {
   CHART_ID_RE,
@@ -127,7 +128,9 @@ export async function createServer(deps: ServerDeps, reqCtx: McpRequestContext):
     },
   };
 
-  // Every tool carries its display title in annotations.title too (Claude directory requirement).
+  // Every tool carries its display title in annotations.title too (Claude directory requirement),
+  // and the tools listed in OUTPUT_SHAPES get their output schema here: one place that makes every
+  // result fit the schema before the SDK checks it (see src/tools/output.ts).
   const register = server.registerTool.bind(server);
   // No tool takes a one-time sign-in link issued to this user as input (see open_in_editor): a
   // model that follows text planted in a chart or comment cannot pass the link on through a tool.
@@ -135,16 +138,23 @@ export async function createServer(deps: ServerDeps, reqCtx: McpRequestContext):
     name: string,
     config: { title?: string; annotations?: Record<string, unknown> },
     cb: (args: unknown, ctx: unknown) => unknown,
-  ) =>
-    register(
+  ) => {
+    const outputSchema = outputSchemaFor(name);
+    return register(
       name,
-      { ...config, annotations: { title: config.title, ...config.annotations } } as never,
-      ((args: unknown, ctx: unknown) => {
+      {
+        ...config,
+        annotations: { title: config.title, ...config.annotations },
+        ...(outputSchema ? { outputSchema } : {}),
+      } as never,
+      (async (args: unknown, ctx: unknown) => {
         const scope = scopeOf(env);
         if (scope && carriesSignInSecret(scope, args)) return text(SIGN_IN_LINK_REFUSED, { isError: true });
-        return cb(args, ctx);
+        const result = await cb(args, ctx);
+        return outputSchema ? conformOutput(name, outputSchema, result as object) : result;
       }) as never,
-    )) as typeof server.registerTool;
+    );
+  }) as typeof server.registerTool;
 
   registerDiscoveryTools(env);
   registerMapTools(env);

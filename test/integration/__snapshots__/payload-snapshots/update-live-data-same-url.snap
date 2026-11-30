@@ -1,0 +1,32 @@
+{
+  "tool": "update_chart",
+  "on": "lines-live-data",
+  "requests": [
+    {
+      "method": "GET",
+      "path": "/charts/snp01?openComments=true"
+    },
+    {
+      "method": "GET",
+      "path": "/charts/snp01?openComments=true"
+    },
+    {
+      "method": "PATCH",
+      "path": "/charts/snp01",
+      "body": {
+        "externalData": "https://data.example.org/rhine/cologne.csv",
+        "metadata": {
+          "data": {
+            "upload-method": "external-data",
+            "external-data": "https://data.example.org/rhine/cologne.csv",
+            "use-datawrapper-cdn": true
+          }
+        }
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/charts/snp01/data/refresh"
+    }
+  ]
+}

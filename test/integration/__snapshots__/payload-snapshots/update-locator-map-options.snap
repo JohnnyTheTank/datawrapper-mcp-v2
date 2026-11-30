@@ -1,0 +1,39 @@
+{
+  "tool": "update_chart",
+  "on": "gallery-berlin-3d",
+  "requests": [
+    {
+      "method": "GET",
+      "path": "/charts/snp01?openComments=true"
+    },
+    {
+      "method": "PATCH",
+      "path": "/charts/snp01",
+      "body": {
+        "title": "Berlin's government quarter from above",
+        "metadata": {
+          "visualize": {
+            "style": "dw-earth",
+            "miniMap": {
+              "enabled": false,
+              "opt": "globe"
+            },
+            "projection": "globe",
+            "scaleUnit": "imperial",
+            "mapLabel": false,
+            "view": {
+              "bearing": 0,
+              "pitch": 0,
+              "zoom": 14,
+              "fit": null
+            },
+            "visibility": {
+              "building3d": false
+            },
+            "scale": true
+          }
+        }
+      }
+    }
+  ]
+}

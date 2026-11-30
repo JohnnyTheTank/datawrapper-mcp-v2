@@ -1,0 +1,67 @@
+{
+  "tool": "create_chart",
+  "requests": [
+    {
+      "method": "POST",
+      "path": "/charts",
+      "body": {
+        "title": "Six in ten are in favour",
+        "type": "d3-pies",
+        "metadata": {
+          "describe": {
+            "intro": "“Should the speed limit be lowered?”, answers in %",
+            "source-name": "Infratest dimap",
+            "number-append": " %"
+          },
+          "visualize": {
+            "color-category": {
+              "map": {
+                "Yes": "#15607a",
+                "No": "#c71e1d",
+                "Don't know": "#c8c8c8"
+              },
+              "categoryLabels": {}
+            },
+            "color-by-column": true,
+            "slice_order": "original",
+            "inside_labels": {
+              "enabled": false
+            },
+            "outside_labels": {
+              "enabled": true,
+              "edge": false,
+              "color": false
+            },
+            "pie_size": {
+              "inside_labels": 60,
+              "outside_labels": 50
+            }
+          },
+          "data": {
+            "column-format": {
+              "Share": {
+                "type": "number",
+                "number-format": "auto",
+                "number-append": " %"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "method": "PUT",
+      "path": "/charts/snp01/data",
+      "lines": [
+        "Answer,Share",
+        "Yes,62",
+        "No,30",
+        "Don't know,8"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/charts/snp01?openComments=true"
+    }
+  ]
+}

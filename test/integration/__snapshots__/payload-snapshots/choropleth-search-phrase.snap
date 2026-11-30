@@ -1,0 +1,80 @@
+{
+  "tool": "create_chart",
+  "requests": [
+    {
+      "method": "POST",
+      "path": "/charts",
+      "body": {
+        "title": "Unemployment by state",
+        "type": "d3-maps-choropleth",
+        "metadata": {
+          "describe": {
+            "number-append": " %"
+          },
+          "visualize": {
+            "basemap": "germany-states",
+            "map-key-attr": "NAME",
+            "colorscale": {
+              "map": {},
+              "mode": "continuous",
+              "stops": "equidistant",
+              "interpolation": "equidistant",
+              "colors": [
+                {
+                  "color": "#fee8c8",
+                  "position": 0
+                },
+                {
+                  "color": "#e34a33",
+                  "position": 1
+                }
+              ],
+              "palette": 0,
+              "rangeMin": "",
+              "rangeMax": "",
+              "stopCount": 5,
+              "customStops": [],
+              "rangeCenter": "",
+              "categoryOrder": [],
+              "categoryLabels": {},
+              "gradient": [
+                "#fee8c8",
+                "#e34a33"
+              ]
+            }
+          },
+          "data": {
+            "column-format": {
+              "Rate": {
+                "type": "number",
+                "number-format": "auto",
+                "number-append": " %"
+              }
+            }
+          },
+          "axes": {
+            "keys": "State",
+            "values": "Rate"
+          }
+        }
+      }
+    },
+    {
+      "method": "PUT",
+      "path": "/charts/snp01/data",
+      "lines": [
+        "State,Rate",
+        "Berlin,9.7",
+        "Bayern,3.4",
+        "Hamburg,7.6",
+        "Bremen,11.1",
+        "Saarland,7",
+        "Sachsen,6.1"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/charts/snp01?openComments=true"
+    }
+  ]
+}

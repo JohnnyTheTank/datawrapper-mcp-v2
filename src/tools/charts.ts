@@ -4,13 +4,14 @@ import * as z from "zod/v4";
 import { APP_TOOL_META } from "../app/meta.js";
 import { renderPreview } from "../charts/preview.js";
 import { chartUrls, createChart, editorUrl, updateChart } from "../charts/service.js";
-import { chartContentFields, previewField } from "../charts/spec.js";
+import { chartContentFields, compactContentFields, previewField } from "../charts/spec.js";
 import { isGoogleSheetUrl } from "../data/normalize.js";
 import { DatawrapperApiError } from "../dw/client.js";
 import type { Chart, LoginStep } from "../dw/types.js";
 import { plural } from "../lib/text.js";
 import { formatDiff } from "../metadata/merge.js";
 import { chartHeader, chartStructured } from "./format.js";
+import { type ToolInputOptions, toolInput } from "./schema.js";
 import {
   BULK_COPY_CONFIRM_ABOVE,
   bullet,
@@ -28,6 +29,16 @@ import {
   text,
   userConfirmed,
 } from "./util.js";
+
+/** Where the fields of the big argument objects are listed, added to "unknown field" errors. */
+const INPUT_OPTIONS: ToolInputOptions = {
+  hints: {
+    style: "describe_chart_type lists the style fields a chart type supports.",
+    map: "get_guide('choropleth-and-symbol-maps') explains the map fields.",
+    markers: "get_guide('locator-maps') explains the marker fields.",
+    annotations: "get_guide('annotations-and-highlights') explains the annotation fields.",
+  },
+};
 
 const externalConfirmed = z
   .boolean()
@@ -136,23 +147,26 @@ export function registerChartTools({ server, client, config }: ToolEnv) {
         "Maps: choropleth needs `map.basemap` (id or search phrase) — regions are matched and normalized automatically; symbol maps use lat/lon columns.",
         "The chart is created as an unpublished draft and a PNG preview is returned; publishing is a separate, confirmed step (publish_chart). In clients that support MCP Apps the result opens in an interactive chart viewer.",
       ].join(" "),
-      inputSchema: z.object({
-        type: z
-          .string()
-          .describe(
-            "Chart type id or alias, e.g. 'd3-lines', 'bar', 'choropleth', 'table'. Forms without a type of their own (forecast, confidence band, lollipop, strip plot, population pyramid, ridgeline) are recipes on these types: get_guide('building-charts', 'references/recipes.md').",
-          ),
-        ...chartContentFields,
-        team_id: z
-          .string()
-          .optional()
-          .describe(
-            "Team that owns the new chart (see whoami). Default: your primary team, whose members see the draft.",
-          ),
-        workspace: z.string().optional().describe("Workspace slug for the new chart (see whoami)."),
-        preview: previewField,
-        user_confirmed: externalConfirmed,
-      }),
+      inputSchema: toolInput(
+        z.object({
+          type: z
+            .string()
+            .describe(
+              "Chart type id or alias, e.g. 'd3-lines', 'bar', 'choropleth', 'table'. Forms without a type of their own (forecast, confidence band, lollipop, strip plot, population pyramid, ridgeline) are recipes on these types: get_guide('building-charts', 'references/recipes.md').",
+            ),
+          ...chartContentFields,
+          team_id: z
+            .string()
+            .optional()
+            .describe(
+              "Team that owns the new chart (see whoami). Default: your primary team, whose members see the draft.",
+            ),
+          workspace: z.string().optional().describe("Workspace slug for the new chart (see whoami)."),
+          preview: previewField,
+          user_confirmed: externalConfirmed,
+        }),
+        INPUT_OPTIONS,
+      ),
       annotations: {
         readOnlyHint: false,
         destructiveHint: false,
@@ -193,6 +207,22 @@ export function registerChartTools({ server, client, config }: ToolEnv) {
   );
 
   // ------------------------------------------------------------------ update_chart
+  const updateFields = {
+    chart_id: chartId,
+    type: z.string().optional().describe("Change the chart type (id or alias)."),
+    ...chartContentFields,
+    annotation_mode: z
+      .enum(["append", "replace"])
+      .optional()
+      .describe("How `annotations` combine with existing ones (default append)."),
+    unset: z
+      .array(z.string())
+      .optional()
+      .describe("Dotted metadata paths to delete, e.g. 'visualize.highlighted-series', 'describe.byline'."),
+    dry_run: z.boolean().optional().describe("Return the diff without saving."),
+    preview: previewField,
+    user_confirmed: externalConfirmed,
+  };
   server.registerTool(
     "update_chart",
     {
@@ -203,23 +233,14 @@ export function registerChartTools({ server, client, config }: ToolEnv) {
         "`unset` removes options (e.g. ['visualize.custom-range-y']). `dry_run: true` shows the exact diff without saving.",
         "Published charts change only after publish_chart is called again. In clients that support MCP Apps the result opens in an interactive chart viewer.",
       ].join(" "),
-      inputSchema: z.object({
-        chart_id: chartId,
-        type: z.string().optional().describe("Change the chart type (id or alias)."),
-        ...chartContentFields,
-        annotation_mode: z
-          .enum(["append", "replace"])
-          .optional()
-          .describe("How `annotations` combine with existing ones (default append)."),
-        unset: z
-          .array(z.string())
-          .optional()
-          .describe(
-            "Dotted metadata paths to delete, e.g. 'visualize.highlighted-series', 'describe.byline'.",
-          ),
-        dry_run: z.boolean().optional().describe("Return the diff without saving."),
-        preview: previewField,
-        user_confirmed: externalConfirmed,
+      // Validated against the full schema in both variants; `compact` only shortens what
+      // tools/list shows (create_chart carries the nested schemas once).
+      inputSchema: toolInput(z.object(updateFields), {
+        ...INPUT_OPTIONS,
+        advertised:
+          config.toolSchema === "compact"
+            ? z.object({ ...updateFields, ...compactContentFields })
+            : undefined,
       }),
       annotations: {
         readOnlyHint: false,

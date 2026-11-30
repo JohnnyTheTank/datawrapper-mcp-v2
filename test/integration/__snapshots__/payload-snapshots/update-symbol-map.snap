@@ -1,0 +1,76 @@
+{
+  "tool": "update_chart",
+  "on": "gallery-cities",
+  "requests": [
+    {
+      "method": "GET",
+      "path": "/charts/snp01?openComments=true"
+    },
+    {
+      "method": "GET",
+      "path": "/charts/snp01/data"
+    },
+    {
+      "method": "PATCH",
+      "path": "/charts/snp01",
+      "body": {
+        "metadata": {
+          "visualize": {
+            "zoomable": true,
+            "symbol-shape": "circle",
+            "max-size": 30,
+            "symbol-opacity": 0.6,
+            "symbol-stroke": {
+              "enabled": true,
+              "mode": "fixed",
+              "color": "#000000",
+              "opacity": 0.5
+            },
+            "symbol-color": "#15607a",
+            "legends": {
+              "color": {
+                "enabled": false,
+                "reverse": false,
+                "interactive": false,
+                "title": "",
+                "size": 170,
+                "labels": "ranges",
+                "orientation": "horizontal",
+                "position": "above",
+                "labelMin": "low",
+                "labelCenter": "medium",
+                "labelMax": "high",
+                "offsetX": 0,
+                "offsetY": 0,
+                "customLabels": [],
+                "hideItems": [],
+                "titleEnabled": false,
+                "labelFormat": "0,0"
+              },
+              "size": {
+                "enabled": false,
+                "position": "inside-left-bottom",
+                "type": "stacked",
+                "valuesSetting": "custom",
+                "values": [500000, 1000000, 3000000],
+                "titleEnabled": false,
+                "title": null,
+                "titlePosition": "left",
+                "titleWidth": 200,
+                "labelFormat": "auto",
+                "labelPosition": "right",
+                "offsetX": 0,
+                "offsetY": 0,
+                "divergingTitle": {
+                  "positive": "",
+                  "negative": ""
+                },
+                "showValues": true
+              }
+            }
+          }
+        }
+      }
+    }
+  ]
+}

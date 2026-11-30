@@ -1,0 +1,274 @@
+{
+  "tool": "create_chart",
+  "requests": [
+    {
+      "method": "POST",
+      "path": "/charts",
+      "body": {
+        "title": "Summers got hotter with every decade",
+        "type": "d3-lines",
+        "metadata": {
+          "describe": {
+            "intro": "Distribution of daily maximum temperatures in July, share of days per 2 °C bin",
+            "source-name": "DWD station data"
+          },
+          "visualize": {
+            "color-category": {
+              "map": {
+                "1960s": "#c2185b",
+                "1980s": "#c2185b",
+                "2000s": "#c2185b",
+                "2020s": "#c2185b"
+              }
+            },
+            "interpolation": "step-after",
+            "custom-area-fills": [
+              {
+                "id": "<id:1>",
+                "from": "base 1960s",
+                "to": "1960s",
+                "color": "#c2185b",
+                "opacity": 0.7,
+                "colorNegative": "#c2185b",
+                "useMixedColors": false,
+                "interpolation": "step-after"
+              },
+              {
+                "id": "<id:2>",
+                "from": "base 1980s",
+                "to": "1980s",
+                "color": "#c2185b",
+                "opacity": 0.7,
+                "colorNegative": "#c2185b",
+                "useMixedColors": false,
+                "interpolation": "step-after"
+              },
+              {
+                "id": "<id:3>",
+                "from": "base 2000s",
+                "to": "2000s",
+                "color": "#c2185b",
+                "opacity": 0.7,
+                "colorNegative": "#c2185b",
+                "useMixedColors": false,
+                "interpolation": "step-after"
+              },
+              {
+                "id": "<id:4>",
+                "from": "base 2020s",
+                "to": "2020s",
+                "color": "#c2185b",
+                "opacity": 0.7,
+                "colorNegative": "#c2185b",
+                "useMixedColors": false,
+                "interpolation": "step-after"
+              }
+            ],
+            "lines": {
+              "base 1960s": {
+                "width": "invisible",
+                "directLabel": false,
+                "colorKey": false
+              },
+              "1960s": {
+                "width": "style0",
+                "directLabel": false,
+                "colorKey": false
+              },
+              "base 1980s": {
+                "width": "invisible",
+                "directLabel": false,
+                "colorKey": false
+              },
+              "1980s": {
+                "width": "style0",
+                "directLabel": false,
+                "colorKey": false
+              },
+              "base 2000s": {
+                "width": "invisible",
+                "directLabel": false,
+                "colorKey": false
+              },
+              "2000s": {
+                "width": "style0",
+                "directLabel": false,
+                "colorKey": false
+              },
+              "base 2020s": {
+                "width": "invisible",
+                "directLabel": false,
+                "colorKey": false
+              },
+              "2020s": {
+                "width": "style0",
+                "directLabel": false,
+                "colorKey": false
+              }
+            },
+            "text-annotations": [
+              {
+                "id": "<id:5>",
+                "text": "1960s",
+                "position": {
+                  "yAxis": "y",
+                  "x": "14",
+                  "y": "396"
+                },
+                "dx": 2,
+                "dy": 0,
+                "bg": false,
+                "width": 20,
+                "align": "bl",
+                "bold": false,
+                "italic": false,
+                "underline": false,
+                "size": 11,
+                "color": "#888888",
+                "showMobile": true,
+                "showDesktop": true,
+                "mobileFallback": false,
+                "connectorLine": {
+                  "enabled": false,
+                  "type": "straight",
+                  "circle": false,
+                  "stroke": 1,
+                  "arrowHead": "lines",
+                  "circleStyle": "solid",
+                  "circleRadius": 15,
+                  "inheritColor": false,
+                  "targetPadding": 4
+                }
+              },
+              {
+                "id": "<id:6>",
+                "text": "1980s",
+                "position": {
+                  "yAxis": "y",
+                  "x": "14",
+                  "y": "264"
+                },
+                "dx": 2,
+                "dy": 0,
+                "bg": false,
+                "width": 20,
+                "align": "bl",
+                "bold": false,
+                "italic": false,
+                "underline": false,
+                "size": 11,
+                "color": "#888888",
+                "showMobile": true,
+                "showDesktop": true,
+                "mobileFallback": false,
+                "connectorLine": {
+                  "enabled": false,
+                  "type": "straight",
+                  "circle": false,
+                  "stroke": 1,
+                  "arrowHead": "lines",
+                  "circleStyle": "solid",
+                  "circleRadius": 15,
+                  "inheritColor": false,
+                  "targetPadding": 4
+                }
+              },
+              {
+                "id": "<id:7>",
+                "text": "2000s",
+                "position": {
+                  "yAxis": "y",
+                  "x": "14",
+                  "y": "132"
+                },
+                "dx": 2,
+                "dy": 0,
+                "bg": false,
+                "width": 20,
+                "align": "bl",
+                "bold": false,
+                "italic": false,
+                "underline": false,
+                "size": 11,
+                "color": "#888888",
+                "showMobile": true,
+                "showDesktop": true,
+                "mobileFallback": false,
+                "connectorLine": {
+                  "enabled": false,
+                  "type": "straight",
+                  "circle": false,
+                  "stroke": 1,
+                  "arrowHead": "lines",
+                  "circleStyle": "solid",
+                  "circleRadius": 15,
+                  "inheritColor": false,
+                  "targetPadding": 4
+                }
+              },
+              {
+                "id": "<id:8>",
+                "text": "2020s",
+                "position": {
+                  "yAxis": "y",
+                  "x": "14",
+                  "y": "0"
+                },
+                "dx": 2,
+                "dy": 0,
+                "bg": false,
+                "width": 20,
+                "align": "bl",
+                "bold": false,
+                "italic": false,
+                "underline": false,
+                "size": 11,
+                "color": "#888888",
+                "showMobile": true,
+                "showDesktop": true,
+                "mobileFallback": false,
+                "connectorLine": {
+                  "enabled": false,
+                  "type": "straight",
+                  "circle": false,
+                  "stroke": 1,
+                  "arrowHead": "lines",
+                  "circleStyle": "solid",
+                  "circleRadius": 15,
+                  "inheritColor": false,
+                  "targetPadding": 4
+                }
+              }
+            ],
+            "y-grid-labels": "off",
+            "y-grid": "off",
+            "show-tooltips": false
+          }
+        }
+      }
+    },
+    {
+      "method": "PUT",
+      "path": "/charts/snp01/data",
+      "lines": [
+        "Temperature,1960s,base 1960s,1980s,base 1980s,2000s,base 2000s,2020s,base 2020s",
+        "14,416,396,274,264,142,132,0,0",
+        "16,456,396,304,264,162,132,10,0",
+        "18,516,396,354,264,202,132,40,0",
+        "20,576,396,414,264,252,132,80,0",
+        "22,616,396,464,264,302,132,130,0",
+        "24,576,396,464,264,322,132,170,0",
+        "26,516,396,414,264,302,132,190,0",
+        "28,456,396,354,264,252,132,160,0",
+        "30,426,396,314,264,202,132,110,0",
+        "32,406,396,284,264,162,132,70,0",
+        "34,396,396,264,264,152,132,30,0",
+        "36,396,396,264,264,132,132,10,0"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/charts/snp01?openComments=true"
+    }
+  ]
+}

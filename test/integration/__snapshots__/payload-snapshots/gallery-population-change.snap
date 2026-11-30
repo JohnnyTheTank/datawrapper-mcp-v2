@@ -1,0 +1,158 @@
+{
+  "tool": "create_chart",
+  "requests": [
+    {
+      "method": "POST",
+      "path": "/charts",
+      "body": {
+        "title": "Europe's north and west grew, the south-east shrank",
+        "type": "d3-maps-choropleth",
+        "metadata": {
+          "describe": {
+            "intro": "Population change between 1 January 2015 and 2025 in %",
+            "source-name": "Eurostat",
+            "source-url": "https://ec.europa.eu/eurostat/databrowser/view/demo_pjan/default/table",
+            "number-append": " %"
+          },
+          "visualize": {
+            "basemap": "europe-sovereign-states",
+            "map-key-attr": "NAME_DE",
+            "mapView": "crop",
+            "legends": {
+              "combined": {
+                "orientation": "horizontal"
+              },
+              "color": {
+                "enabled": true,
+                "reverse": false,
+                "interactive": false,
+                "title": "Change 2015–2025",
+                "size": 170,
+                "labels": "ranges",
+                "orientation": "horizontal",
+                "position": "above",
+                "labelMin": "low",
+                "labelCenter": "medium",
+                "labelMax": "high",
+                "offsetX": 0,
+                "offsetY": 0,
+                "customLabels": [],
+                "hideItems": [],
+                "titleEnabled": true
+              },
+              "pattern": {
+                "enabled": true,
+                "title": "",
+                "titleEnabled": false,
+                "interactive": false,
+                "size": 170,
+                "orientation": "horizontal",
+                "position": "above",
+                "useColorLegendPosition": true,
+                "offsetX": 0,
+                "offsetY": 0
+              }
+            },
+            "colorscale": {
+              "map": {},
+              "mode": "discrete",
+              "stops": "custom",
+              "interpolation": "equidistant",
+              "colors": [
+                {
+                  "color": "#c71e1d",
+                  "position": 0
+                },
+                {
+                  "color": "#f7f7f7",
+                  "position": 0.5
+                },
+                {
+                  "color": "#15607a",
+                  "position": 1
+                }
+              ],
+              "palette": 0,
+              "rangeMin": "",
+              "rangeMax": "",
+              "stopCount": 6,
+              "customStops": [-18.1, -10, -5, 0, 5, 10, 30.9],
+              "rangeCenter": 0,
+              "categoryOrder": [],
+              "categoryLabels": {},
+              "gradient": [
+                "#c71e1d",
+                "#f7f7f7",
+                "#15607a"
+              ]
+            }
+          },
+          "data": {
+            "column-format": {
+              "Veränderung": {
+                "type": "number",
+                "number-format": "auto",
+                "number-append": " %"
+              }
+            }
+          },
+          "axes": {
+            "keys": "Land",
+            "values": "Veränderung"
+          },
+          "annotate": {
+            "notes": "Some changes include revisions after censuses."
+          }
+        }
+      }
+    },
+    {
+      "method": "PUT",
+      "path": "/charts/snp01/data",
+      "lines": [
+        "Land,Veränderung",
+        "Malta,30.9",
+        "Luxemburg,21.1",
+        "Island,18.3",
+        "Irland,16.3",
+        "Zypern,14.2",
+        "Türkei,10.3",
+        "Schweiz,9.9",
+        "Portugal,9.5",
+        "Liechtenstein,9.4",
+        "Schweden,8.6",
+        "Norwegen,8.3",
+        "Österreich,7.1",
+        "Niederlande,6.8",
+        "Dänemark,5.9",
+        "Belgien,5.8",
+        "Spanien,5.8",
+        "Estland,4.3",
+        "Frankreich,3.6",
+        "Tschechien,3.5",
+        "Slowenien,3.3",
+        "Finnland,3",
+        "Deutschland,2.9",
+        "Montenegro,0.2",
+        "Slowakei,0",
+        "Litauen,-1.2",
+        "Italien,-2.2",
+        "Ungarn,-2.8",
+        "Polen,-4",
+        "Griechenland,-4.1",
+        "Rumänien,-4.2",
+        "Lettland,-6.3",
+        "Kroatien,-7.3",
+        "Serbien,-7.7",
+        "Bulgarien,-8.4",
+        "Nordmazedonien,-11.9",
+        "Moldau,-16.1",
+        "Albanien,-18.1"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/charts/snp01?openComments=true"
+    }
+  ]
+}

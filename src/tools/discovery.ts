@@ -3,6 +3,7 @@ import * as z from "zod/v4";
 import { APP_TOOL_META } from "../app/meta.js";
 import { OBSERVED_META, rankedOptions, visualizeJsonSchema } from "../catalog/options.js";
 import { CHART_TYPES, type ChartTypeInfo, resolveChartType } from "../catalog/registry.js";
+import { styleFieldDocs } from "../catalog/style-support.js";
 import { loadChartData, PLAN_ONLY_TYPES, resolveTypeOrThrow } from "../charts/service.js";
 import { recommendCharts } from "../data/analyze.js";
 import { dataInputSchema, describeColumns, normalizeData } from "../data/normalize.js";
@@ -143,7 +144,7 @@ export function registerDiscoveryTools({ server, client }: ToolEnv) {
     {
       title: "Describe chart type",
       description:
-        "Datawrapper: without `type`, list all 25 chart/map/table types with when to use each. With `type` (id or alias like 'stacked bars'), show the expected data shape, column roles, example data and the most important visualize options with defaults and valid values (from Datawrapper's own defaults and ~2,500 real charts). Set detail='schema' for the full JSON Schema of metadata.visualize.",
+        "Datawrapper: without `type`, list all 25 chart/map/table types with when to use each. With `type` (id or alias like 'stacked bars'), show the expected data shape, column roles, example data, the `style` fields this type supports and the most important visualize options with defaults and valid values (from Datawrapper's own defaults and ~2,500 real charts). Set detail='schema' for the full JSON Schema of metadata.visualize.",
       inputSchema: z.object({
         type: z.string().optional().describe("Chart type id or alias."),
         detail: z
@@ -192,6 +193,11 @@ export function registerDiscoveryTools({ server, client }: ToolEnv) {
           axes ? `Column roles (metadata.axes, auto-assigned in column order unless set):\n${axes}` : "",
           t.tips?.length ? `Tips:\n${bullet(t.tips)}` : "",
           t.id === "locator-map" ? `Marker icons (markers[].icon): ${ICON_IDS.join(", ")}` : "",
+          `Style fields (\`style\` of create_chart and update_chart) this type supports:\n${styleFieldDocs(
+            t.id,
+          )
+            .map((f) => `- \`${f.name}\` (${truncate(f.type, 90)}) — ${f.description}`)
+            .join("\n")}`,
           `Options (metadata.visualize${detail === "options" ? "" : ", most important"}):\n${shown.map(fmtOpt).join("\n")}`,
           detail === "options"
             ? ""

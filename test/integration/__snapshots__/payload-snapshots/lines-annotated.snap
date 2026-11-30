@@ -1,0 +1,161 @@
+{
+  "tool": "create_chart",
+  "requests": [
+    {
+      "method": "POST",
+      "path": "/charts",
+      "body": {
+        "title": "Unemployment rose sharply during the pandemic",
+        "type": "d3-lines",
+        "metadata": {
+          "describe": {
+            "source-name": "Eurostat"
+          },
+          "visualize": {
+            "valueLabels": {
+              "enabled": true,
+              "show": "always",
+              "placement": "outside",
+              "preventOverlap": true
+            },
+            "lines": {
+              "Germany": {
+                "valueLabels": {
+                  "enabled": true
+                },
+                "symbols": {
+                  "enabled": true,
+                  "on": "last",
+                  "size": 3
+                }
+              },
+              "France": {
+                "valueLabels": {
+                  "enabled": true
+                },
+                "symbols": {
+                  "enabled": true,
+                  "on": "last",
+                  "size": 3
+                }
+              }
+            },
+            "custom-range-y": [
+              0,
+              ""
+            ],
+            "text-annotations": [
+              {
+                "id": "<id:1>",
+                "text": "First lockdown",
+                "position": {
+                  "yAxis": "y",
+                  "x": "2020/03/01",
+                  "y": "9"
+                },
+                "dx": 0,
+                "dy": -2,
+                "bg": false,
+                "width": 20,
+                "align": "bl",
+                "bold": false,
+                "italic": false,
+                "underline": false,
+                "size": 12,
+                "showMobile": true,
+                "showDesktop": true,
+                "mobileFallback": true,
+                "connectorLine": {
+                  "enabled": false,
+                  "type": "straight",
+                  "circle": false,
+                  "stroke": 1,
+                  "arrowHead": "lines",
+                  "circleStyle": "solid",
+                  "circleRadius": 15,
+                  "inheritColor": false,
+                  "targetPadding": 4
+                }
+              },
+              {
+                "id": "<id:2>",
+                "text": "Peak",
+                "position": {
+                  "yAxis": "y",
+                  "x": "2020/07/01",
+                  "y": "4.4"
+                },
+                "dx": 0,
+                "dy": -10,
+                "bg": false,
+                "width": 20,
+                "align": "bc",
+                "bold": false,
+                "italic": false,
+                "underline": false,
+                "size": 14,
+                "showMobile": true,
+                "showDesktop": true,
+                "mobileFallback": true,
+                "connectorLine": {
+                  "enabled": false,
+                  "type": "straight",
+                  "circle": false,
+                  "stroke": 1,
+                  "arrowHead": "lines",
+                  "circleStyle": "solid",
+                  "circleRadius": 15,
+                  "inheritColor": false,
+                  "targetPadding": 4
+                }
+              }
+            ],
+            "range-annotations": [
+              {
+                "id": "<id:3>",
+                "type": "x",
+                "display": "range",
+                "color": "#989898",
+                "opacity": 25,
+                "strokeWidth": 1,
+                "strokeType": "solid",
+                "pattern": {
+                  "gap": 3,
+                  "type": "solid",
+                  "width": 3
+                },
+                "showMobile": true,
+                "showDesktop": true,
+                "position": {
+                  "x0": "2020/03/01",
+                  "x1": "2020/06/01",
+                  "y0": "",
+                  "y1": "",
+                  "yAxis": "y"
+                }
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "method": "PUT",
+      "path": "/charts/snp01/data",
+      "lines": [
+        "Month,Germany,France",
+        "2019-10,3.1,8.4",
+        "2020-01,3.4,7.9",
+        "2020-04,4.1,7.3",
+        "2020-07,4.4,9",
+        "2020-10,4.3,8",
+        "2021-01,4,8",
+        "2021-04,3.8,7.9"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/charts/snp01?openComments=true"
+    }
+  ]
+}

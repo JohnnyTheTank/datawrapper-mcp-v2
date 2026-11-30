@@ -1,0 +1,60 @@
+{
+  "tool": "create_chart",
+  "requests": [
+    {
+      "method": "POST",
+      "path": "/charts",
+      "body": {
+        "title": "Inflation fell back in all four economies",
+        "type": "d3-arrow-plot",
+        "metadata": {
+          "describe": {
+            "intro": "Annual consumer price inflation in %, 2022 → 2024",
+            "source-name": "Eurostat HICP",
+            "number-format": "0.0",
+            "number-append": " %"
+          },
+          "visualize": {
+            "base-color": "#15607a",
+            "sort-range": {
+              "enabled": true,
+              "by": "change"
+            },
+            "reverse-order": true,
+            "value-label-format": "0.0",
+            "label-alignment": "direct"
+          },
+          "data": {
+            "column-format": {
+              "2022": {
+                "type": "number",
+                "number-format": "0.0",
+                "number-append": " %"
+              },
+              "2024": {
+                "type": "number",
+                "number-format": "0.0",
+                "number-append": " %"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "method": "PUT",
+      "path": "/charts/snp01/data",
+      "lines": [
+        "Country,2022,2024",
+        "Germany,8.7,2.5",
+        "France,5.9,2.3",
+        "Italy,8.7,1.1",
+        "Spain,8.3,2.9"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/charts/snp01?openComments=true"
+    }
+  ]
+}

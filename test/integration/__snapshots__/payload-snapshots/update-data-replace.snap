@@ -1,0 +1,37 @@
+{
+  "tool": "update_chart",
+  "on": "lines-annotated",
+  "requests": [
+    {
+      "method": "GET",
+      "path": "/charts/snp01?openComments=true"
+    },
+    {
+      "method": "PATCH",
+      "path": "/charts/snp01",
+      "body": {
+        "title": "Unemployment is back at its pre-pandemic level"
+      }
+    },
+    {
+      "method": "PUT",
+      "path": "/charts/snp01/data",
+      "lines": [
+        "Month,Germany,France",
+        "2019-10,3.1,8.4",
+        "2020-01,3.4,7.9",
+        "2020-04,4.1,7.3",
+        "2020-07,4.4,9",
+        "2020-10,4.3,8",
+        "2021-01,4,8",
+        "2021-04,3.8,7.9",
+        "2021-07,3.6,7.8",
+        "2021-10,3.3,7.5"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/charts/snp01?openComments=true"
+    }
+  ]
+}

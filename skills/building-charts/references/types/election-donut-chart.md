@@ -18,6 +18,26 @@ Greens,118
 | `labels` | text, date | no | no |
 | `slices` | number | yes | no |
 
+## `style` fields
+
+The fields of `style` (create_chart, update_chart) that this type supports; other fields are ignored with a warning.
+
+| Field | Type | Description |
+|---|---|---|
+| `base_color` | string \| number | Main color for all marks. |
+| `series_colors` | {…} | Colors per series/category: {'Germany': '#c71e1d'}. Keys are column names (lines, columns) or category values (bars, pies, scatter color column, categorical maps). Readers tell about 7 colors apart; grey reads as context or as a rest category ('Other', 'No data'). |
+| `highlight` | string[] | Series (column names) or categories (row labels) to highlight; everything else turns grey. One to three highlighted items keep a chart with many series readable. |
+| `sort` | "desc" \| "asc" \| "none" | Sort bars/columns/ranges/slices/table rows by value. |
+| `number_format` | string | numeral.js format for values, e.g. '0,0', '0.0', '0.[00]', '0%' (adds a % sign; values are not multiplied — 0–1 shares also need number_divisor: -2), '0.0a' (1.2k). |
+| `number_prepend` | string | Text before numbers, e.g. '$' or '€ '. |
+| `number_append` | string | Text after numbers, e.g. ' %' or ' Mio.'. |
+| `number_divisor` | number | Divide values by 10^n before display: 3 = thousands, 6 = millions, 9 = billions, -2 = multiply by 100. |
+| `number_columns` | string[] | Columns the number format applies to (default: all numeric columns). |
+| `dark_mode` | "auto" \| "auto_keep_colors" \| "light" | 'auto' follows the reader's OS dark mode (colors adapted); 'auto_keep_colors' too but keeps your colors; 'light' always light. |
+| `footer_buttons` | "get-the-data" \| "download-image" \| "download-pdf" \| "download-svg"… | Footer links shown under the chart (others are hidden). |
+| `hide_title` | boolean | Hide the title but keep it for search (e.g. when the article has a headline). |
+| `share_buttons` | boolean | Show social share buttons. |
+
 ## `metadata.visualize` options
 
 Defaults are Datawrapper's own; "Values" lists valid or commonly used values. Prefer the semantic `style` field of create_chart where it covers an option.

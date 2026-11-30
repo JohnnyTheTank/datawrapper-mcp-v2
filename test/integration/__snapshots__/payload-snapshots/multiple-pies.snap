@@ -1,0 +1,76 @@
+{
+  "tool": "create_chart",
+  "requests": [
+    {
+      "method": "POST",
+      "path": "/charts",
+      "body": {
+        "title": "x",
+        "type": "d3-multiple-pies",
+        "metadata": {
+          "describe": {
+            "number-append": " %"
+          },
+          "data": {
+            "transpose": true,
+            "column-format": {
+              "A": {
+                "type": "number",
+                "number-format": "auto",
+                "number-append": " %"
+              },
+              "B": {
+                "type": "number",
+                "number-format": "auto",
+                "number-append": " %"
+              },
+              "C": {
+                "type": "number",
+                "number-format": "auto",
+                "number-append": " %"
+              },
+              "D": {
+                "type": "number",
+                "number-format": "auto",
+                "number-append": " %"
+              },
+              "E": {
+                "type": "number",
+                "number-format": "auto",
+                "number-append": " %"
+              },
+              "F": {
+                "type": "number",
+                "number-format": "auto",
+                "number-append": " %"
+              },
+              "France": {
+                "type": "number",
+                "number-format": "auto",
+                "number-append": " %"
+              },
+              "Poland": {
+                "type": "number",
+                "number-format": "auto",
+                "number-append": " %"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "method": "PUT",
+      "path": "/charts/snp01/data",
+      "lines": [
+        "Country,A,B,C,D,E,F",
+        "France,1,2,3,4,5,6",
+        "Poland,6,5,4,3,2,1"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/charts/snp01?openComments=true"
+    }
+  ]
+}

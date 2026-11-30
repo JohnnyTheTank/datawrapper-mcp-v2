@@ -1,0 +1,32 @@
+{
+  "tool": "update_chart",
+  "on": "bars-highlight",
+  "requests": [
+    {
+      "method": "GET",
+      "path": "/charts/snp01?openComments=true"
+    },
+    {
+      "method": "GET",
+      "path": "/charts/snp01/data"
+    },
+    {
+      "method": "PATCH",
+      "path": "/charts/snp01",
+      "body": {
+        "type": "column-chart",
+        "metadata": {
+          "visualize": {
+            "valueLabels": {
+              "enabled": true,
+              "preventOverlap": true,
+              "format": null,
+              "placement": "outside",
+              "show": "always"
+            }
+          }
+        }
+      }
+    }
+  ]
+}

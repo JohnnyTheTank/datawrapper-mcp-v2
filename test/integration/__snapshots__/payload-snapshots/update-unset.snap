@@ -1,0 +1,25 @@
+{
+  "tool": "update_chart",
+  "on": "gallery-temperature",
+  "requests": [
+    {
+      "method": "GET",
+      "path": "/charts/snp01?openComments=true"
+    },
+    {
+      "method": "PATCH",
+      "path": "/charts/snp01",
+      "body": {
+        "metadata": {
+          "visualize": {
+            "custom-range-y": null,
+            "custom-ticks-y": null
+          },
+          "annotate": {
+            "notes": null
+          }
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,29 @@
+{
+  "tool": "update_chart",
+  "on": "bars-highlight",
+  "requests": [
+    {
+      "method": "GET",
+      "path": "/charts/snp01?openComments=true"
+    },
+    {
+      "method": "PATCH",
+      "path": "/charts/snp01",
+      "body": {
+        "title": "India is now the most populous country",
+        "metadata": {
+          "describe": {
+            "intro": "Population in millions, 2023",
+            "byline": "Data desk",
+            "source-name": "UN World Population Prospects 2024",
+            "source-url": "https://population.un.org/wpp/",
+            "aria-description": "Bar chart of the five most populous countries; India leads narrowly ahead of China."
+          },
+          "annotate": {
+            "notes": "USA: resident population."
+          }
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,62 @@
+{
+  "tool": "create_chart",
+  "requests": [
+    {
+      "method": "POST",
+      "path": "/charts",
+      "body": {
+        "title": "Half of the budget goes to social spending",
+        "type": "d3-donuts",
+        "metadata": {
+          "describe": {
+            "intro": "German federal budget 2025 by area, billion euros",
+            "source-name": "Federal Ministry of Finance"
+          },
+          "visualize": {
+            "slice_order": "descending",
+            "inside_labels": {
+              "enabled": true
+            },
+            "label_values_slices": true,
+            "group": {
+              "num_slices": 5,
+              "text": "Everything else"
+            },
+            "donut_center_label": {
+              "enabled": true,
+              "type": "custom",
+              "total_text": null,
+              "single_selected_row": null,
+              "custom_text": "€ 502.5 bn"
+            },
+            "outside_labels": {
+              "enabled": false,
+              "edge": false,
+              "color": false
+            },
+            "show_percent": true,
+            "donut_hole_size": 60
+          }
+        }
+      }
+    },
+    {
+      "method": "PUT",
+      "path": "/charts/snp01/data",
+      "lines": [
+        "Area,Billion euros",
+        "Labour and social affairs,190.3",
+        "Defence,62.4",
+        "Transport,38.3",
+        "Education and research,22.4",
+        "Health,19.3",
+        "Interior,15.2",
+        "Other,154.6"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/charts/snp01?openComments=true"
+    }
+  ]
+}

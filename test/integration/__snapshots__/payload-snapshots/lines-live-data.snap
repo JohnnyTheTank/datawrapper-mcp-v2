@@ -1,0 +1,40 @@
+{
+  "tool": "create_chart",
+  "requests": [
+    {
+      "method": "POST",
+      "path": "/charts",
+      "body": {
+        "title": "River level at Cologne",
+        "type": "d3-lines",
+        "externalData": "https://data.example.org/rhine/cologne.csv",
+        "metadata": {
+          "describe": {
+            "intro": "Water level of the Rhine in cm, updated hourly",
+            "source-name": "WSV Pegelonline",
+            "computed-columns": [
+              {
+                "name": "Level (m)",
+                "formula": "ROUND(level_cm / 100, 2)"
+              }
+            ]
+          },
+          "data": {
+            "upload-method": "external-data",
+            "external-data": "https://data.example.org/rhine/cologne.csv",
+            "use-datawrapper-cdn": true,
+            "external-metadata": "https://data.example.org/rhine/cologne.json"
+          }
+        }
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/charts/snp01/data/refresh"
+    },
+    {
+      "method": "GET",
+      "path": "/charts/snp01?openComments=true"
+    }
+  ]
+}

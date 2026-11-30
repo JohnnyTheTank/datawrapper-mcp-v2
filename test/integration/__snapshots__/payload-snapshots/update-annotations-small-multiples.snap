@@ -1,0 +1,208 @@
+{
+  "tool": "update_chart",
+  "on": "gallery-life-expectancy",
+  "requests": [
+    {
+      "method": "GET",
+      "path": "/charts/snp01?openComments=true"
+    },
+    {
+      "method": "GET",
+      "path": "/charts/snp01/data"
+    },
+    {
+      "method": "PATCH",
+      "path": "/charts/snp01",
+      "body": {
+        "metadata": {
+          "visualize": {
+            "text-annotations": [
+              {
+                "id": "<id:1>",
+                "text": "Famine",
+                "position": {
+                  "yAxis": "y",
+                  "x": "1960/01/01",
+                  "y": "33.4",
+                  "plot": "China"
+                },
+                "dx": 30,
+                "dy": 0,
+                "bg": false,
+                "width": 20,
+                "align": "ml",
+                "bold": false,
+                "italic": false,
+                "underline": false,
+                "size": 14,
+                "showMobile": true,
+                "showDesktop": true,
+                "mobileFallback": true,
+                "connectorLine": {
+                  "enabled": true,
+                  "type": "straight",
+                  "circle": false,
+                  "stroke": 1,
+                  "arrowHead": "lines",
+                  "circleStyle": "solid",
+                  "circleRadius": 15,
+                  "inheritColor": false,
+                  "targetPadding": 4
+                }
+              },
+              {
+                "id": "<id:2>",
+                "text": "1990s crisis",
+                "position": {
+                  "yAxis": "y",
+                  "x": "1994/01/01",
+                  "y": "63.8",
+                  "plot": "Russia"
+                },
+                "dx": 0,
+                "dy": 28,
+                "bg": false,
+                "width": 20,
+                "align": "tc",
+                "bold": false,
+                "italic": false,
+                "underline": false,
+                "size": 14,
+                "showMobile": true,
+                "showDesktop": true,
+                "mobileFallback": true,
+                "connectorLine": {
+                  "enabled": true,
+                  "type": "straight",
+                  "circle": false,
+                  "stroke": 1,
+                  "arrowHead": "lines",
+                  "circleStyle": "solid",
+                  "circleRadius": 15,
+                  "inheritColor": false,
+                  "targetPadding": 4
+                }
+              },
+              {
+                "id": "<id:3>",
+                "text": "70 years",
+                "position": {
+                  "yAxis": "y",
+                  "x": "1950/01/01",
+                  "y": "70",
+                  "plot": "Nigeria"
+                },
+                "dx": 0,
+                "dy": -2,
+                "bg": false,
+                "width": 20,
+                "align": "bl",
+                "bold": false,
+                "italic": false,
+                "underline": false,
+                "size": 12,
+                "showMobile": true,
+                "showDesktop": true,
+                "mobileFallback": true,
+                "connectorLine": {
+                  "enabled": false,
+                  "type": "straight",
+                  "circle": false,
+                  "stroke": 1,
+                  "arrowHead": "lines",
+                  "circleStyle": "solid",
+                  "circleRadius": 15,
+                  "inheritColor": false,
+                  "targetPadding": 4
+                }
+              },
+              {
+                "id": "<id:4>",
+                "text": "Covid",
+                "position": {
+                  "yAxis": "y",
+                  "x": "2020/01/01",
+                  "y": "90",
+                  "plot": "United States"
+                },
+                "dx": 4,
+                "dy": 0,
+                "bg": false,
+                "width": 20,
+                "align": "tl",
+                "bold": false,
+                "italic": false,
+                "underline": false,
+                "size": 12,
+                "showMobile": true,
+                "showDesktop": true,
+                "mobileFallback": true,
+                "connectorLine": {
+                  "enabled": false,
+                  "type": "straight",
+                  "circle": false,
+                  "stroke": 1,
+                  "arrowHead": "lines",
+                  "circleStyle": "solid",
+                  "circleRadius": 15,
+                  "inheritColor": false,
+                  "targetPadding": 4
+                }
+              }
+            ],
+            "range-annotations": [
+              {
+                "id": "<id:5>",
+                "type": "y",
+                "display": "line",
+                "color": "#333333",
+                "opacity": 100,
+                "strokeWidth": 1,
+                "strokeType": "dashed",
+                "pattern": {
+                  "gap": 3,
+                  "type": "solid",
+                  "width": 3
+                },
+                "showMobile": true,
+                "showDesktop": true,
+                "position": {
+                  "x0": "",
+                  "x1": "",
+                  "y0": "70",
+                  "y1": "70",
+                  "yAxis": "y",
+                  "plot": "Nigeria"
+                }
+              },
+              {
+                "id": "<id:6>",
+                "type": "x",
+                "display": "range",
+                "color": "#989898",
+                "opacity": 25,
+                "strokeWidth": 1,
+                "strokeType": "solid",
+                "pattern": {
+                  "gap": 3,
+                  "type": "solid",
+                  "width": 3
+                },
+                "showMobile": true,
+                "showDesktop": true,
+                "position": {
+                  "x0": "2020/01/01",
+                  "x1": "2021/01/01",
+                  "y0": "",
+                  "y1": "",
+                  "yAxis": "y",
+                  "plot": "United States"
+                }
+              }
+            ]
+          }
+        }
+      }
+    }
+  ]
+}

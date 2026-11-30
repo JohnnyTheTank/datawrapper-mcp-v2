@@ -1,0 +1,202 @@
+{
+  "tool": "create_chart",
+  "requests": [
+    {
+      "method": "POST",
+      "path": "/charts",
+      "body": {
+        "title": "The south region sold the most",
+        "type": "d3-maps-choropleth",
+        "metadata": {
+          "describe": {
+            "intro": "Revenue by sales region in million euros, 2025",
+            "number-format": "0.0"
+          },
+          "visualize": {
+            "basemap": "custom_upload",
+            "basemapProjection": "geoConicConformal",
+            "basemapRegions": "regions",
+            "map-key-attr": "id",
+            "map-label-attr": "name",
+            "map-label-format": "0.0",
+            "legends": {
+              "combined": {
+                "orientation": "horizontal"
+              },
+              "color": {
+                "enabled": true,
+                "reverse": false,
+                "interactive": false,
+                "title": "",
+                "size": 170,
+                "labels": "ranges",
+                "orientation": "horizontal",
+                "position": "above",
+                "labelMin": "low",
+                "labelCenter": "medium",
+                "labelMax": "high",
+                "offsetX": 0,
+                "offsetY": 0,
+                "customLabels": [],
+                "hideItems": [],
+                "titleEnabled": false,
+                "labelFormat": "0.0"
+              },
+              "pattern": {
+                "enabled": true,
+                "title": "",
+                "titleEnabled": false,
+                "interactive": false,
+                "size": 170,
+                "orientation": "horizontal",
+                "position": "above",
+                "useColorLegendPosition": true,
+                "offsetX": 0,
+                "offsetY": 0
+              }
+            },
+            "colorscale": {
+              "map": {},
+              "mode": "discrete",
+              "stops": "equidistant",
+              "interpolation": "equidistant",
+              "colors": [
+                {
+                  "color": "#eff3ff",
+                  "position": 0
+                },
+                {
+                  "color": "#2171b5",
+                  "position": 1
+                }
+              ],
+              "palette": 0,
+              "rangeMin": "",
+              "rangeMax": "",
+              "stopCount": 4,
+              "customStops": [],
+              "rangeCenter": "",
+              "categoryOrder": [],
+              "categoryLabels": {},
+              "gradient": [
+                "#eff3ff",
+                "#2171b5"
+              ]
+            }
+          },
+          "data": {
+            "column-format": {
+              "Revenue": {
+                "type": "number",
+                "number-format": "0.0"
+              }
+            }
+          },
+          "axes": {
+            "keys": "Region",
+            "values": "Revenue"
+          }
+        }
+      }
+    },
+    {
+      "method": "PUT",
+      "path": "/charts/snp01/assets/snp01.map.json",
+      "body": {
+        "type": "Topology",
+        "arcs": [
+          [
+            [9, 52.5],
+            [11, 52.5],
+            [11, 54.5],
+            [9, 54.5],
+            [9, 52.5]
+          ],
+          [
+            [12, 51],
+            [14, 51],
+            [14, 53],
+            [12, 53],
+            [12, 51]
+          ],
+          [
+            [10, 47.5],
+            [12, 47.5],
+            [12, 49.5],
+            [10, 49.5],
+            [10, 47.5]
+          ],
+          [
+            [6, 50],
+            [8, 50],
+            [8, 52],
+            [6, 52],
+            [6, 50]
+          ]
+        ],
+        "objects": {
+          "regions": {
+            "type": "GeometryCollection",
+            "geometries": [
+              {
+                "type": "Polygon",
+                "arcs": [
+                  [-1]
+                ],
+                "properties": {
+                  "id": "north",
+                  "name": "North"
+                }
+              },
+              {
+                "type": "Polygon",
+                "arcs": [
+                  [-2]
+                ],
+                "properties": {
+                  "id": "east",
+                  "name": "East"
+                }
+              },
+              {
+                "type": "Polygon",
+                "arcs": [
+                  [-3]
+                ],
+                "properties": {
+                  "id": "south",
+                  "name": "South"
+                }
+              },
+              {
+                "type": "Polygon",
+                "arcs": [
+                  [-4]
+                ],
+                "properties": {
+                  "id": "west",
+                  "name": "West"
+                }
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "method": "PUT",
+      "path": "/charts/snp01/data",
+      "lines": [
+        "Region,Revenue",
+        "north,12.4",
+        "east,9.8",
+        "south,18.1",
+        "west,15.3"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/charts/snp01?openComments=true"
+    }
+  ]
+}

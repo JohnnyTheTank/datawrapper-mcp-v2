@@ -1,0 +1,83 @@
+{
+  "tool": "create_chart",
+  "requests": [
+    {
+      "method": "POST",
+      "path": "/charts",
+      "body": {
+        "title": "Renewables replaced coal in Britain's power mix",
+        "type": "d3-area",
+        "metadata": {
+          "describe": {
+            "intro": "Share of electricity generation in %",
+            "source-name": "Ember"
+          },
+          "visualize": {
+            "color-category": {
+              "map": {
+                "Coal": "#4d4d4d",
+                "Gas": "#8c8c8c",
+                "Nuclear": "#e0a339",
+                "Renewables": "#7bbf91"
+              }
+            },
+            "y-grid-format": "0%",
+            "categoryLabels": {
+              "enabled": true,
+              "position": "direct"
+            },
+            "show-color-key": false,
+            "interpolation": "monotone-x",
+            "stack-areas": true,
+            "stack-to-100": true,
+            "custom-ticks-x": "2012,2016,2020,2024",
+            "x-grid-format": "YYYY",
+            "range-annotations": [
+              {
+                "id": "<id:1>",
+                "type": "x",
+                "display": "range",
+                "color": "#888888",
+                "opacity": 15,
+                "strokeWidth": 1,
+                "strokeType": "solid",
+                "pattern": {
+                  "gap": 3,
+                  "type": "solid",
+                  "width": 3
+                },
+                "showMobile": true,
+                "showDesktop": true,
+                "position": {
+                  "x0": "2020/01/01",
+                  "x1": "2022/01/01",
+                  "y0": "",
+                  "y1": "",
+                  "yAxis": "y"
+                }
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "method": "PUT",
+      "path": "/charts/snp01/data",
+      "lines": [
+        "Year,Coal,Gas,Nuclear,Renewables",
+        "2012,39,28,19,14",
+        "2014,30,30,19,21",
+        "2016,9,42,21,28",
+        "2018,5,39,19,37",
+        "2020,2,36,16,46",
+        "2022,2,39,15,44",
+        "2024,1,30,14,55"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/charts/snp01?openComments=true"
+    }
+  ]
+}

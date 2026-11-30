@@ -1,0 +1,136 @@
+{
+  "tool": "update_chart",
+  "on": "gallery-eu-table",
+  "requests": [
+    {
+      "method": "GET",
+      "path": "/charts/snp01?openComments=true"
+    },
+    {
+      "method": "GET",
+      "path": "/charts/snp01/data"
+    },
+    {
+      "method": "PATCH",
+      "path": "/charts/snp01",
+      "body": {
+        "metadata": {
+          "visualize": {
+            "sortTable": true,
+            "sortDirection": "desc",
+            "sortBy": "Population",
+            "heatmap": {
+              "map": {},
+              "mode": "discrete",
+              "stops": "equidistant",
+              "interpolation": "equidistant",
+              "colors": [
+                {
+                  "color": "#f7fbff",
+                  "position": 0
+                },
+                {
+                  "color": "#08519c",
+                  "position": 1
+                }
+              ],
+              "palette": 0,
+              "rangeMin": "",
+              "rangeMax": "",
+              "stopCount": 5,
+              "customStops": [],
+              "rangeCenter": "",
+              "categoryOrder": [],
+              "categoryLabels": {},
+              "hideValues": false,
+              "valueTooltips": false,
+              "gradient": [
+                "#f7fbff",
+                "#08519c"
+              ]
+            },
+            "columns": {
+              "2015": {
+                "heatmap": {
+                  "enabled": true
+                }
+              },
+              "2016": {
+                "heatmap": {
+                  "enabled": true
+                }
+              },
+              "2017": {
+                "heatmap": {
+                  "enabled": true
+                }
+              },
+              "2018": {
+                "heatmap": {
+                  "enabled": true
+                }
+              },
+              "2019": {
+                "heatmap": {
+                  "enabled": true
+                }
+              },
+              "2020": {
+                "heatmap": {
+                  "enabled": true
+                }
+              },
+              "2021": {
+                "heatmap": {
+                  "enabled": true
+                }
+              },
+              "2022": {
+                "heatmap": {
+                  "enabled": true
+                }
+              },
+              "2023": {
+                "heatmap": {
+                  "enabled": true
+                }
+              },
+              "2024": {
+                "heatmap": {
+                  "enabled": true
+                }
+              },
+              "2025": {
+                "heatmap": {
+                  "enabled": true
+                }
+              },
+              "Population": {
+                "heatmap": {
+                  "enabled": true
+                }
+              },
+              "Unemployment": {
+                "heatmap": {
+                  "enabled": true
+                }
+              },
+              "Inflation": {
+                "heatmap": {
+                  "enabled": true
+                },
+                "showOnMobile": false
+              }
+            },
+            "searchable": false,
+            "perPage": 10,
+            "pagination": {
+              "enabled": true,
+              "position": "top"
+            }
+          }
+        }
+      }
+    }
+  ]
+}

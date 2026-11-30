@@ -1,0 +1,90 @@
+{
+  "tool": "create_chart",
+  "requests": [
+    {
+      "method": "POST",
+      "path": "/charts",
+      "body": {
+        "title": "Online sales overtook the stores in the fourth quarter",
+        "type": "grouped-column-chart",
+        "metadata": {
+          "describe": {
+            "intro": "Revenue by channel in million euros, 2025",
+            "source-name": "Company reports",
+            "number-format": "0.0"
+          },
+          "visualize": {
+            "color-category": {
+              "map": {
+                "Stores": "#b0b0b0",
+                "Online": "#15607a"
+              },
+              "categoryOrder": [],
+              "categoryLabels": {},
+              "excludeFromKey": []
+            },
+            "color-by-column": true,
+            "valueLabels": {
+              "enabled": true,
+              "preventOverlap": true,
+              "format": "0.0",
+              "placement": "outside",
+              "show": "always"
+            },
+            "custom-range": [0, 60],
+            "categoryLabels": {
+              "enabled": true,
+              "position": "color-key"
+            },
+            "show-color-key": true,
+            "color-key": true
+          },
+          "data": {
+            "transpose": true,
+            "column-format": {
+              "Stores": {
+                "type": "number",
+                "number-format": "0.0"
+              },
+              "Online": {
+                "type": "number",
+                "number-format": "0.0"
+              },
+              "Q1": {
+                "type": "number",
+                "number-format": "0.0"
+              },
+              "Q2": {
+                "type": "number",
+                "number-format": "0.0"
+              },
+              "Q3": {
+                "type": "number",
+                "number-format": "0.0"
+              },
+              "Q4": {
+                "type": "number",
+                "number-format": "0.0"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "method": "PUT",
+      "path": "/charts/snp01/data",
+      "lines": [
+        "Quarter,Stores,Online",
+        "Q1,41.2,28.4",
+        "Q2,43.8,31.9",
+        "Q3,40.1,36.5",
+        "Q4,44.6,49.3"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/charts/snp01?openComments=true"
+    }
+  ]
+}
