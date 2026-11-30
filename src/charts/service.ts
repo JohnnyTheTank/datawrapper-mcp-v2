@@ -28,7 +28,14 @@ import type { Chart, ChartMetadata } from "../dw/types.js";
 import { listBasemaps, matchRegions, searchBasemaps } from "../maps/basemaps.js";
 import { BoundaryError, resolveBoundaries } from "../maps/boundaries.js";
 import { hemicycleGeoJson, hemicycleSeats } from "../maps/hemicycle.js";
-import { buildLegend, buildMarkers, fitView, type MarkerInput, MarkerLimitError } from "../maps/markers.js";
+import {
+  buildLegend,
+  buildMarkers,
+  fitBounds,
+  fitView,
+  type MarkerInput,
+  MarkerLimitError,
+} from "../maps/markers.js";
 import { prepareTopology, TopoJsonError } from "../maps/topojson.js";
 import {
   applyMergePatch,
@@ -319,8 +326,13 @@ export async function buildChart(
     if (map.view) {
       const view = { ...((meta.visualize!.view as Record<string, unknown> | undefined) ?? {}) };
       for (const [k, v] of Object.entries(map.view)) if (v !== undefined) view[k] = v;
-      // A manual center/zoom must win over the fitted bounds the editor keeps in view.fit.
-      if (map.view.center || map.view.zoom !== undefined) view.fit = null;
+      // The editor re-derives center/zoom from view.fit, so a manual center/zoom needs matching
+      // bounds; without a known center the stale bounds are dropped instead.
+      if (map.view.center || map.view.zoom !== undefined || map.view.height !== undefined)
+        view.fit =
+          Array.isArray(view.center) && typeof view.zoom === "number"
+            ? fitBounds(view.center as [number, number], view.zoom, (view.height as number | undefined) ?? 75)
+            : null;
       meta.visualize!.view = view;
     }
     if (map.layers) meta.visualize!.visibility = { ...map.layers };
