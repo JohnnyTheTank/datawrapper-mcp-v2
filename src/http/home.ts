@@ -416,7 +416,7 @@ ${toolsSection(p.tools)}
 <section class="section" id="security" aria-labelledby="security-h"><div class="wrap trust">
 <div><div class="section-head flush"><h2 id="security-h">Your account stays yours</h2>
 <p>The server only passes requests through to Datawrapper. It keeps no database and no chart data.</p></div>
-<div class="links"><a class="btn" href="${esc(p.legal?.privacyUrl ?? "/privacy")}">Privacy policy</a><a class="btn" href="${REPO_URL}#-security" rel="noopener">Security details</a></div></div>
+<div class="links"><a class="btn" href="${esc(p.legal?.privacyUrl ?? "/privacy")}">Privacy policy</a><a class="btn" href="${REPO_URL}/blob/main/SECURITY.md#security-model" rel="noopener">Security details</a></div></div>
 <ul>
 <li><h3>The token stays encrypted</h3><p>Checked against Datawrapper, then kept only inside AES-256-GCM-encrypted connection tokens held by your client. Never logged, never shown to the model.</p></li>
 <li><h3>You decide what goes public</h3><p>Publishing, unpublishing, deleting, comments and large bulk copies wait for your confirmation. Deleted charts go to the trash first.</p></li>

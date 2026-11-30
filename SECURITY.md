@@ -36,7 +36,17 @@ Out of scope:
 - The Datawrapper API quota (500 creates, 1,000 publishes, 3,000 exports per month) being used up by
   the account owner's own assistant.
 
-## Design notes
+## Security model
 
-How tokens are stored, what is confirmed and the known limits of the stateless design are described
-in the README's [Security section](README.md#-security).
+> [!IMPORTANT]
+> Your Datawrapper token never appears in tool schemas, results or logs. On a remote server it exists only inside AES-256-GCM-encrypted tokens.
+
+- **Confirmation for consequential actions** — publish, unpublish, delete (charts and folders), comments, bulk copies (> 5 charts) and new external data URLs (which Datawrapper's servers then fetch) need the user's OK: an explicit `user_confirmed` flag after they agreed in the chat, otherwise the client's confirmation dialog (MCP elicitation). Permanent deletion accepts only the dialog; deleting goes to the trash first.
+- **Prompt injection** — chart data, comments and charts shared by others can contain text aimed at the AI. The `user_confirmed` flag is set by the model, so on a self-hosted server `DW_REQUIRE_ELICITATION=true` makes every consequential action wait for a human in the client's dialog (clients without dialogs can then not publish or delete).
+- **Least privilege** — the token only needs `chart:read` `chart:write` `folder:read` `folder:write`; `team:read` (team folders), `auth:read` (token scopes in `whoami`) and `auth:write` (one-time sign-in links) are optional.
+- **OAuth 2.1** — PKCE (S256), single-use codes, audience-bound 1 h access tokens, refresh tokens re-checked against Datawrapper, connections end 180 days after sign-in, Client ID Metadata Documents and dynamic registration. The consent page names a client by the domain that published its metadata; self-chosen names of registered clients are marked unverified.
+- **Hardening** — Host/Origin validation (DNS rebinding), HSTS on https, per-user and per-IP rate limits (IPv6 per /64; claude.ai's shared egress gets its own tier), strict CSP on the consent page, no token passthrough by default, metadata documents fetched only from public addresses with the checked DNS answer pinned (failed fetches are not retried for a minute).
+- **Limits of the stateless design** — refresh-token reuse is not detected, and single-use codes are tracked per instance. Revoke access any time by deleting the token in Datawrapper.
+
+Settings that affect security (`OAUTH_SECRET` and its rotation, `ALLOW_RAW_TOKENS`, `ALLOWED_HOSTS`,
+rate limits) are described in [docs/configuration.md](docs/configuration.md).
