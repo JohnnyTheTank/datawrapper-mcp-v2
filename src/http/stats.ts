@@ -155,9 +155,11 @@ const empty = (): DayStats => ({
 const noCounts = (): Counters => ({ requests: 0, toolCalls: 0, tools: {} });
 const utcDay = (d: Date) => d.toISOString().slice(0, 10);
 
+/** Names come from requests (tool and client names): only own entries count, "__proto__" is no name. */
 function bump(map: Record<string, number>, key: string, by = 1) {
-  const k = key in map || Object.keys(map).length < MAX_KEYS ? key : "other";
-  map[k] = (map[k] ?? 0) + by;
+  const fits = key !== "__proto__" && (Object.hasOwn(map, key) || Object.keys(map).length < MAX_KEYS);
+  const k = fits ? key : "other";
+  map[k] = (Object.hasOwn(map, k) ? map[k]! : 0) + by;
 }
 
 function addInto(target: DayStats, src: DayStats): DayStats {

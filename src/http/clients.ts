@@ -9,6 +9,7 @@ import { request } from "node:https";
 import { BlockList, isIP } from "node:net";
 import { TtlCache } from "../lib/cache.js";
 import { type TokenKeys, verifyClientId } from "./crypto.js";
+import { ipv6Groups } from "./rate-limit.js";
 
 export interface ResolvedClient {
   clientId: string;
@@ -71,6 +72,8 @@ for (const [net, prefix] of [
   BLOCKED.addSubnet(net, prefix, "ipv4");
 for (const [net, prefix] of [
   ["::", 127], // :: and ::1
+  ["2001:10::", 28], // ORCHID
+  ["2001:20::", 28], // ORCHIDv2
   ["64:ff9b::", 96], // NAT64
   ["64:ff9b:1::", 48],
   ["100::", 64], // discard
@@ -84,11 +87,22 @@ for (const [net, prefix] of [
 ] as const)
   BLOCKED.addSubnet(net, prefix, "ipv6");
 
+/**
+ * IPv6 forms that carry an IPv4 address without being IPv4-mapped: IPv4-compatible (::127.0.0.1)
+ * and IPv4-translated (::ffff:0:127.0.0.1). Checked on the address groups, because a BlockList
+ * subnet ::/96 would also match every plain IPv4 address.
+ */
+function embedsIpv4(v6: string): boolean {
+  const g = ipv6Groups(v6);
+  const zero = (from: number, to: number) => g.slice(from, to).every((x) => x === "0");
+  return zero(0, 6) || (zero(0, 4) && g[4] === "ffff" && g[5] === "0");
+}
+
 export function isPrivateAddress(ip: string): boolean {
   const v = ip.replace(/^\[|\]$/g, "");
   const family = isIP(v);
   if (family === 4) return BLOCKED.check(v, "ipv4");
-  if (family === 6) return BLOCKED.check(v, "ipv6");
+  if (family === 6) return BLOCKED.check(v, "ipv6") || embedsIpv4(v);
   return true;
 }
 
@@ -160,6 +174,7 @@ async function fetchCimd(url: URL): Promise<ResolvedClient> {
   } catch {
     throw new ClientError("client metadata document is not JSON");
   }
+  if (!doc || typeof doc !== "object") throw new ClientError("client metadata document is not a JSON object");
   if (doc.client_id !== url.href)
     throw new ClientError("client metadata document client_id does not match its URL");
   const redirectUris = Array.isArray(doc.redirect_uris)
@@ -232,15 +247,21 @@ export function validRedirectUri(uri: string): boolean {
   }
 }
 
-/** Exact match, except loopback redirects may use any port (RFC 8252 §7.3). */
+/** Exact match, except loopback redirects may use any port (RFC 8252 §7.3); nothing else may differ. */
 export function redirectAllowed(client: ResolvedClient, uri: string): boolean {
   if (client.redirectUris.includes(uri)) return true;
   try {
     const u = new URL(uri);
     if (u.protocol !== "http:" || !["localhost", "127.0.0.1", "[::1]"].includes(u.hostname)) return false;
+    if (u.username || u.password || u.hash) return false;
     return client.redirectUris.some((r) => {
       const ru = new URL(r);
-      return ru.protocol === "http:" && ru.hostname === u.hostname && ru.pathname === u.pathname;
+      return (
+        ru.protocol === "http:" &&
+        ru.hostname === u.hostname &&
+        ru.pathname === u.pathname &&
+        ru.search === u.search
+      );
     });
   } catch {
     return false;

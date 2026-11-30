@@ -62,7 +62,7 @@ export class RateLimiter {
 }
 
 /** The eight 16-bit groups of an IPv6 address (zone id dropped, embedded IPv4 converted). */
-function ipv6Groups(ip: string): string[] {
+export function ipv6Groups(ip: string): string[] {
   let addr = ip.split("%")[0]!.toLowerCase();
   const v4 = addr.match(/(\d+\.\d+\.\d+\.\d+)$/)?.[1];
   if (v4 && isIPv4(v4)) {

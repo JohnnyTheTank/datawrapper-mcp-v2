@@ -2,16 +2,27 @@
  * Input that must not reach shared state or unbounded work: reserved key names, sheet URLs,
  * repeated arcs in a basemap, flag values in embed code, bodies of unauthenticated requests.
  */
+import { mkdir, mkdtemp, readdir, rm, symlink } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { buildEmbed } from "../../src/charts/embed.js";
 import { loadConfig } from "../../src/config.js";
 import { isGoogleSheetUrl } from "../../src/data/normalize.js";
-import { createHttpApp } from "../../src/http/app.js";
-import { cimdTransport, resolveClient } from "../../src/http/clients.js";
-import { deriveKeys } from "../../src/http/crypto.js";
+import { createHttpApp, type HttpOptions } from "../../src/http/app.js";
+import {
+  cimdTransport,
+  isPrivateAddress,
+  type ResolvedClient,
+  redirectAllowed,
+  resolveClient,
+} from "../../src/http/clients.js";
+import { deriveKeys, seal } from "../../src/http/crypto.js";
 import { UsageStats } from "../../src/http/stats.js";
+import { MAX_BOUNDARIES, resolveBoundaries } from "../../src/maps/boundaries.js";
 import { MAX_RING_POINTS, prepareTopology } from "../../src/maps/topojson.js";
 import { applyMergePatch, keyed, mergePatches, setPath, splitPath } from "../../src/metadata/merge.js";
+import { saveExport } from "../../src/tools/publish.js";
 import { connect, fakeApi, json } from "../helpers.js";
 
 const chart = (type = "d3-bars") => ({
@@ -316,5 +327,197 @@ describe("unauthenticated request bodies", () => {
     const res = await post(setup(), "/stats/handover", body, "Bearer handover-secret");
     expect(res.status).toBe(400); // zero bytes are not JSON
     expect(state.pulled).toBe(2);
+  });
+});
+
+describe("hosted server limits", () => {
+  const BASE = "https://mcp.example.com";
+  const SECRET = "x".repeat(40);
+  const setup = (extra: Partial<HttpOptions> = {}) => {
+    const config = { ...loadConfig({ ...process.env, DW_PREVIEW: "never" }), token: undefined };
+    const { app } = createHttpApp(config, { publicUrl: new URL(BASE), oauthSecret: SECRET, ...extra });
+    return (path: string, init?: RequestInit) => app.fetch(new Request(`${BASE}${path}`, init));
+  };
+  /** Requests to GET /authorize until the first 429 (at most 40). */
+  const untilLimited = async (
+    req: ReturnType<typeof setup>,
+    headers: (i: number) => Record<string, string>,
+  ) => {
+    for (let i = 1; i <= 40; i++)
+      if ((await req("/authorize", { headers: headers(i) })).status === 429) return i;
+    return undefined;
+  };
+
+  it("reads the client address from the platform's header when one is configured", async () => {
+    // What a platform sends that puts its own address last in X-Forwarded-For.
+    const tail = "66.241.124.10";
+    const distinct = (i: number) => ({
+      "fly-client-ip": `198.51.100.${i}`,
+      "x-forwarded-for": `198.51.100.${i}, ${tail}`,
+    });
+    expect(await untilLimited(setup({ trustClientIpHeader: "Fly-Client-IP" }), distinct)).toBeUndefined();
+    const same = () => ({ "fly-client-ip": "198.51.100.7", "x-forwarded-for": `1.2.3.4, ${tail}` });
+    expect(await untilLimited(setup({ trustClientIpHeader: "Fly-Client-IP" }), same)).toBe(31);
+    // Without the setting, one trusted hop takes the platform's address: everyone shares a bucket.
+    expect(await untilLimited(setup({ trustProxyHops: 1 }), distinct)).toBe(31);
+    // A value that is no address is ignored.
+    const junk = (i: number) => ({ "fly-client-ip": "not-an-ip", "x-forwarded-for": `198.51.100.${i}` });
+    expect(
+      await untilLimited(setup({ trustClientIpHeader: "Fly-Client-IP", trustProxyHops: 1 }), junk),
+    ).toBeUndefined();
+  });
+
+  it("/mcp counts requests per user, not per token", async () => {
+    const keys = deriveKeys(SECRET, BASE);
+    const token = (sub: string) =>
+      seal(
+        keys,
+        "access",
+        { dwt: "d".repeat(40), sub, cid: "c", aud: `${BASE}/mcp`, scope: "datawrapper" },
+        600,
+      );
+    const req = setup({ rateLimitPerMinute: 2 });
+    const call = async (t: string) =>
+      (
+        await req("/mcp", {
+          method: "POST",
+          headers: { authorization: `Bearer ${t}`, "content-type": "application/json" },
+          body: "{}",
+        })
+      ).status;
+    const [a1, a2, a3, b1] = await Promise.all([token("1"), token("1"), token("1"), token("2")]);
+    expect(new Set([a1, a2, a3]).size).toBe(3);
+    expect(await call(a1)).not.toBe(429);
+    expect(await call(a2)).not.toBe(429);
+    expect(await call(a3)).toBe(429);
+    expect(await call(b1)).not.toBe(429);
+  });
+
+  it("OAuth error pages carry the same headers as the consent page", async () => {
+    const req = setup();
+    for (const path of ["/authorize", "/authorize?client_id=abc&redirect_uri=https://x.example/cb"]) {
+      const res = await req(path);
+      expect(res.status).toBe(400);
+      expect(res.headers.get("content-security-policy")).toContain("base-uri 'none'");
+      expect(res.headers.get("x-frame-options")).toBe("DENY");
+      expect(res.headers.get("referrer-policy")).toBe("no-referrer");
+      expect(res.headers.get("cache-control")).toBe("no-store");
+    }
+    const expired = await req("/authorize", {
+      method: "POST",
+      headers: { "content-type": "application/x-www-form-urlencoded" },
+      body: "ticket=nope",
+    });
+    expect(expired.status).toBe(400);
+    expect(expired.headers.get("referrer-policy")).toBe("no-referrer");
+  });
+
+  it("JSON bodies that are no object are a 400, not a server error", async () => {
+    const req = setup();
+    const post = (path: string, body: string) =>
+      req(path, { method: "POST", headers: { "content-type": "application/json" }, body });
+    for (const body of ["null", "[]", "5", '"x"']) {
+      expect((await post("/register", body)).status, `/register ${body}`).toBe(400);
+      expect((await post("/token", body)).status, `/token ${body}`).toBe(400);
+    }
+    const typed = await post(
+      "/token",
+      '{"grant_type":"refresh_token","refresh_token":5,"resource":123,"client_id":{}}',
+    );
+    expect(typed.status).toBe(400);
+  });
+
+  it("loopback redirects may differ in the port only", () => {
+    const client: ResolvedClient = {
+      clientId: "c",
+      name: "c",
+      redirectUris: ["http://localhost/cb"],
+      kind: "dcr",
+      known: false,
+    };
+    expect(redirectAllowed(client, "http://localhost:51234/cb")).toBe(true);
+    for (const uri of [
+      "http://localhost:51234/cb?x=1",
+      "http://user:pw@localhost:51234/cb",
+      "http://localhost:51234/other",
+      "http://127.0.0.1:51234/cb",
+    ])
+      expect(redirectAllowed(client, uri), uri).toBe(false);
+  });
+
+  it("metadata fetches refuse IPv6 forms that carry an IPv4 address", () => {
+    for (const ip of [
+      "::127.0.0.1",
+      "::10.0.0.1",
+      "::ffff:0:127.0.0.1",
+      "2001:10::1",
+      "2001:20::1",
+      "::1",
+      "::",
+    ])
+      expect(isPrivateAddress(ip), ip).toBe(true);
+    for (const ip of ["8.8.8.8", "160.79.104.10", "::ffff:8.8.8.8", "2606:4700::1111"])
+      expect(isPrivateAddress(ip), ip).toBe(false);
+  });
+
+  it("usage counts treat inherited names as names", async () => {
+    const stats = new UsageStats({ minCountryUsers: 1, log: () => {} });
+    stats.record({ userKey: "dw:1", client: "constructor", tools: ["constructor", "toString", "get_chart"] });
+    stats.record({ userKey: "dw:2", client: "__proto__", tools: ["constructor"] });
+    const [today] = await stats.report();
+    // "toString" has a capital letter: no tool name, counted as "other" like before.
+    expect(today!.stats.tools).toEqual({ constructor: 2, other: 1, get_chart: 1 });
+    expect(today!.stats.clients).toEqual({ constructor: 1, other: 1 });
+  });
+});
+
+describe("local exports and lookups", () => {
+  it("creates no folders through a symlink that leaves the export directory", async () => {
+    const base = await mkdtemp(join(tmpdir(), "dw-hardening-"));
+    try {
+      const dir = join(base, "exports");
+      const elsewhere = join(base, "elsewhere");
+      await mkdir(dir);
+      await mkdir(elsewhere);
+      await symlink(elsewhere, join(dir, "link"));
+      const res = await saveExport(dir, "link/a/b/chart", "png", new Uint8Array([1]), false);
+      expect(res).toHaveProperty("error");
+      expect(await readdir(elsewhere)).toEqual([]);
+      // Real subfolders still work, also below an existing one.
+      expect(await saveExport(dir, "sub/deeper/chart", "png", new Uint8Array([1]), false)).toHaveProperty(
+        "file",
+      );
+      expect(await saveExport(dir, "sub/other/chart", "png", new Uint8Array([1]), false)).toHaveProperty(
+        "file",
+      );
+    } finally {
+      await rm(base, { recursive: true, force: true });
+    }
+  });
+
+  it("export_chart refuses save_to over HTTP before it exports", async () => {
+    const fake = api();
+    session = await connect(fake);
+    const res = await session.call("export_chart", { chart_id: "abc12", save_to: "chart" });
+    expect(res.isError).toBe(true);
+    expect(res.text).toContain("save_to");
+    expect(fake.calls).toEqual([]);
+  });
+
+  it("limits the boundary lookups of one call", async () => {
+    const markers = Array.from({ length: MAX_BOUNDARIES + 1 }, (_, i) => ({
+      type: "boundary",
+      name: `Region ${i}`,
+    }));
+    const fetched: string[] = [];
+    await expect(
+      resolveBoundaries(markers as never, [], {
+        fetch: (async (url: string) => {
+          fetched.push(url);
+          return new Response("[]");
+        }) as never,
+      }),
+    ).rejects.toThrow(/at most 30/);
+    expect(fetched).toEqual([]);
   });
 });

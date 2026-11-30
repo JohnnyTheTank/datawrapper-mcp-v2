@@ -178,6 +178,7 @@ export function pageCsp(script = false): string {
     "manifest-src 'self'",
     ...(script ? [`script-src '${SITE_SCRIPT_HASH}'`] : []),
     "frame-ancestors 'none'",
+    "base-uri 'none'",
   ].join("; ");
 }
 

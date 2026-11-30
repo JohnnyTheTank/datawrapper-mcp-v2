@@ -66,6 +66,8 @@ export interface HttpOptions {
   rateLimitPerMinute?: number;
   /** Number of trusted reverse proxies appending to X-Forwarded-For (0 = use the socket address). */
   trustProxyHops?: number;
+  /** A header the platform in front sets to the client's address on every request (Fly: Fly-Client-IP). */
+  trustClientIpHeader?: string;
   /** Local single-user mode: no bearer required, the server's own DATAWRAPPER_API_KEY is used. Loopback only. */
   noAuth?: boolean;
   /** Operator's legal pages (privacy policy, imprint), linked from every HTML page. */
@@ -123,7 +125,7 @@ export function createHttpApp(config: Config, opts: HttpOptions) {
   /** Country of the caller's IP; undefined for Anthropic's egress, which does not reflect the user. */
   const countryOf = (c: Parameters<typeof clientIp>[0]) => {
     if (!opts.countryLookup) return undefined;
-    const ip = clientIp(c, trustProxyHops);
+    const ip = clientIp(c, trustProxyHops, opts.trustClientIpHeader);
     return isAnthropicEgress(ip) ? undefined : opts.countryLookup(ip);
   };
   const oauth: OAuthOptions | undefined = opts.oauthSecret
@@ -264,7 +266,7 @@ export function createHttpApp(config: Config, opts: HttpOptions) {
   app.use("/token", bodyLimit({ maxSize: 16 * 1024 }));
   app.use("/register", bodyLimit({ maxSize: 16 * 1024 }));
   const limitAuth: MiddlewareHandler = async (c, next) => {
-    const ip = clientIp(c, trustProxyHops);
+    const ip = clientIp(c, trustProxyHops, opts.trustClientIpHeader);
     const route = `${c.req.method} ${c.req.path}`;
     const allowed = isAnthropicEgress(ip)
       ? anthropicLimiter.take(`${route}:anthropic`)
@@ -303,7 +305,8 @@ export function createHttpApp(config: Config, opts: HttpOptions) {
       const auth = await gate(req);
       if (auth instanceof Response) return auth;
       const key = createHash("sha256").update(auth.token).digest("hex").slice(0, 32);
-      if (!limiter.take(key))
+      // Per user where the token names one: a refreshed token is a new string, not a new allowance.
+      if (!limiter.take(auth.extra?.userId ? `dw:${auth.extra.userId}` : key))
         return c.json({ error: "rate_limited", error_description: "Too many requests; slow down." }, 429, {
           "Retry-After": "10",
         });
@@ -611,6 +614,7 @@ export async function startHttpServer(config: Config): Promise<void> {
       .filter(Boolean),
     allowRawTokens: process.env.ALLOW_RAW_TOKENS === "true",
     trustProxyHops: intEnv("TRUST_PROXY_HOPS", 0),
+    trustClientIpHeader: process.env.TRUST_CLIENT_IP_HEADER?.trim() || undefined,
     allowedHosts: process.env.ALLOWED_HOSTS?.split(",")
       .map((s) => s.trim())
       .filter(Boolean),

@@ -428,7 +428,8 @@ For local and self-hosted servers (the hosted server uses the defaults).
 | `SHUTDOWN_TIMEOUT_SECONDS` | `25`                 | On `SIGTERM`/`SIGINT`, how long running requests may take before the server exits           |
 | `HOST` / `PORT`          | `127.0.0.1` / `3000`   | Bind address (`0.0.0.0` in Docker)                                                          |
 | `TRUST_PROXY_HOPS`       | `0`                    | Number of reverse proxies in front of the server (for client-IP rate limits)                |
-| `RATE_LIMIT_PER_MINUTE`  | `240`                  | Requests per minute per token on `/mcp`                                                     |
+| `TRUST_CLIENT_IP_HEADER` | —                      | Header the platform sets to the client's address on every request (Fly: `Fly-Client-IP`)    |
+| `RATE_LIMIT_PER_MINUTE`  | `240`                  | Requests per minute per user on `/mcp`                                                      |
 | `ALLOW_RAW_TOKENS`       | `false`                | Accept a Datawrapper token directly as `Bearer` — private deployments only                  |
 | `ALLOWED_HOSTS`          | —                      | Extra `Host` header names (reverse proxies)                                                 |
 | `IMPRINT_URL`            | —                      | Operator's imprint / legal notice, linked from every page (HTTP)                            |

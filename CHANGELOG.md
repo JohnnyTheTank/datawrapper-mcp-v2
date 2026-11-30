@@ -1,5 +1,20 @@
 # Changelog — Datawrapper MCP V2
 
+## 2.5.2 — 2026-11-30
+
+### Security (hosted server)
+
+- **Client address on Fly:** `TRUST_CLIENT_IP_HEADER` names a header the platform sets to the client's address on every request (`Fly-Client-IP`); the public instance uses it. With `TRUST_PROXY_HOPS=1` the server read the last `X-Forwarded-For` entry, which on Fly is the app's own address: all visitors shared one bucket of 30 OAuth requests per minute, the larger allowance for claude.ai never applied, and countries in the usage counts came from that address.
+- **`/mcp` rate limit per user** instead of per token: a refreshed token no longer starts a new allowance.
+- **OAuth:** error pages send the same headers as the consent page (CSP, `X-Frame-Options`, `Referrer-Policy: no-referrer`, `Cache-Control: no-store`); `/register` and `/token` answer 400 instead of 500 to JSON bodies that are no object or carry non-text parameters; loopback redirects may differ from the registered one in the port only (not in query or credentials); the metadata fetch also refuses IPv4-compatible and IPv4-translated IPv6 addresses and the ORCHID ranges.
+- **Pages:** the Content-Security-Policy sets `base-uri 'none'`.
+- **Usage counts:** tool and client names such as `constructor` are counted as names.
+
+### Local server and maps
+
+- `export_chart` with `save_to` creates no folders through a symlink that leaves the export directory (before, only the file itself was refused), and refuses `save_to` over HTTP before the export, which no longer costs quota.
+- Locator maps: at most 30 `boundary` markers per call (each is one OpenStreetMap lookup, and lookups run one per 1.1 s for the whole server).
+
 ## 2.5.1 — 2026-11-30
 
 ### Security

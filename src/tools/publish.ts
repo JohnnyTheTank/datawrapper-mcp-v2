@@ -57,12 +57,19 @@ export async function saveExport(
   if (!inside(dir, file)) return outside;
   const parent = resolve(file, "..");
   if (parent !== dir && !inside(dir, parent)) return outside;
+  // Folders are created only below a real folder inside the directory: the nearest existing
+  // ancestor is resolved first, so a symlink on the way cannot place new folders elsewhere.
+  let existing = parent;
+  while (existing !== dir && !(await lstat(existing).catch(() => undefined)))
+    existing = resolve(existing, "..");
+  const realExisting = await realpath(existing);
+  if (realExisting !== dir && !inside(dir, realExisting)) return outside;
   await mkdir(parent, { recursive: true });
   const realParent = await realpath(parent);
   if (realParent !== dir && !inside(dir, realParent)) return outside;
-  const existing = await lstat(file).catch(() => undefined);
-  if (existing?.isSymbolicLink() || existing?.isDirectory()) return outside;
-  if (existing && !overwrite)
+  const present = await lstat(file).catch(() => undefined);
+  if (present?.isSymbolicLink() || present?.isDirectory()) return outside;
+  if (present && !overwrite)
     return { error: `${file} already exists. Pass overwrite: true to replace it, or another save_to name.` };
   await writeFile(file, bytes, { flag: overwrite ? "w" : "wx" });
   return { file };
@@ -403,6 +410,9 @@ export function registerPublishTools({ server, client, config }: ToolEnv) {
       annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: true },
     },
     safe(async (a, ctx): Promise<CallToolResult> => {
+      // Checked before the export, which counts against the monthly quota.
+      if (a.save_to && ctx.http)
+        return text("save_to is only available when the server runs locally (stdio).", { isError: true });
       const format = a.format ?? "png";
       const params: ExportParams =
         format === "zip"
@@ -455,8 +465,6 @@ export function registerPublishTools({ server, client, config }: ToolEnv) {
       const size = `${Math.round(bytes.byteLength / 1024)} KB`;
       let saved = "";
       if (a.save_to) {
-        if (ctx.http)
-          return text("save_to is only available when the server runs locally (stdio).", { isError: true });
         const out = await saveExport(config.exportDir ?? "exports", a.save_to, format, bytes, !!a.overwrite);
         if ("error" in out) return text(out.error, { isError: true });
         saved = ` Saved to ${out.file}.`;

@@ -5,6 +5,10 @@
  * so it is only read when TRUST_PROXY_HOPS > 0 (and then counted from the right). Otherwise the
  * socket address is used.
  *
+ * Some platforms put their own address last in X-Forwarded-For and report the client in a header
+ * of their own, which they set on every request (Fly: Fly-Client-IP). TRUST_CLIENT_IP_HEADER names
+ * such a header; it is read first. Only set it when the platform overwrites what clients send.
+ *
  * claude.ai reaches remote MCP servers through Anthropic's egress ranges, so all of its users share
  * a few IPs. Those requests get a large shared bucket instead of the strict per-IP one.
  */
@@ -20,7 +24,11 @@ function normalize(ip: string): string {
   return v.startsWith("::ffff:") && isIPv4(v.slice(7)) ? v.slice(7) : v;
 }
 
-export function clientIp(c: Context, trustProxyHops: number): string {
+export function clientIp(c: Context, trustProxyHops: number, trustedHeader?: string): string {
+  if (trustedHeader) {
+    const value = normalize(c.req.header(trustedHeader) ?? "");
+    if (isIPv4(value) || isIPv6(value)) return value;
+  }
   if (trustProxyHops > 0) {
     const chain = (c.req.header("x-forwarded-for") ?? "")
       .split(",")

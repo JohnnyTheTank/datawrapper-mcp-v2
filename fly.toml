@@ -28,8 +28,9 @@ kill_timeout = "30s"
   PUBLIC_URL = "https://datawrapper-mcp.alpacatools.org"
   # Also answer on the platform hostname (OAuth issuer stays PUBLIC_URL).
   ALLOWED_HOSTS = "datawrapper-mcp-v2.fly.dev"
-  # Fly's edge proxy appends the client IP to X-Forwarded-For.
-  TRUST_PROXY_HOPS = "1"
+  # Fly's proxy sets Fly-Client-IP on every request. (The last X-Forwarded-For entry is the app's
+  # own address, not the client's, so TRUST_PROXY_HOPS is not used here.)
+  TRUST_CLIENT_IP_HEADER = "Fly-Client-IP"
   # Operator imprint (Impressum), linked from every page.
   IMPRINT_URL = "https://alpacatools.org/impressum.html"
 

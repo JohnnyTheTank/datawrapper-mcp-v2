@@ -176,6 +176,11 @@ export function mountOAuth(app: Hono, o: OAuthOptions) {
     } catch {
       return c.json({ error: "invalid_client_metadata", error_description: "Body must be JSON" }, 400);
     }
+    if (!body || typeof body !== "object" || Array.isArray(body))
+      return c.json(
+        { error: "invalid_client_metadata", error_description: "Body must be a JSON object" },
+        400,
+      );
     const uris = Array.isArray(body.redirect_uris)
       ? body.redirect_uris.filter((u): u is string => typeof u === "string")
       : [];
@@ -217,15 +222,27 @@ export function mountOAuth(app: Hono, o: OAuthOptions) {
   app.get("/authorize", async (c) => {
     const q = c.req.query();
     if (!q.client_id || !q.redirect_uri)
-      return c.html(errorPage("The request is missing client_id or redirect_uri.", o.legal), 400);
+      return c.html(
+        errorPage("The request is missing client_id or redirect_uri.", o.legal),
+        400,
+        consentHeaders(),
+      );
     let client: Awaited<ReturnType<typeof resolveClient>>;
     try {
       client = await resolveClient(o.keys, q.client_id);
     } catch (e) {
-      return c.html(errorPage(`Unknown or invalid client: ${(e as ClientError).message}`, o.legal), 400);
+      return c.html(
+        errorPage(`Unknown or invalid client: ${(e as ClientError).message}`, o.legal),
+        400,
+        consentHeaders(),
+      );
     }
     if (!redirectAllowed(client, q.redirect_uri))
-      return c.html(errorPage("The redirect_uri is not registered for this client.", o.legal), 400);
+      return c.html(
+        errorPage("The redirect_uri is not registered for this client.", o.legal),
+        400,
+        consentHeaders(),
+      );
     // From here on errors go back to the client.
     if (q.response_type !== "code")
       return redirectWith(c, q.redirect_uri, { error: "unsupported_response_type", state: q.state }, iss);
@@ -266,6 +283,7 @@ export function mountOAuth(app: Hono, o: OAuthOptions) {
       return c.html(
         errorPage("This sign-in link has expired. Please start connecting again from your app.", o.legal),
         400,
+        consentHeaders(),
       );
     }
     if (form.action === "deny")
@@ -315,9 +333,13 @@ export function mountOAuth(app: Hono, o: OAuthOptions) {
   // ------------------------------------------------------------------ token
   app.post("/token", async (c) => {
     const ct = c.req.header("content-type") ?? "";
-    const form = ct.includes("application/json")
-      ? ((await c.req.json().catch(() => ({}))) as Record<string, string>)
-      : ((await c.req.parseBody()) as Record<string, string>);
+    const sent: unknown = ct.includes("application/json")
+      ? await c.req.json().catch(() => ({}))
+      : await c.req.parseBody();
+    // Text parameters only: anything else (null, numbers, nested values, uploaded files) is dropped.
+    const form: Record<string, string> = {};
+    if (sent && typeof sent === "object")
+      for (const [k, v] of Object.entries(sent)) if (typeof v === "string") form[k] = v;
     const grant = form.grant_type;
     // OAuth 2.1 wants public clients to send client_id here. It is checked when present; requests
     // without it are logged (client name only) to learn which clients would break if it were required.

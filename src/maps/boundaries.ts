@@ -27,6 +27,9 @@ interface Hit {
 
 export class BoundaryError extends Error {}
 
+/** Lookups run one per 1.1 s for the whole server, so one call may ask for this many at most. */
+export const MAX_BOUNDARIES = 30;
+
 const cache = new TtlCache<Hit>(7 * 24 * 3600 * 1000, 300);
 export const NOMINATIM_TIMEOUT_MS = 20_000;
 
@@ -127,7 +130,12 @@ export async function resolveBoundaries(
   notes: string[],
   opts: { fetch?: FetchLike; signal?: AbortSignal; timeoutMs?: number } = {},
 ): Promise<MarkerInput[]> {
-  if (!markers.some((m) => m.type === "boundary")) return markers;
+  const wanted = markers.filter((m) => m.type === "boundary").length;
+  if (!wanted) return markers;
+  if (wanted > MAX_BOUNDARIES)
+    throw new BoundaryError(
+      `${wanted} boundary markers: at most ${MAX_BOUNDARIES} per call (each is looked up on OpenStreetMap). Pass the other outlines as area markers with coordinates or as GeoJSON.`,
+    );
   const fetchImpl = opts.fetch ?? globalThis.fetch.bind(globalThis);
   const timeoutMs = opts.timeoutMs ?? NOMINATIM_TIMEOUT_MS;
   const out: MarkerInput[] = [];
