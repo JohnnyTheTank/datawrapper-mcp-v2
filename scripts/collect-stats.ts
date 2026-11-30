@@ -5,6 +5,11 @@
  *
  *   node scripts/collect-stats.ts collect [--file stats.json.enc]   (STATS_TOKEN, STATS_ENC_KEY)
  *   node scripts/collect-stats.ts show [--file stats.json.enc] [--days 30] [--json]   (STATS_ENC_KEY)
+ *   node scripts/collect-stats.ts dashboard [--port 4321] [--no-open]   (STATS_ENC_KEY, git, gh)
+ *
+ * `dashboard` (npm run stats) serves scripts/stats-dashboard.html on 127.0.0.1. It reads the file
+ * from origin/stats; its "Fetch latest" button starts stats.yml with the logged-in `gh`, waits for
+ * the run and reloads.
  *
  * The server reports per-day counts for its own process only; after a restart they start again from
  * zero under a new `instance` id. The file therefore keeps one snapshot per day and instance
@@ -14,9 +19,12 @@
  * Runs on plain Node ≥ 23.6 (type stripping), no dependencies. Reads `.env` when present.
  * STATS_ENC_KEY: 32 random bytes, base64 (`openssl rand -base64 32`).
  */
-import { createCipheriv, createDecipheriv, randomBytes } from "node:crypto";
+import { execFile, spawn } from "node:child_process";
+import { createCipheriv, createDecipheriv, randomBytes, timingSafeEqual } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import { dirname } from "node:path";
+import { fileURLToPath } from "node:url";
 
 interface DayStats {
   requests: number;
@@ -64,10 +72,10 @@ function key(): Buffer {
   return k;
 }
 
-function decrypt(file: string, k: Buffer): Store {
-  if (!existsSync(file)) return { version: 1, days: {} };
-  const env = JSON.parse(readFileSync(file, "utf8")) as Envelope;
-  if (env.version !== 1 || env.alg !== "aes-256-gcm") fail(`${file}: unknown format.`);
+/** Decrypts the file contents; throws on a wrong key or format. */
+function decryptText(text: string, k: Buffer): Store {
+  const env = JSON.parse(text) as Envelope;
+  if (env.version !== 1 || env.alg !== "aes-256-gcm") throw new Error("unknown file format");
   const d = createDecipheriv("aes-256-gcm", k, Buffer.from(env.iv, "base64"));
   d.setAAD(AAD);
   d.setAuthTag(Buffer.from(env.tag, "base64"));
@@ -75,7 +83,16 @@ function decrypt(file: string, k: Buffer): Store {
     const plain = Buffer.concat([d.update(Buffer.from(env.data, "base64")), d.final()]);
     return JSON.parse(plain.toString("utf8")) as Store;
   } catch {
-    fail(`${file}: cannot decrypt (wrong STATS_ENC_KEY?).`);
+    throw new Error("cannot decrypt (wrong STATS_ENC_KEY?)");
+  }
+}
+
+function decrypt(file: string, k: Buffer): Store {
+  if (!existsSync(file)) return { version: 1, days: {} };
+  try {
+    return decryptText(readFileSync(file, "utf8"), k);
+  } catch (e) {
+    fail(`${file}: ${(e as Error).message}.`);
   }
 }
 
@@ -199,6 +216,146 @@ function show(file: string) {
     );
 }
 
+const ROOT = fileURLToPath(new URL("..", import.meta.url));
+
+function run(cmd: string, args: string[], timeout = 60_000): Promise<string> {
+  return new Promise((resolve, reject) =>
+    execFile(cmd, args, { cwd: ROOT, timeout, maxBuffer: 32 * 1024 * 1024 }, (err, stdout, stderr) =>
+      err ? reject(new Error(`${cmd} ${args[0]}: ${(stderr || err.message).trim()}`)) : resolve(stdout),
+    ),
+  );
+}
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+interface LastRun {
+  status: string;
+  conclusion: string;
+  updatedAt: string;
+  url: string;
+}
+
+async function lastRun(): Promise<LastRun | undefined> {
+  try {
+    const out = await run("gh", [
+      ...["run", "list", "--workflow", "stats.yml", "--limit", "1"],
+      ...["--json", "status,conclusion,updatedAt,url"],
+    ]);
+    return (JSON.parse(out) as LastRun[])[0];
+  } catch {
+    return undefined; // gh missing or not logged in: the data still loads
+  }
+}
+
+async function dashboardData(k: Buffer) {
+  await run("git", ["fetch", "-q", "origin", "stats"]);
+  const [text, changedAt, last] = await Promise.all([
+    run("git", ["show", "origin/stats:stats.json.enc"]),
+    run("git", ["log", "-1", "--format=%cI", "origin/stats"]),
+    lastRun(),
+  ]);
+  const days = Object.entries(decryptText(text, k).days)
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([date, d]) => ({ date, ...total(d.segments) }));
+  return { changedAt: changedAt.trim(), lastRun: last, days };
+}
+
+/** Starts stats.yml, waits for the run and returns its URL. */
+async function triggerCollect(): Promise<string> {
+  const started = Date.now();
+  await run("gh", ["workflow", "run", "stats.yml", "--ref", "main"]);
+  for (let i = 0; i < 30; i++) {
+    await sleep(2000);
+    const runs = JSON.parse(
+      await run("gh", [
+        ...["run", "list", "--workflow", "stats.yml", "--event", "workflow_dispatch", "--limit", "5"],
+        ...["--json", "databaseId,createdAt,url"],
+      ]),
+    ) as { databaseId: number; createdAt: string; url: string }[];
+    const mine = runs.find((r) => Date.parse(r.createdAt) >= started - 10_000);
+    if (!mine) continue;
+    try {
+      await run("gh", ["run", "watch", String(mine.databaseId), "--exit-status", "--interval", "3"], 600_000);
+    } catch {
+      throw Object.assign(new Error("The stats workflow failed."), { url: mine.url });
+    }
+    return mine.url;
+  }
+  throw new Error("The stats workflow did not start within a minute.");
+}
+
+function dashboard() {
+  const k = key();
+  const token = randomBytes(24).toString("hex");
+  const page = readFileSync(new URL("stats-dashboard.html", import.meta.url), "utf8").replace(
+    "__DASHBOARD_TOKEN__",
+    token,
+  );
+  let refreshing = false;
+
+  const send = (res: ServerResponse, status: number, body: unknown) => {
+    res.writeHead(status, { "content-type": "application/json", "cache-control": "no-store" });
+    res.end(JSON.stringify(body));
+  };
+  const authorized = (req: IncomingMessage) => {
+    const given = Buffer.from(String(req.headers["x-dashboard-token"] ?? ""));
+    return given.length === token.length && timingSafeEqual(given, Buffer.from(token));
+  };
+
+  const server = createServer(async (req, res) => {
+    const { port } = server.address() as { port: number };
+    // Only this machine's own origin (blocks DNS rebinding).
+    if (req.headers.host !== `127.0.0.1:${port}` && req.headers.host !== `localhost:${port}`) {
+      res.writeHead(403).end();
+      return;
+    }
+    const path = new URL(req.url ?? "/", "http://localhost").pathname;
+    if (req.method === "GET" && path === "/") {
+      res.writeHead(200, {
+        "content-type": "text/html; charset=utf-8",
+        "cache-control": "no-store",
+        "content-security-policy":
+          "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; frame-ancestors 'none'",
+      });
+      res.end(page);
+      return;
+    }
+    if (!path.startsWith("/api/")) {
+      res.writeHead(404).end();
+      return;
+    }
+    // The token is only in the served page, so other websites cannot call the API (CSRF).
+    if (!authorized(req)) return send(res, 403, { error: "forbidden" });
+    try {
+      if (req.method === "GET" && path === "/api/data") return send(res, 200, await dashboardData(k));
+      if (req.method === "POST" && path === "/api/refresh") {
+        if (refreshing) return send(res, 409, { error: "A refresh is already running." });
+        refreshing = true;
+        try {
+          const runUrl = await triggerCollect();
+          return send(res, 200, { runUrl, ...(await dashboardData(k)) });
+        } finally {
+          refreshing = false;
+        }
+      }
+      send(res, 404, { error: "not found" });
+    } catch (e) {
+      send(res, 500, { error: (e as Error).message, runUrl: (e as { url?: string }).url });
+    }
+  });
+
+  const ready = () => {
+    const url = `http://127.0.0.1:${(server.address() as { port: number }).port}/`;
+    console.log(`Stats dashboard: ${url}  (Ctrl+C to stop)`);
+    if (!process.argv.includes("--no-open") && process.platform === "darwin")
+      spawn("open", [url], { stdio: "ignore", detached: true }).unref();
+  };
+  server.once("error", (e: NodeJS.ErrnoException) => {
+    if (e.code !== "EADDRINUSE") fail(e.message);
+    server.listen(0, "127.0.0.1", ready); // port taken: any free one
+  });
+  server.listen(Number(arg("port") ?? 4321), "127.0.0.1", ready);
+}
+
 try {
   process.loadEnvFile(".env");
 } catch {}
@@ -206,4 +363,8 @@ const file = arg("file") ?? "stats.json.enc";
 const cmd = process.argv[2];
 if (cmd === "collect") await collect(file);
 else if (cmd === "show") show(file);
-else fail("Usage: node scripts/collect-stats.ts collect|show [--file stats.json.enc] [--days N] [--json]");
+else if (cmd === "dashboard") dashboard();
+else
+  fail(
+    "Usage: node scripts/collect-stats.ts collect|show|dashboard [--file F] [--days N] [--json] [--port P]",
+  );

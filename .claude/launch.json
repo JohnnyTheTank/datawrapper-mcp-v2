@@ -12,6 +12,12 @@
       "runtimeExecutable": "env",
       "runtimeArgs": ["PORT=3918", "HOST=127.0.0.1", "node", "dist/index.js", "--http"],
       "port": 3918
+    },
+    {
+      "name": "stats-dashboard",
+      "runtimeExecutable": "node",
+      "runtimeArgs": ["scripts/collect-stats.ts", "dashboard", "--port", "4321", "--no-open"],
+      "port": 4321
     }
   ]
 }

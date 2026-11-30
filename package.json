@@ -46,6 +46,7 @@
     "test:watch": "vitest",
     "e2e": "vitest run --config vitest.e2e.config.ts",
     "river-benchmark": "tsx scripts/river-benchmark.ts",
+    "stats": "node scripts/collect-stats.ts dashboard",
     "inspect": "npx @modelcontextprotocol/inspector node dist/index.js",
     "prepublishOnly": "npm run build"
   },
