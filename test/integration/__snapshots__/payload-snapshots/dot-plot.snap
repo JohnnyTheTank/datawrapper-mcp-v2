@@ -1,0 +1,70 @@
+{
+  "tool": "create_chart",
+  "requests": [
+    {
+      "method": "POST",
+      "path": "/charts",
+      "body": {
+        "title": "Minimum wages rose everywhere, most in Poland",
+        "type": "d3-dot-plot",
+        "metadata": {
+          "describe": {
+            "intro": "Statutory monthly minimum wage in euros, 2015 and 2025",
+            "source-name": "Eurostat",
+            "number-format": "0,0"
+          },
+          "visualize": {
+            "color-category": {
+              "map": {
+                "2015": "#b0b0b0",
+                "2025": "#15607a"
+              },
+              "categoryLabels": {},
+              "categoryOrder": []
+            },
+            "color-by-column": true,
+            "sort-range": {
+              "enabled": true,
+              "by": "end"
+            },
+            "reverse-order": false,
+            "value-label-format": "0,0",
+            "show-color-key": true,
+            "replace-flags": {
+              "enabled": true,
+              "style": "1x1"
+            }
+          },
+          "data": {
+            "column-format": {
+              "2015": {
+                "type": "number",
+                "number-format": "0,0"
+              },
+              "2025": {
+                "type": "number",
+                "number-format": "0,0"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "method": "PUT",
+      "path": "/charts/snp01/data",
+      "lines": [
+        "Country,2015,2025",
+        ":lu: Luxembourg,1923,2638",
+        ":de: Germany,1440,2161",
+        ":fr: France,1458,1802",
+        ":es: Spain,757,1381",
+        ":pl: Poland,410,1091"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/charts/snp01?openComments=true"
+    }
+  ]
+}

@@ -1,0 +1,26 @@
+{
+  "tool": "update_chart",
+  "on": "grouped-columns",
+  "requests": [
+    {
+      "method": "GET",
+      "path": "/charts/snp01?openComments=true"
+    },
+    {
+      "method": "GET",
+      "path": "/charts/snp01/data"
+    },
+    {
+      "method": "PATCH",
+      "path": "/charts/snp01",
+      "body": {
+        "type": "d3-lines",
+        "metadata": {
+          "data": {
+            "transpose": false
+          }
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,250 @@
+{
+  "tool": "create_chart",
+  "requests": [
+    {
+      "method": "POST",
+      "path": "/charts",
+      "body": {
+        "title": "The central bank expects inflation back at 2 % in 2026",
+        "type": "d3-lines",
+        "metadata": {
+          "describe": {
+            "intro": "Consumer prices, change on the previous year in %; shaded: 90 % confidence band",
+            "source-name": "Central bank projections, December 2025",
+            "number-append": " %"
+          },
+          "visualize": {
+            "color-category": {
+              "map": {
+                "Actual": "#15607a",
+                "Forecast": "#15607a"
+              }
+            },
+            "custom-range-y": [0, 4],
+            "y-grid-format": "0.0",
+            "x-grid-format": "YYYY",
+            "lines": {
+              "Actual": {
+                "colorKey": false,
+                "directLabel": true,
+                "width": "style2",
+                "symbols": {
+                  "enabled": true,
+                  "on": "last",
+                  "size": 6,
+                  "style": "hollow"
+                },
+                "valueLabels": {
+                  "enabled": true
+                },
+                "connectMissingPoints": false
+              },
+              "Forecast": {
+                "colorKey": false,
+                "directLabel": false,
+                "width": "style1",
+                "dash": "style2",
+                "connectMissingPoints": false
+              },
+              "Low": {
+                "colorKey": false,
+                "directLabel": false,
+                "width": "invisible",
+                "valueLabels": {
+                  "enabled": false
+                },
+                "connectMissingPoints": false
+              },
+              "High": {
+                "colorKey": false,
+                "directLabel": false,
+                "width": "invisible",
+                "valueLabels": {
+                  "enabled": false
+                },
+                "connectMissingPoints": false
+              }
+            },
+            "interpolation": "linear",
+            "plotHeightMode": "ratio",
+            "plotHeightRatio": 0.5,
+            "dark-mode-invert": false,
+            "custom-area-fills": [
+              {
+                "id": "<id:1>",
+                "from": "Low",
+                "to": "High",
+                "color": "#15607a",
+                "opacity": 0.2,
+                "colorNegative": "#15607a",
+                "useMixedColors": false,
+                "interpolation": "linear"
+              }
+            ],
+            "connectMissingPoints": false,
+            "text-annotations": [
+              {
+                "id": "<id:2>",
+                "text": "Forecast",
+                "position": {
+                  "yAxis": "y",
+                  "x": "2025/07/01",
+                  "y": "4"
+                },
+                "dx": 4,
+                "dy": 0,
+                "bg": false,
+                "width": 20,
+                "align": "tl",
+                "bold": false,
+                "italic": false,
+                "underline": false,
+                "size": 12,
+                "showMobile": true,
+                "showDesktop": true,
+                "mobileFallback": true,
+                "connectorLine": {
+                  "enabled": false,
+                  "type": "straight",
+                  "circle": false,
+                  "stroke": 1,
+                  "arrowHead": "lines",
+                  "circleStyle": "solid",
+                  "circleRadius": 15,
+                  "inheritColor": false,
+                  "targetPadding": 4
+                }
+              },
+              {
+                "id": "<id:3>",
+                "text": "Target",
+                "position": {
+                  "yAxis": "y",
+                  "x": "2024/01/01",
+                  "y": "2"
+                },
+                "dx": 0,
+                "dy": -2,
+                "bg": false,
+                "width": 20,
+                "align": "bl",
+                "bold": false,
+                "italic": false,
+                "underline": false,
+                "size": 12,
+                "color": "#c71e1d",
+                "showMobile": true,
+                "showDesktop": true,
+                "mobileFallback": true,
+                "connectorLine": {
+                  "enabled": false,
+                  "type": "straight",
+                  "circle": false,
+                  "stroke": 1,
+                  "arrowHead": "lines",
+                  "circleStyle": "solid",
+                  "circleRadius": 15,
+                  "inheritColor": false,
+                  "targetPadding": 4
+                }
+              }
+            ],
+            "range-annotations": [
+              {
+                "id": "<id:4>",
+                "type": "x",
+                "display": "range",
+                "color": "#989898",
+                "opacity": 25,
+                "strokeWidth": 1,
+                "strokeType": "solid",
+                "pattern": {
+                  "gap": 3,
+                  "type": "diagonal-up",
+                  "width": 3
+                },
+                "showMobile": true,
+                "showDesktop": true,
+                "position": {
+                  "x0": "2025/07/01",
+                  "x1": "2027/01/01",
+                  "y0": "",
+                  "y1": "",
+                  "yAxis": "y"
+                }
+              },
+              {
+                "id": "<id:5>",
+                "type": "y",
+                "display": "line",
+                "color": "#c71e1d",
+                "opacity": 100,
+                "strokeWidth": 1,
+                "strokeType": "solid",
+                "pattern": {
+                  "gap": 3,
+                  "type": "solid",
+                  "width": 3
+                },
+                "showMobile": true,
+                "showDesktop": true,
+                "position": {
+                  "x0": "",
+                  "x1": "",
+                  "y0": "2",
+                  "y1": "2",
+                  "yAxis": "y"
+                }
+              }
+            ]
+          },
+          "data": {
+            "column-format": {
+              "Actual": {
+                "type": "number",
+                "number-format": "auto",
+                "number-append": " %"
+              },
+              "Forecast": {
+                "type": "number",
+                "number-format": "auto",
+                "number-append": " %"
+              },
+              "Low": {
+                "type": "number",
+                "number-format": "auto",
+                "number-append": " %"
+              },
+              "High": {
+                "type": "number",
+                "number-format": "auto",
+                "number-append": " %"
+              }
+            }
+          },
+          "publish": {
+            "autoDarkMode": true
+          }
+        }
+      }
+    },
+    {
+      "method": "PUT",
+      "path": "/charts/snp01/data",
+      "lines": [
+        "Quarter,Actual,Forecast,Low,High",
+        "2024-Q1,2.6,,,",
+        "2024-Q3,2.2,,,",
+        "2025-Q1,2.3,,,",
+        "2025-Q3,2.1,2.1,2.1,2.1",
+        "2026-Q1,,2,1.5,2.5",
+        "2026-Q3,,1.9,1.1,2.8",
+        "2027-Q1,,2,0.9,3.1"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/charts/snp01?openComments=true"
+    }
+  ]
+}

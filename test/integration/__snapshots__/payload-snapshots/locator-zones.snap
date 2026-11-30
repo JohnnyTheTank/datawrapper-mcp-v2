@@ -1,0 +1,383 @@
+{
+  "tool": "create_chart",
+  "requests": [
+    {
+      "method": "POST",
+      "path": "/charts",
+      "body": {
+        "title": "Where the low-emission zone applies",
+        "type": "locator-map",
+        "metadata": {
+          "describe": {
+            "intro": "Berlin-Mitte, from January 2027",
+            "source-name": "Senate Department for Mobility"
+          },
+          "visualize": {
+            "view": {
+              "center": [13.36545, 52.53315],
+              "zoom": 10.5,
+              "height": 75,
+              "pitch": 0,
+              "bearing": 0,
+              "fit": {
+                "top": [13.36545, 52.599553],
+                "bottom": [13.36545, 52.466646],
+                "left": [13.21979, 52.53315],
+                "right": [13.51111, 52.53315]
+              }
+            }
+          },
+          "data": {
+            "json": true
+          }
+        }
+      }
+    },
+    {
+      "method": "PUT",
+      "path": "/charts/snp01/data",
+      "body": {
+        "markers": [
+          {
+            "id": "<id:1>",
+            "type": "group",
+            "title": "Zones",
+            "visibility": {
+              "enabled": true,
+              "viewport": false
+            },
+            "locked": false
+          },
+          {
+            "id": "<id:2>",
+            "type": "group",
+            "title": "Stations",
+            "visibility": {
+              "enabled": true,
+              "viewport": false
+            },
+            "locked": false
+          },
+          {
+            "id": "<id:3>",
+            "type": "group",
+            "title": "Traffic",
+            "visibility": {
+              "enabled": true,
+              "viewport": false
+            },
+            "locked": false
+          },
+          {
+            "id": "<id:4>",
+            "type": "area",
+            "title": "Low-emission zone",
+            "visibility": {
+              "enabled": true,
+              "viewport": false
+            },
+            "fill": true,
+            "stroke": true,
+            "exactShape": false,
+            "highlight": false,
+            "properties": {
+              "fill": "#7bbf91",
+              "fill-opacity": 0.3,
+              "stroke": "#7bbf91",
+              "stroke-width": 1,
+              "stroke-opacity": 1,
+              "stroke-dasharray": "1,2",
+              "pattern": "diagonal-down",
+              "pattern-line-width": 2,
+              "pattern-line-gap": 8
+            },
+            "tooltip": {
+              "enabled": true,
+              "text": "Euro 6 vehicles only"
+            },
+            "feature": {
+              "type": "Feature",
+              "properties": {},
+              "geometry": {
+                "type": "Polygon",
+                "coordinates": [
+                  [
+                    [13.3015, 52.5277],
+                    [13.3421, 52.5078],
+                    [13.3774, 52.4987],
+                    [13.4294, 52.5075],
+                    [13.4184, 52.5361],
+                    [13.3655, 52.5676],
+                    [13.3015, 52.5277]
+                  ]
+                ]
+              }
+            },
+            "groupId": "<id:1>"
+          },
+          {
+            "id": "<id:5>",
+            "type": "area",
+            "title": "Car-free core",
+            "visibility": {
+              "enabled": true,
+              "viewport": "desktop"
+            },
+            "fill": false,
+            "stroke": true,
+            "exactShape": false,
+            "highlight": false,
+            "properties": {
+              "fill": "#c71e1d",
+              "fill-opacity": 0,
+              "stroke": "#c71e1d",
+              "stroke-width": 2,
+              "stroke-opacity": 1,
+              "stroke-dasharray": "none",
+              "pattern": "solid",
+              "pattern-line-width": 3,
+              "pattern-line-gap": 3
+            },
+            "tooltip": {
+              "enabled": false,
+              "text": ""
+            },
+            "feature": {
+              "type": "Feature",
+              "properties": {},
+              "geometry": {
+                "type": "Polygon",
+                "coordinates": [
+                  [
+                    [13.386000000000001, 52.513000000000005],
+                    [13.394, 52.513000000000005],
+                    [13.394, 52.521],
+                    [13.386000000000001, 52.521],
+                    [13.386000000000001, 52.513000000000005]
+                  ]
+                ]
+              }
+            },
+            "groupId": "<id:1>"
+          },
+          {
+            "id": "<id:6>",
+            "type": "area",
+            "title": "Measuring station",
+            "visibility": {
+              "enabled": true,
+              "viewport": "mobile"
+            },
+            "fill": true,
+            "stroke": true,
+            "exactShape": false,
+            "highlight": false,
+            "properties": {
+              "fill": "#c71e1d",
+              "fill-opacity": 0.2,
+              "stroke": "#c71e1d",
+              "stroke-width": 1,
+              "stroke-opacity": 1,
+              "stroke-dasharray": "none",
+              "pattern": "horizontal",
+              "pattern-line-width": 1,
+              "pattern-line-gap": 4
+            },
+            "tooltip": {
+              "enabled": true,
+              "text": "NO₂ station Tiergarten"
+            },
+            "feature": {
+              "type": "Feature",
+              "properties": {},
+              "geometry": {
+                "type": "Polygon",
+                "coordinates": [
+                  [
+                    [13.3501, 52.517198],
+                    [13.350535, 52.517185],
+                    [13.350965, 52.517146],
+                    [13.351387, 52.517082],
+                    [13.351797, 52.516993],
+                    [13.35219, 52.516879],
+                    [13.352563, 52.516743],
+                    [13.352913, 52.516586],
+                    [13.353235, 52.516408],
+                    [13.353527, 52.516212],
+                    [13.353786, 52.515999],
+                    [13.35401, 52.515772],
+                    [13.354196, 52.515532],
+                    [13.354343, 52.515283],
+                    [13.354448, 52.515026],
+                    [13.354512, 52.514764],
+                    [13.354533, 52.5145],
+                    [13.354512, 52.514235],
+                    [13.354448, 52.513974],
+                    [13.354342, 52.513717],
+                    [13.354196, 52.513467],
+                    [13.35401, 52.513228],
+                    [13.353786, 52.513001],
+                    [13.353527, 52.512788],
+                    [13.353235, 52.512592],
+                    [13.352912, 52.512414],
+                    [13.352563, 52.512257],
+                    [13.35219, 52.512121],
+                    [13.351796, 52.512007],
+                    [13.351387, 52.511918],
+                    [13.350965, 52.511854],
+                    [13.350535, 52.511815],
+                    [13.3501, 52.511802],
+                    [13.349665, 52.511815],
+                    [13.349235, 52.511854],
+                    [13.348813, 52.511918],
+                    [13.348404, 52.512007],
+                    [13.34801, 52.512121],
+                    [13.347637, 52.512257],
+                    [13.347288, 52.512414],
+                    [13.346965, 52.512592],
+                    [13.346673, 52.512788],
+                    [13.346414, 52.513001],
+                    [13.34619, 52.513228],
+                    [13.346004, 52.513467],
+                    [13.345858, 52.513717],
+                    [13.345752, 52.513974],
+                    [13.345688, 52.514235],
+                    [13.345667, 52.5145],
+                    [13.345688, 52.514764],
+                    [13.345752, 52.515026],
+                    [13.345857, 52.515283],
+                    [13.346004, 52.515532],
+                    [13.34619, 52.515772],
+                    [13.346414, 52.515999],
+                    [13.346673, 52.516212],
+                    [13.346965, 52.516408],
+                    [13.347287, 52.516586],
+                    [13.347637, 52.516743],
+                    [13.34801, 52.516879],
+                    [13.348403, 52.516993],
+                    [13.348813, 52.517082],
+                    [13.349235, 52.517146],
+                    [13.349665, 52.517185],
+                    [13.3501, 52.517198]
+                  ]
+                ]
+              }
+            },
+            "groupId": "<id:2>"
+          },
+          {
+            "id": "<id:7>",
+            "type": "area",
+            "title": "Tiergarten",
+            "visibility": {
+              "enabled": true,
+              "viewport": false
+            },
+            "fill": true,
+            "stroke": true,
+            "exactShape": false,
+            "highlight": false,
+            "properties": {
+              "fill": "#46962b",
+              "fill-opacity": 0.2,
+              "stroke": "#46962b",
+              "stroke-width": 1,
+              "stroke-opacity": 1,
+              "stroke-dasharray": "none",
+              "pattern": "vertical",
+              "pattern-line-width": 2,
+              "pattern-line-gap": 5
+            },
+            "tooltip": {
+              "enabled": true,
+              "text": "Park, outside the zone"
+            },
+            "feature": {
+              "type": "Feature",
+              "properties": {},
+              "geometry": {
+                "type": "Polygon",
+                "coordinates": [
+                  [
+                    [13.352, 52.506499999999996],
+                    [13.367999999999999, 52.506499999999996],
+                    [13.367999999999999, 52.5225],
+                    [13.352, 52.5225],
+                    [13.352, 52.506499999999996]
+                  ]
+                ]
+              }
+            },
+            "groupId": "<id:1>"
+          },
+          {
+            "id": "<id:8>",
+            "type": "line",
+            "title": "Diversion",
+            "visibility": {
+              "enabled": true,
+              "viewport": false
+            },
+            "exactShape": false,
+            "properties": {
+              "stroke": "#c71e1d",
+              "stroke-width": 3,
+              "stroke-opacity": 1,
+              "stroke-dasharray": "none"
+            },
+            "tooltip": {
+              "enabled": false,
+              "text": ""
+            },
+            "feature": {
+              "type": "Feature",
+              "properties": {},
+              "geometry": {
+                "type": "LineString",
+                "coordinates": [
+                  [13.33, 52.53],
+                  [13.36, 52.54],
+                  [13.4, 52.535]
+                ]
+              }
+            },
+            "groupId": "<id:3>"
+          },
+          {
+            "id": "<id:9>",
+            "type": "arrow",
+            "title": "",
+            "coordinates": {
+              "tail": [13.32, 52.52],
+              "tip": [13.33, 52.53]
+            },
+            "color": "#333333",
+            "opacity": 1,
+            "curve": {
+              "angle": 0,
+              "offset": 0.5
+            },
+            "visibility": {
+              "enabled": true,
+              "viewport": false
+            },
+            "arrowType": "flow",
+            "head": "triangle",
+            "flowWeight": 14,
+            "gradient": true,
+            "taper": {
+              "direction": "tail",
+              "headStrength": 1.5,
+              "tailStrength": 0.9
+            },
+            "groupId": "<id:3>"
+          }
+        ]
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/charts/snp01?openComments=true"
+    }
+  ]
+}

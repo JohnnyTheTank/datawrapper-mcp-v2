@@ -1,0 +1,45 @@
+{
+  "tool": "update_chart",
+  "on": "choropleth-search-phrase",
+  "requests": [
+    {
+      "method": "GET",
+      "path": "/charts/snp01?openComments=true"
+    },
+    {
+      "method": "PATCH",
+      "path": "/charts/snp01",
+      "body": {
+        "metadata": {
+          "visualize": {
+            "basemap": "germany-states",
+            "map-key-attr": "NAME"
+          },
+          "axes": {
+            "keys": "State",
+            "values": "Rate"
+          }
+        }
+      }
+    },
+    {
+      "method": "PUT",
+      "path": "/charts/snp01/data",
+      "lines": [
+        "State,Rate",
+        "Berlin,9.9",
+        "Bayern,3.7",
+        "Hamburg,7.9",
+        "Bremen,11.3",
+        "Saarland,7.2",
+        "Sachsen,6.5",
+        "Hessen,5.6",
+        "Thüringen,6.3"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/charts/snp01?openComments=true"
+    }
+  ]
+}

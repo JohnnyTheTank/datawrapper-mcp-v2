@@ -1,0 +1,10 @@
+{
+  "tool": "update_chart",
+  "on": "lines-annotated",
+  "requests": [
+    {
+      "method": "GET",
+      "path": "/charts/snp01?openComments=true"
+    }
+  ]
+}

@@ -1,0 +1,89 @@
+{
+  "tool": "create_chart",
+  "requests": [
+    {
+      "method": "POST",
+      "path": "/charts",
+      "body": {
+        "title": "GDP growth by country",
+        "type": "tables",
+        "metadata": {
+          "visualize": {
+            "sortTable": true,
+            "sortDirection": "desc",
+            "sortBy": "2024",
+            "heatmap": {
+              "map": {},
+              "mode": "continuous",
+              "stops": "equidistant",
+              "interpolation": "equidistant",
+              "colors": [
+                {
+                  "color": "#d7191c",
+                  "position": 0
+                },
+                {
+                  "color": "#ffffbf",
+                  "position": 0.5
+                },
+                {
+                  "color": "#1a9641",
+                  "position": 1
+                }
+              ],
+              "palette": 0,
+              "rangeMin": "",
+              "rangeMax": "",
+              "stopCount": 5,
+              "customStops": [],
+              "rangeCenter": "",
+              "categoryOrder": [],
+              "categoryLabels": {},
+              "hideValues": false,
+              "valueTooltips": false,
+              "gradient": [
+                "#d7191c",
+                "#ffffbf",
+                "#1a9641"
+              ]
+            },
+            "columns": {
+              "2022": {
+                "heatmap": {
+                  "enabled": true
+                },
+                "format": "0,0.0"
+              },
+              "2023": {
+                "heatmap": {
+                  "enabled": true
+                },
+                "format": "0,0.0"
+              },
+              "2024": {
+                "heatmap": {
+                  "enabled": true
+                },
+                "format": "0,0.0"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "method": "PUT",
+      "path": "/charts/snp01/data",
+      "lines": [
+        "Country,2022,2023,2024",
+        "Germany,1.8,-0.3,0.2",
+        "France,2.5,0.9,1.1",
+        "Italy,4,0.7,0.6"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/charts/snp01?openComments=true"
+    }
+  ]
+}

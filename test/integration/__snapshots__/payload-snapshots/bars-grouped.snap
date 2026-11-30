@@ -1,0 +1,69 @@
+{
+  "tool": "create_chart",
+  "requests": [
+    {
+      "method": "POST",
+      "path": "/charts",
+      "body": {
+        "title": "Men earn more than women in every sector",
+        "type": "d3-bars-grouped",
+        "metadata": {
+          "describe": {
+            "intro": "Median gross monthly pay of full-time employees in euros, 2024",
+            "source-name": "Destatis",
+            "number-format": "0,0",
+            "number-prepend": "€ "
+          },
+          "visualize": {
+            "color-category": {
+              "map": {
+                "Men": "#15607a",
+                "Women": "#c71e1d"
+              },
+              "categoryLabels": {},
+              "categoryOrder": []
+            },
+            "color-by-column": true,
+            "sort-bars": true,
+            "reverse-order": false,
+            "sort-by": "Men",
+            "show-value-labels": true,
+            "value-label-visibility": "always",
+            "value-label-format": "0,0",
+            "show-color-key": true
+          },
+          "data": {
+            "column-format": {
+              "Men": {
+                "type": "number",
+                "number-format": "0,0",
+                "number-prepend": "€ "
+              },
+              "Women": {
+                "type": "number",
+                "number-format": "0,0",
+                "number-prepend": "€ "
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "method": "PUT",
+      "path": "/charts/snp01/data",
+      "lines": [
+        "Sector,Men,Women",
+        "Finance,6120,4710",
+        "IT,5890,4980",
+        "Industry,4530,3950",
+        "Health,4410,3690",
+        "Retail,3380,2910"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/charts/snp01?openComments=true"
+    }
+  ]
+}

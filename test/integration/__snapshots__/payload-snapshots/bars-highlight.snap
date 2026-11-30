@@ -1,0 +1,66 @@
+{
+  "tool": "create_chart",
+  "requests": [
+    {
+      "method": "POST",
+      "path": "/charts",
+      "body": {
+        "title": "India overtook China as the most populous country",
+        "type": "d3-bars",
+        "metadata": {
+          "describe": {
+            "source-name": "UN World Population Prospects",
+            "aria-description": "Bar chart of the five most populous countries; India leads with 1,428 million.",
+            "number-append": " m"
+          },
+          "visualize": {
+            "base-color": "#999999",
+            "highlighted-values": [
+              "India"
+            ],
+            "color-category": {
+              "map": {
+                "China": "#c4c4c4",
+                "India": "#1d81a2",
+                "USA": "#c4c4c4",
+                "Indonesia": "#c4c4c4",
+                "Pakistan": "#c4c4c4"
+              },
+              "categoryLabels": {},
+              "categoryOrder": [],
+              "excludeFromKey": []
+            },
+            "color-by-column": true,
+            "sort-bars": true,
+            "reverse-order": false
+          },
+          "data": {
+            "column-format": {
+              "Population (m)": {
+                "type": "number",
+                "number-format": "auto",
+                "number-append": " m"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "method": "PUT",
+      "path": "/charts/snp01/data",
+      "lines": [
+        "Country,Population (m)",
+        "China,1425",
+        "India,1428",
+        "USA,340",
+        "Indonesia,277",
+        "Pakistan,240"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/charts/snp01?openComments=true"
+    }
+  ]
+}

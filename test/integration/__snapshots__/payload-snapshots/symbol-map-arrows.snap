@@ -1,0 +1,131 @@
+{
+  "tool": "create_chart",
+  "requests": [
+    {
+      "method": "POST",
+      "path": "/charts",
+      "body": {
+        "title": "The big cities grew, the Ruhr shrank",
+        "type": "d3-maps-symbols",
+        "metadata": {
+          "describe": {
+            "intro": "Population change 2015–2025 in %",
+            "source-name": "Destatis",
+            "number-format": "+0.0",
+            "number-append": " %"
+          },
+          "visualize": {
+            "basemap": "germany-states",
+            "zoomable": false,
+            "miniMap": {
+              "enabled": false,
+              "type": "globe",
+              "position": "bottom-left",
+              "size": 120,
+              "offsetX": 1,
+              "offsetY": 1,
+              "innerBorders": false
+            },
+            "symbol-shape": "arrow",
+            "arrow-angle-type": "opposite",
+            "arrow-opposed-angle": 30,
+            "symbol-color": "#15607a",
+            "symbol-color-negative": "#c71e1d",
+            "max-size": 50,
+            "symbol-stroke": {
+              "enabled": true,
+              "mode": "fixed",
+              "color": "#ffffff",
+              "opacity": 0.5
+            },
+            "blend-multiply": false,
+            "responsive-symbol-size": true,
+            "legends": {
+              "color": {
+                "enabled": false,
+                "reverse": false,
+                "interactive": false,
+                "title": "",
+                "size": 170,
+                "labels": "ranges",
+                "orientation": "horizontal",
+                "position": "above",
+                "labelMin": "low",
+                "labelCenter": "medium",
+                "labelMax": "high",
+                "offsetX": 0,
+                "offsetY": 0,
+                "customLabels": [],
+                "hideItems": [],
+                "titleEnabled": false,
+                "labelFormat": "+0.0"
+              },
+              "size": {
+                "enabled": false,
+                "position": "above",
+                "type": "stacked",
+                "valuesSetting": "auto",
+                "values": null,
+                "titleEnabled": false,
+                "title": null,
+                "titlePosition": "left",
+                "titleWidth": 200,
+                "labelFormat": "auto",
+                "labelPosition": "right",
+                "offsetX": 0,
+                "offsetY": 0,
+                "divergingTitle": {
+                  "positive": "",
+                  "negative": ""
+                },
+                "showValues": true
+              }
+            }
+          },
+          "data": {
+            "column-format": {
+              "Breite": {
+                "type": "number",
+                "number-format": "+0.0",
+                "number-append": " %"
+              },
+              "Länge": {
+                "type": "number",
+                "number-format": "+0.0",
+                "number-append": " %"
+              },
+              "Change": {
+                "type": "number",
+                "number-format": "+0.0",
+                "number-append": " %"
+              }
+            }
+          },
+          "axes": {
+            "lat": "Breite",
+            "lon": "Länge",
+            "area": "Change",
+            "labels": "Stadt"
+          }
+        }
+      }
+    },
+    {
+      "method": "PUT",
+      "path": "/charts/snp01/data",
+      "lines": [
+        "Stadt,Breite,Länge,Change",
+        "Berlin,52.52,13.405,5.1",
+        "Leipzig,51.34,12.375,11.9",
+        "München,48.137,11.575,3.8",
+        "Gelsenkirchen,51.518,7.086,-1.9",
+        "Duisburg,51.435,6.762,-0.4",
+        "Chemnitz,50.833,12.917,-1.1"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/charts/snp01?openComments=true"
+    }
+  ]
+}

@@ -1,0 +1,649 @@
+{
+  "tool": "create_chart",
+  "requests": [
+    {
+      "method": "POST",
+      "path": "/charts",
+      "body": {
+        "title": "Where the new tram line will run",
+        "type": "locator-map",
+        "metadata": {
+          "describe": {
+            "intro": "Planned route through Berlin-Mitte, opening 2029",
+            "source-name": "Senate Department for Mobility"
+          },
+          "visualize": {
+            "view": {
+              "center": [13.402, 52.519],
+              "zoom": 13.5,
+              "height": 70,
+              "pitch": 0,
+              "bearing": 0,
+              "fit": {
+                "top": [13.402, 52.526755],
+                "bottom": [13.402, 52.511244],
+                "left": [13.383793, 52.519],
+                "right": [13.420207, 52.519]
+              }
+            },
+            "style": "dw-white",
+            "miniMap": {
+              "enabled": true,
+              "opt": "globe",
+              "position": "top-right",
+              "size": 90
+            },
+            "projection": "mercator",
+            "scaleUnit": "metric",
+            "mapLabel": true,
+            "visibility": {
+              "roads": true,
+              "building3d": false,
+              "green": true,
+              "water": true
+            },
+            "compass": false,
+            "scale": true,
+            "key": {
+              "enabled": true,
+              "title": "Key",
+              "position": "top",
+              "style": "grid",
+              "items": [
+                {
+                  "id": "<id:1>",
+                  "type": "line",
+                  "text": "Planned route",
+                  "markerColor": "#c71e1d",
+                  "strokeWidth": 3,
+                  "strokeDasharray": "1,2",
+                  "stroke": "none",
+                  "highlight": false,
+                  "fillOpacity": 1,
+                  "markerSymbol": "",
+                  "markerPattern": false
+                },
+                {
+                  "id": "<id:2>",
+                  "type": "area",
+                  "text": "Construction zone",
+                  "markerColor": "#e0a339",
+                  "fillOpacity": 0.4,
+                  "markerPattern": "diagonal-up",
+                  "stroke": "#e0a339",
+                  "highlight": false,
+                  "markerSymbol": ""
+                },
+                {
+                  "id": "<id:3>",
+                  "type": "point",
+                  "text": "Stop",
+                  "icon": {
+                    "id": "locator",
+                    "width": 713.9999999999984,
+                    "height": 700,
+                    "horiz-adv-x": 714,
+                    "path": "M714 487a367 367 0 0 0-32-151c-56-125-325-486-325-486s-268 361-325 486a367 367 0 0 0-32 151 360 360 0 0 0 357 363 360 360 0 0 0 357-363z",
+                    "scale": 1,
+                    "text": {
+                      "enabled": false
+                    }
+                  },
+                  "markerColor": "#c71e1d",
+                  "stroke": "none",
+                  "iconText": "",
+                  "highlight": false,
+                  "fillOpacity": 1,
+                  "markerPattern": false,
+                  "strokeOpacity": 1,
+                  "backgroundColor": "none",
+                  "markerTextColor": ""
+                }
+              ]
+            }
+          },
+          "data": {
+            "json": true
+          },
+          "annotate": {
+            "notes": "Map data © OpenStreetMap contributors."
+          }
+        }
+      }
+    },
+    {
+      "method": "PUT",
+      "path": "/charts/snp01/data",
+      "body": {
+        "markers": [
+          {
+            "id": "<id:4>",
+            "type": "group",
+            "title": "Stops",
+            "visibility": {
+              "enabled": true,
+              "viewport": false
+            },
+            "locked": false
+          },
+          {
+            "id": "<id:5>",
+            "type": "point",
+            "title": "Alexanderplatz",
+            "name": "",
+            "coordinates": [13.4132, 52.5219],
+            "orgLatLng": [13.4132, 52.5219],
+            "icon": {
+              "id": "locator",
+              "enabled": true,
+              "keepTrueStrokeSize": true,
+              "width": 713.9999999999984,
+              "height": 700,
+              "horiz-adv-x": 714,
+              "path": "M714 487a367 367 0 0 0-32-151c-56-125-325-486-325-486s-268 361-325 486a367 367 0 0 0-32 151 360 360 0 0 0 357 363 360 360 0 0 0 357-363z"
+            },
+            "iconStroke": {
+              "enabled": true,
+              "color": "#ffffff",
+              "opacity": 1,
+              "weight": "style0"
+            },
+            "iconBackground": {
+              "enabled": false,
+              "style": "circle"
+            },
+            "iconText": {
+              "content": ""
+            },
+            "scale": 1.2,
+            "markerColor": "#c71e1d",
+            "anchor": "middle-right",
+            "offsetX": 8,
+            "offsetY": 0,
+            "labelStyle": "box",
+            "rotate": 0,
+            "class": "",
+            "preset": "-",
+            "locked": false,
+            "text": {
+              "enabled": true,
+              "bold": true,
+              "italic": false,
+              "uppercase": false,
+              "space": false,
+              "color": "#c71e1d",
+              "fontSize": 14,
+              "halo": "#f2f3f0"
+            },
+            "visibility": {
+              "enabled": true,
+              "viewport": false
+            },
+            "tooltip": {
+              "enabled": true,
+              "text": "Terminus, change to U2, U5, U8"
+            },
+            "connectorLine": {
+              "enabled": false,
+              "arrowHead": "lines",
+              "type": "curveRight",
+              "targetPadding": 3,
+              "stroke": 1,
+              "lineLength": 0
+            },
+            "groupId": "<id:4>"
+          },
+          {
+            "id": "<id:6>",
+            "type": "point",
+            "title": "Rathaus",
+            "name": "",
+            "coordinates": [13.4081, 52.5186],
+            "orgLatLng": [13.4081, 52.5186],
+            "icon": {
+              "id": "circle",
+              "enabled": true,
+              "keepTrueStrokeSize": true,
+              "width": 1000,
+              "height": 700,
+              "horiz-adv-x": 1000,
+              "path": "M1000 350a500 500 0 0 0-500-500 500 500 0 0 0-500 500 500 500 0 0 0 500 500 500 500 0 0 0 500-500z"
+            },
+            "iconStroke": {
+              "enabled": false,
+              "opacity": 1,
+              "weight": "style0"
+            },
+            "iconBackground": {
+              "enabled": true,
+              "style": "circle"
+            },
+            "iconText": {
+              "content": "2"
+            },
+            "scale": 1,
+            "markerColor": "#333333",
+            "anchor": "middle-left",
+            "offsetX": 0,
+            "offsetY": 0,
+            "labelStyle": "plain",
+            "rotate": 0,
+            "class": "",
+            "preset": "-",
+            "locked": false,
+            "text": {
+              "enabled": true,
+              "bold": false,
+              "italic": false,
+              "uppercase": false,
+              "space": false,
+              "color": "#333333",
+              "fontSize": 14,
+              "halo": "#f2f3f0"
+            },
+            "visibility": {
+              "enabled": true,
+              "viewport": false
+            },
+            "tooltip": {
+              "enabled": false,
+              "text": ""
+            },
+            "connectorLine": {
+              "enabled": false,
+              "arrowHead": "lines",
+              "type": "curveRight",
+              "targetPadding": 3,
+              "stroke": 1,
+              "lineLength": 0
+            },
+            "groupId": "<id:4>"
+          },
+          {
+            "id": "<id:7>",
+            "type": "point",
+            "title": "Share built",
+            "name": "",
+            "coordinates": [13.3905, 52.5145],
+            "orgLatLng": [13.3905, 52.5145],
+            "icon": {
+              "id": "custom:pie-350-0-cw",
+              "enabled": true,
+              "width": 1000,
+              "height": 700,
+              "horiz-adv-x": 1000,
+              "path": [
+                {
+                  "data": "M 500 350 m -500 0 a 500 500 0 1 1 1000 0 a 500 500 0 1 1 -1000 0 Z",
+                  "colorIndex": 1,
+                  "opacity": 1,
+                  "fillRule": "nonzero"
+                },
+                {
+                  "data": "M 500 350 L 500.000 850.000 A 500 500 0 0 0 904.508 56.107 Z",
+                  "colorIndex": 0,
+                  "opacity": 1,
+                  "fillRule": "nonzero"
+                }
+              ],
+              "useDefaultColors": false,
+              "defaultColors": [
+                "#15607a",
+                "#eeeeee"
+              ]
+            },
+            "iconStroke": {
+              "enabled": false,
+              "opacity": 1,
+              "weight": "style0"
+            },
+            "iconBackground": {
+              "enabled": false,
+              "style": "circle"
+            },
+            "iconText": {
+              "content": ""
+            },
+            "scale": 1,
+            "markerColor": [
+              "#15607a",
+              "#eeeeee"
+            ],
+            "anchor": "middle-right",
+            "offsetX": 0,
+            "offsetY": 0,
+            "labelStyle": "plain",
+            "rotate": 0,
+            "class": "",
+            "preset": "-",
+            "locked": false,
+            "text": {
+              "enabled": true,
+              "bold": false,
+              "italic": false,
+              "uppercase": false,
+              "space": false,
+              "color": "#15607a",
+              "fontSize": 14,
+              "halo": "#f2f3f0"
+            },
+            "visibility": {
+              "enabled": true,
+              "viewport": false
+            },
+            "tooltip": {
+              "enabled": false,
+              "text": ""
+            },
+            "connectorLine": {
+              "enabled": false,
+              "arrowHead": "lines",
+              "type": "curveRight",
+              "targetPadding": 3,
+              "stroke": 1,
+              "lineLength": 0
+            }
+          },
+          {
+            "id": "<id:8>",
+            "type": "line",
+            "title": "Planned route",
+            "visibility": {
+              "enabled": true,
+              "viewport": "desktop"
+            },
+            "exactShape": false,
+            "properties": {
+              "stroke": "#c71e1d",
+              "stroke-width": 3,
+              "stroke-opacity": 0.9,
+              "stroke-dasharray": "1,2"
+            },
+            "tooltip": {
+              "enabled": true,
+              "text": "2.1 km"
+            },
+            "feature": {
+              "type": "Feature",
+              "properties": {},
+              "geometry": {
+                "type": "LineString",
+                "coordinates": [
+                  [13.4132, 52.5219],
+                  [13.4081, 52.5186],
+                  [13.3988, 52.5164],
+                  [13.3905, 52.5145]
+                ]
+              }
+            }
+          },
+          {
+            "id": "<id:9>",
+            "type": "area",
+            "title": "Construction zone",
+            "visibility": {
+              "enabled": true,
+              "viewport": false
+            },
+            "fill": true,
+            "stroke": true,
+            "exactShape": true,
+            "highlight": false,
+            "properties": {
+              "fill": "#e0a339",
+              "fill-opacity": 0.4,
+              "stroke": "#e0a339",
+              "stroke-width": 2,
+              "stroke-opacity": 1,
+              "stroke-dasharray": "none",
+              "pattern": "diagonal-up",
+              "pattern-line-width": 2,
+              "pattern-line-gap": 6
+            },
+            "tooltip": {
+              "enabled": true,
+              "text": "Closed until 2027"
+            },
+            "feature": {
+              "type": "Feature",
+              "properties": {},
+              "geometry": {
+                "type": "Polygon",
+                "coordinates": [
+                  [
+                    [13.396799999999999, 52.514399999999995],
+                    [13.4008, 52.514399999999995],
+                    [13.4008, 52.5184],
+                    [13.396799999999999, 52.5184],
+                    [13.396799999999999, 52.514399999999995]
+                  ]
+                ]
+              }
+            }
+          },
+          {
+            "id": "<id:10>",
+            "type": "area",
+            "title": "500 m around the terminus",
+            "visibility": {
+              "enabled": true,
+              "viewport": false
+            },
+            "fill": true,
+            "stroke": true,
+            "exactShape": false,
+            "highlight": false,
+            "properties": {
+              "fill": "#15607a",
+              "fill-opacity": 0.15,
+              "stroke": "#15607a",
+              "stroke-width": 1,
+              "stroke-opacity": 1,
+              "stroke-dasharray": "1,2",
+              "pattern": "solid",
+              "pattern-line-width": 3,
+              "pattern-line-gap": 3
+            },
+            "tooltip": {
+              "enabled": false,
+              "text": ""
+            },
+            "feature": {
+              "type": "Feature",
+              "properties": {},
+              "geometry": {
+                "type": "Polygon",
+                "coordinates": [
+                  [
+                    [13.4132, 52.526397],
+                    [13.413924, 52.526375],
+                    [13.414642, 52.52631],
+                    [13.415345, 52.526203],
+                    [13.416028, 52.526054],
+                    [13.416684, 52.525866],
+                    [13.417306, 52.525639],
+                    [13.417889, 52.525376],
+                    [13.418426, 52.525079],
+                    [13.418913, 52.524752],
+                    [13.419345, 52.524398],
+                    [13.419718, 52.52402],
+                    [13.420028, 52.523621],
+                    [13.420272, 52.523205],
+                    [13.420448, 52.522777],
+                    [13.420555, 52.522341],
+                    [13.42059, 52.5219],
+                    [13.420555, 52.521459],
+                    [13.420448, 52.521023],
+                    [13.420272, 52.520594],
+                    [13.420027, 52.520179],
+                    [13.419717, 52.51978],
+                    [13.419344, 52.519402],
+                    [13.418912, 52.519047],
+                    [13.418425, 52.51872],
+                    [13.417888, 52.518424],
+                    [13.417305, 52.518161],
+                    [13.416683, 52.517934],
+                    [13.416028, 52.517746],
+                    [13.415345, 52.517597],
+                    [13.414642, 52.51749],
+                    [13.413924, 52.517425],
+                    [13.4132, 52.517403],
+                    [13.412476, 52.517425],
+                    [13.411758, 52.51749],
+                    [13.411055, 52.517597],
+                    [13.410372, 52.517746],
+                    [13.409717, 52.517934],
+                    [13.409095, 52.518161],
+                    [13.408512, 52.518424],
+                    [13.407975, 52.51872],
+                    [13.407488, 52.519047],
+                    [13.407056, 52.519402],
+                    [13.406683, 52.51978],
+                    [13.406373, 52.520179],
+                    [13.406128, 52.520594],
+                    [13.405952, 52.521023],
+                    [13.405845, 52.521459],
+                    [13.40581, 52.5219],
+                    [13.405845, 52.522341],
+                    [13.405952, 52.522777],
+                    [13.406128, 52.523205],
+                    [13.406372, 52.523621],
+                    [13.406682, 52.52402],
+                    [13.407055, 52.524398],
+                    [13.407487, 52.524752],
+                    [13.407974, 52.525079],
+                    [13.408511, 52.525376],
+                    [13.409094, 52.525639],
+                    [13.409716, 52.525866],
+                    [13.410372, 52.526054],
+                    [13.411055, 52.526203],
+                    [13.411758, 52.52631],
+                    [13.412476, 52.526375],
+                    [13.4132, 52.526397]
+                  ]
+                ]
+              }
+            }
+          },
+          {
+            "id": "<id:11>",
+            "type": "area",
+            "title": "Mitte",
+            "visibility": {
+              "enabled": true,
+              "viewport": false
+            },
+            "fill": false,
+            "stroke": true,
+            "exactShape": false,
+            "highlight": false,
+            "properties": {
+              "fill": "#c71e1d",
+              "fill-opacity": 0,
+              "stroke": "#666666",
+              "stroke-width": 2,
+              "stroke-opacity": 1,
+              "stroke-dasharray": "none",
+              "pattern": "solid",
+              "pattern-line-width": 3,
+              "pattern-line-gap": 3
+            },
+            "tooltip": {
+              "enabled": false,
+              "text": ""
+            },
+            "feature": {
+              "type": "Feature",
+              "properties": {},
+              "geometry": {
+                "type": "Polygon",
+                "coordinates": [
+                  [
+                    [13.3015, 52.5277],
+                    [13.3421, 52.5078],
+                    [13.3774, 52.4987],
+                    [13.4294, 52.5075],
+                    [13.4184, 52.5361],
+                    [13.3655, 52.5676],
+                    [13.3015, 52.5277]
+                  ]
+                ]
+              }
+            }
+          },
+          {
+            "id": "<id:12>",
+            "type": "area",
+            "title": "Depot",
+            "visibility": {
+              "enabled": true,
+              "viewport": false
+            },
+            "fill": true,
+            "stroke": true,
+            "exactShape": false,
+            "highlight": false,
+            "properties": {
+              "fill": "#8a4c9e",
+              "fill-opacity": 0.5,
+              "stroke": "#8a4c9e",
+              "stroke-width": 1,
+              "stroke-opacity": 1,
+              "stroke-dasharray": "none",
+              "pattern": "solid",
+              "pattern-line-width": 3,
+              "pattern-line-gap": 3
+            },
+            "tooltip": {
+              "enabled": false,
+              "text": ""
+            },
+            "feature": {
+              "type": "Feature",
+              "properties": {},
+              "geometry": {
+                "type": "Polygon",
+                "coordinates": [
+                  [
+                    [13.419, 52.525000000000006],
+                    [13.421, 52.525000000000006],
+                    [13.421, 52.527],
+                    [13.419, 52.527],
+                    [13.419, 52.525000000000006]
+                  ]
+                ]
+              }
+            }
+          },
+          {
+            "id": "<id:13>",
+            "type": "arrow",
+            "title": "Direction of travel",
+            "coordinates": {
+              "tail": [13.4132, 52.5219],
+              "tip": [13.3905, 52.5145]
+            },
+            "color": "#333333",
+            "opacity": 0.8,
+            "curve": {
+              "angle": -153,
+              "offset": 0.5
+            },
+            "visibility": {
+              "enabled": true,
+              "viewport": false
+            },
+            "arrowType": "line",
+            "head": "triangle",
+            "bidirectional": false,
+            "lineWeight": "style0"
+          }
+        ]
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/charts/snp01?openComments=true"
+    }
+  ]
+}

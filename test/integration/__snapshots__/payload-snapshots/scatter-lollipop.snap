@@ -1,0 +1,78 @@
+{
+  "tool": "create_chart",
+  "requests": [
+    {
+      "method": "POST",
+      "path": "/charts",
+      "body": {
+        "title": "Housing is the largest item in the average budget",
+        "type": "d3-scatter-plot",
+        "metadata": {
+          "describe": {
+            "intro": "Share of household spending in %, 2024",
+            "source-name": "Destatis"
+          },
+          "visualize": {
+            "base-color": "#15607a",
+            "y-axis": {
+              "log": false,
+              "range": [0.4, 5.6],
+              "ticks": []
+            },
+            "x-axis": {
+              "log": false,
+              "range": [0, 50],
+              "ticks": []
+            },
+            "x-format": "0",
+            "y-grid-lines": "just-labels",
+            "x-grid-lines": "just-labels",
+            "tooltip": {
+              "enabled": true,
+              "title": "{{ item }}",
+              "body": "{{ FORMAT(share, '0.0') }} % of spending",
+              "sticky": false
+            },
+            "regression": false,
+            "custom-lines": "0,5,36.2,5 @color:#15607a @width:2\n0,4,14.8,4 @color:#15607a @width:2\n0,3,13.1,3 @color:#15607a @width:2\n0,2,10.4,2 @color:#15607a @width:2\n0,1,6.3,1 @color:#15607a @width:2\nx=20 @color:#888888 @opacity:0.6 @dashed",
+            "opacity": 1,
+            "outlines": true,
+            "fixed-size": 9,
+            "fixed-symbol": "symbolCircle",
+            "x-pos": "bottom",
+            "y-pos": "off",
+            "add-labels": [
+              "Housing and energy",
+              "Food",
+              "Transport",
+              "Leisure",
+              "Restaurants"
+            ],
+            "auto-labels": false
+          },
+          "axes": {
+            "x": "Share",
+            "y": "Row",
+            "labels": "Item"
+          }
+        }
+      }
+    },
+    {
+      "method": "PUT",
+      "path": "/charts/snp01/data",
+      "lines": [
+        "Item,Share,Row",
+        "Housing and energy,36.2,5",
+        "Food,14.8,4",
+        "Transport,13.1,3",
+        "Leisure,10.4,2",
+        "Restaurants,6.3,1"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/charts/snp01?openComments=true"
+    }
+  ]
+}

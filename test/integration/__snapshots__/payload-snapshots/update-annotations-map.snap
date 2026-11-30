@@ -1,0 +1,58 @@
+{
+  "tool": "update_chart",
+  "on": "gallery-population-change",
+  "requests": [
+    {
+      "method": "GET",
+      "path": "/charts/snp01?openComments=true"
+    },
+    {
+      "method": "GET",
+      "path": "/charts/snp01/data"
+    },
+    {
+      "method": "PATCH",
+      "path": "/charts/snp01",
+      "body": {
+        "metadata": {
+          "visualize": {
+            "text-annotations": [
+              {
+                "id": "<id:1>",
+                "text": "Fastest decline",
+                "position": {
+                  "yAxis": "y",
+                  "x": 20.2,
+                  "y": 41.2
+                },
+                "dx": 40,
+                "dy": 20,
+                "bg": false,
+                "width": 20,
+                "align": "tl",
+                "bold": false,
+                "italic": false,
+                "underline": false,
+                "size": 14,
+                "showMobile": true,
+                "showDesktop": true,
+                "mobileFallback": true,
+                "connectorLine": {
+                  "enabled": true,
+                  "type": "straight",
+                  "circle": false,
+                  "stroke": 1,
+                  "arrowHead": "lines",
+                  "circleStyle": "solid",
+                  "circleRadius": 15,
+                  "inheritColor": false,
+                  "targetPadding": 4
+                }
+              }
+            ]
+          }
+        }
+      }
+    }
+  ]
+}

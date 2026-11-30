@@ -1,0 +1,98 @@
+{
+  "tool": "update_chart",
+  "on": "gallery-population-change",
+  "requests": [
+    {
+      "method": "GET",
+      "path": "/charts/snp01?openComments=true"
+    },
+    {
+      "method": "GET",
+      "path": "/charts/snp01/data"
+    },
+    {
+      "method": "PATCH",
+      "path": "/charts/snp01",
+      "body": {
+        "metadata": {
+          "visualize": {
+            "mapView": "crop",
+            "hide-empty-regions": true,
+            "zoomable": true,
+            "miniMap": {
+              "enabled": true,
+              "type": "globe",
+              "position": "top-left",
+              "size": 120,
+              "offsetX": 1,
+              "offsetY": 1,
+              "innerBorders": false
+            },
+            "labels": {
+              "enabled": true,
+              "type": "places",
+              "places": [
+                {
+                  "text": "Berlin",
+                  "x": 13.4,
+                  "y": 52.52,
+                  "type": "capital",
+                  "align": "tr",
+                  "custom": true,
+                  "visible": true,
+                  "inverted": false
+                },
+                {
+                  "text": "Türkei",
+                  "x": 35,
+                  "y": 39,
+                  "type": "country",
+                  "align": "tr",
+                  "custom": true,
+                  "visible": true,
+                  "inverted": false
+                }
+              ],
+              "max": 2
+            },
+            "legends": {
+              "combined": {
+                "orientation": "horizontal"
+              },
+              "color": {
+                "enabled": true,
+                "reverse": false,
+                "interactive": false,
+                "title": "Change in %",
+                "size": 170,
+                "labels": "ranges",
+                "orientation": "horizontal",
+                "position": "top-right",
+                "labelMin": "low",
+                "labelCenter": "medium",
+                "labelMax": "high",
+                "offsetX": 0,
+                "offsetY": 0,
+                "customLabels": [],
+                "hideItems": [],
+                "titleEnabled": true
+              },
+              "pattern": {
+                "enabled": true,
+                "title": "",
+                "titleEnabled": false,
+                "interactive": false,
+                "size": 170,
+                "orientation": "horizontal",
+                "position": "above",
+                "useColorLegendPosition": true,
+                "offsetX": 0,
+                "offsetY": 0
+              }
+            }
+          }
+        }
+      }
+    }
+  ]
+}

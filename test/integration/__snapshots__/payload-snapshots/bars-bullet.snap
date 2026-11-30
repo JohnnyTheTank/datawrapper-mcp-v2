@@ -1,0 +1,60 @@
+{
+  "tool": "create_chart",
+  "requests": [
+    {
+      "method": "POST",
+      "path": "/charts",
+      "body": {
+        "title": "Only Sweden already meets its 2030 renewables target",
+        "type": "d3-bars-bullet",
+        "metadata": {
+          "describe": {
+            "intro": "Share of renewables in final energy consumption, 2024 and the 2030 target, in %",
+            "source-name": "Eurostat, national energy and climate plans",
+            "number-format": "0.0",
+            "number-append": " %"
+          },
+          "visualize": {
+            "highlighted-values": [
+              "Sweden"
+            ],
+            "value-label-format": "0.0",
+            "show-color-key": true,
+            "base-color": "#cccccc",
+            "base-color2": "#1d81a2"
+          },
+          "data": {
+            "column-format": {
+              "Target 2030": {
+                "type": "number",
+                "number-format": "0.0",
+                "number-append": " %"
+              },
+              "Share 2024": {
+                "type": "number",
+                "number-format": "0.0",
+                "number-append": " %"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "method": "PUT",
+      "path": "/charts/snp01/data",
+      "lines": [
+        "Country,Target 2030,Share 2024",
+        "Sweden,65,66.4",
+        "Denmark,55,44.9",
+        "Germany,41,22.5",
+        "France,33,22.3",
+        "Poland,29.8,16.6"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/charts/snp01?openComments=true"
+    }
+  ]
+}

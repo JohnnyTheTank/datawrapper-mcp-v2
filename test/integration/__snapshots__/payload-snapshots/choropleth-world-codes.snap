@@ -1,0 +1,184 @@
+{
+  "tool": "create_chart",
+  "requests": [
+    {
+      "method": "POST",
+      "path": "/charts",
+      "body": {
+        "title": "India and China are home to a third of humanity",
+        "type": "d3-maps-choropleth",
+        "metadata": {
+          "describe": {
+            "intro": "Population in millions, 2024",
+            "source-name": "UN World Population Prospects",
+            "number-format": "0,0",
+            "number-append": " m"
+          },
+          "visualize": {
+            "basemap": "world-2019",
+            "map-key-attr": "DW_STATE_CODE",
+            "hide-empty-regions": false,
+            "zoomable": true,
+            "map-padding": 10,
+            "miniMap": {
+              "enabled": true,
+              "type": "region",
+              "position": "bottom-left",
+              "size": 100,
+              "offsetX": 1,
+              "offsetY": 1,
+              "innerBorders": false
+            },
+            "labels": {
+              "enabled": true,
+              "type": "column",
+              "places": [
+                {
+                  "text": "Lagos",
+                  "x": 3.38,
+                  "y": 6.52,
+                  "type": "point",
+                  "align": "tl",
+                  "custom": true,
+                  "visible": true,
+                  "inverted": false
+                }
+              ],
+              "max": 1
+            },
+            "avoid-label-overlap": true,
+            "patterns": {
+              "enabled": true,
+              "map": {
+                "estimate": {
+                  "type": "diagonal-down",
+                  "label": "UN estimate",
+                  "gap": 3
+                }
+              },
+              "order": [
+                "estimate"
+              ],
+              "opacity": 40,
+              "colorType": "auto-contrast"
+            },
+            "legends": {
+              "pattern": {
+                "enabled": true,
+                "title": "",
+                "titleEnabled": false,
+                "interactive": false,
+                "size": 170,
+                "orientation": "horizontal",
+                "position": "above",
+                "useColorLegendPosition": true,
+                "offsetX": 0,
+                "offsetY": 0
+              },
+              "combined": {
+                "orientation": "horizontal"
+              },
+              "color": {
+                "enabled": true,
+                "reverse": false,
+                "interactive": true,
+                "title": "Population in millions",
+                "size": 170,
+                "labels": "ranges",
+                "orientation": "horizontal",
+                "position": "above",
+                "labelMin": "low",
+                "labelCenter": "medium",
+                "labelMax": "high",
+                "offsetX": 0,
+                "offsetY": 0,
+                "customLabels": [],
+                "hideItems": [],
+                "titleEnabled": true,
+                "labelFormat": "0,0"
+              }
+            },
+            "map-label-format": "0,0",
+            "max-map-height": 420,
+            "colorscale": {
+              "map": {},
+              "mode": "discrete",
+              "stops": "custom",
+              "interpolation": "equidistant",
+              "colors": [
+                {
+                  "color": "#f0f9e8",
+                  "position": 0
+                },
+                {
+                  "color": "#7bccc4",
+                  "position": 0.5
+                },
+                {
+                  "color": "#0868ac",
+                  "position": 1
+                }
+              ],
+              "palette": 0,
+              "rangeMin": 0,
+              "rangeMax": 1500,
+              "stopCount": 5,
+              "customStops": [0, 100, 250, 500, 1000, 1500],
+              "rangeCenter": "",
+              "categoryOrder": [],
+              "categoryLabels": {},
+              "gradient": [
+                "#f0f9e8",
+                "#7bccc4",
+                "#0868ac"
+              ]
+            },
+            "tooltip": {
+              "enabled": true,
+              "sticky": true,
+              "title": "{{ country }}",
+              "body": "{{ FORMAT(population, '0,0') }} million"
+            }
+          },
+          "data": {
+            "column-format": {
+              "Population": {
+                "type": "number",
+                "number-format": "0,0",
+                "number-append": " m"
+              }
+            }
+          },
+          "axes": {
+            "keys": "Code",
+            "values": "Population",
+            "labels": "Label",
+            "pattern": "Estimate"
+          }
+        }
+      }
+    },
+    {
+      "method": "PUT",
+      "path": "/charts/snp01/data",
+      "lines": [
+        "Code,Country,Population,Label,Estimate",
+        "IND,India,1451,India<br>1.45 bn,",
+        "CHN,China,1419,China<br>1.42 bn,",
+        "USA,United States,345,,",
+        "IDN,Indonesia,283,,",
+        "PAK,Pakistan,251,,estimate",
+        "NGA,Nigeria,233,,estimate",
+        "BRA,Brazil,212,,",
+        "RUS,Russia,145,,",
+        "MEX,Mexico,131,,",
+        "JPN,Japan,124,,",
+        "DEU,Germany,85,,"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/charts/snp01?openComments=true"
+    }
+  ]
+}

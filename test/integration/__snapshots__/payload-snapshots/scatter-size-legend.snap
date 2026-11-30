@@ -1,0 +1,138 @@
+{
+  "tool": "create_chart",
+  "requests": [
+    {
+      "method": "POST",
+      "path": "/charts",
+      "body": {
+        "title": "Bigger cities pay more, and cost more",
+        "type": "d3-scatter-plot",
+        "metadata": {
+          "describe": {
+            "intro": "Median monthly pay and rent per m² in euros, bubble size = inhabitants",
+            "source-name": "Federal Employment Agency, empirica regio",
+            "number-format": "0,0"
+          },
+          "visualize": {
+            "highlighted-series": [
+              "Munich"
+            ],
+            "add-labels": [
+              "Munich"
+            ],
+            "highlight-labeled": true,
+            "label-format": "0,0",
+            "y-format": "0.0",
+            "x-format": "0,0",
+            "y-axis": {
+              "log": true,
+              "range": [
+                "",
+                ""
+              ],
+              "ticks": []
+            },
+            "x-axis": {
+              "log": false,
+              "range": [
+                "",
+                ""
+              ],
+              "ticks": []
+            },
+            "regression": true,
+            "regression-method": "custom",
+            "custom-line": {
+              "pt-from": [3500, 8],
+              "pt-to": [5300, 20],
+              "unlimited": false
+            },
+            "opacity": 0.7,
+            "max-size": 40,
+            "show-size-legend": true,
+            "size-legend-title": "Inhabitants",
+            "size-legend-title-enabled": true,
+            "size-legend-type": "nested",
+            "size-legend-values-setting": "custom",
+            "size-legend-values": [500000, 2000000],
+            "size-legend-label-format": "0.0a",
+            "size": "dynamic",
+            "text-annotations": [
+              {
+                "id": "<id:1>",
+                "text": "Most expensive",
+                "position": {
+                  "yAxis": "y",
+                  "x": "5210",
+                  "y": "20.4"
+                },
+                "dx": -12,
+                "dy": 0,
+                "bg": false,
+                "width": 20,
+                "align": "mr",
+                "bold": true,
+                "italic": false,
+                "underline": false,
+                "size": 14,
+                "showMobile": true,
+                "showDesktop": true,
+                "mobileFallback": true,
+                "connectorLine": {
+                  "enabled": false,
+                  "type": "straight",
+                  "circle": false,
+                  "stroke": 1,
+                  "arrowHead": "lines",
+                  "circleStyle": "solid",
+                  "circleRadius": 15,
+                  "inheritColor": false,
+                  "targetPadding": 4
+                }
+              }
+            ]
+          },
+          "data": {
+            "column-format": {
+              "Pay": {
+                "type": "number",
+                "number-format": "0,0"
+              },
+              "Rent": {
+                "type": "number",
+                "number-format": "0,0"
+              },
+              "Inhabitants": {
+                "type": "number",
+                "number-format": "0,0"
+              }
+            }
+          },
+          "axes": {
+            "x": "Pay",
+            "y": "Rent",
+            "size": "Inhabitants",
+            "labels": "City"
+          }
+        }
+      }
+    },
+    {
+      "method": "PUT",
+      "path": "/charts/snp01/data",
+      "lines": [
+        "City,Pay,Rent,Inhabitants,State",
+        "Munich,5210,20.4,1505000,Bavaria",
+        "Frankfurt,5130,15.9,776000,Hesse",
+        "Hamburg,4690,14,1869000,Hamburg",
+        "Berlin,4290,14.1,3700000,Berlin",
+        "Leipzig,3590,8.7,628000,Saxony",
+        "Dresden,3710,8.6,566000,Saxony"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/charts/snp01?openComments=true"
+    }
+  ]
+}

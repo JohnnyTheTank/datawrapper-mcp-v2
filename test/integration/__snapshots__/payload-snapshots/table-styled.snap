@@ -1,0 +1,159 @@
+{
+  "tool": "create_chart",
+  "requests": [
+    {
+      "method": "POST",
+      "path": "/charts",
+      "body": {
+        "title": "Bayern lead the table after 30 games",
+        "type": "tables",
+        "metadata": {
+          "describe": {
+            "intro": "Bundesliga 2025/26, top five and the relegation zone",
+            "source-name": "DFL",
+            "number-format": "0"
+          },
+          "visualize": {
+            "sortTable": true,
+            "sortDirection": "desc",
+            "sortBy": "Points",
+            "columns": {
+              "Pos": {
+                "format": "0"
+              },
+              "Played": {
+                "format": "0",
+                "showOnMobile": false
+              },
+              "Goals": {
+                "format": "0"
+              },
+              "Points": {
+                "format": "0",
+                "showAsBar": true,
+                "alignment": "right"
+              },
+              "Form": {
+                "showOnMobile": false,
+                "customColor": true,
+                "customColorBy": "Zone",
+                "customColorText": {
+                  "relegation": "#c71e1d"
+                },
+                "customColorBackground": {
+                  "top": "#e8f4f8"
+                }
+              },
+              "Zone": {
+                "showOnDesktop": false,
+                "showOnMobile": false
+              },
+              "Club": {
+                "style": {
+                  "bold": false
+                },
+                "fixedWidth": true,
+                "width": 0.4,
+                "sortable": false,
+                "borderRight": "1px"
+              }
+            },
+            "heatmap": {
+              "map": {},
+              "mode": "continuous",
+              "stops": "equidistant",
+              "interpolation": "equidistant",
+              "colors": [],
+              "palette": 0,
+              "rangeMin": "",
+              "rangeMax": "",
+              "stopCount": 5,
+              "customStops": [],
+              "rangeCenter": "",
+              "categoryOrder": [],
+              "categoryLabels": {},
+              "hideValues": false,
+              "valueTooltips": true
+            },
+            "markdown": true,
+            "searchable": false,
+            "perPage": 20,
+            "pagination": {
+              "enabled": true,
+              "position": "top"
+            },
+            "rows": {
+              "row-0": {
+                "style": {
+                  "bold": true,
+                  "background": "#f3f9fb",
+                  "fontSize": 1.1
+                }
+              },
+              "row-5": {
+                "style": {
+                  "color": "#c71e1d"
+                },
+                "borderTop": "2px",
+                "borderTopColor": "#333333",
+                "borderBottom": "none",
+                "borderBottomColor": "#333333"
+              },
+              "row-7": {
+                "style": {
+                  "italic": true
+                },
+                "moveTo": "bottom",
+                "moveRow": true
+              }
+            },
+            "firstColumnIsSticky": true,
+            "mergeEmptyCells": false
+          },
+          "data": {
+            "column-format": {
+              "Pos": {
+                "type": "number",
+                "number-format": "0"
+              },
+              "Played": {
+                "type": "number",
+                "number-format": "0"
+              },
+              "Goals": {
+                "type": "number",
+                "number-format": "0"
+              },
+              "Points": {
+                "type": "number",
+                "number-format": "0"
+              }
+            }
+          },
+          "annotate": {
+            "notes": "As of matchday 30."
+          }
+        }
+      }
+    },
+    {
+      "method": "PUT",
+      "path": "/charts/snp01/data",
+      "lines": [
+        "Pos,Club,Played,Goals,Points,Form,Zone",
+        "1,**Bayern München**,30,81,72,W W D W W,top",
+        "2,Bayer Leverkusen,30,66,64,W D W L W,top",
+        "3,Borussia Dortmund,30,60,58,L W W W D,top",
+        "4,RB Leipzig,30,57,55,W W L D W,top",
+        "5,VfB Stuttgart,30,55,51,D L W W L,",
+        "16,1. FC Köln,30,31,27,L L D W L,relegation",
+        "17,FC St. Pauli,30,24,23,L D L L W,relegation",
+        "18,Holstein Kiel,30,29,19,L L L D L,relegation"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/charts/snp01?openComments=true"
+    }
+  ]
+}

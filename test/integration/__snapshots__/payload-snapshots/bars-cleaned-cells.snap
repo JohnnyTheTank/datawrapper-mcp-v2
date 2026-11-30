@@ -1,0 +1,65 @@
+{
+  "tool": "create_chart",
+  "requests": [
+    {
+      "method": "POST",
+      "path": "/charts",
+      "body": {
+        "title": "The Marathon world record stands at just over two hours",
+        "type": "d3-bars",
+        "metadata": {
+          "describe": {
+            "intro": "Winning times of the Berlin Marathon (men)",
+            "source-name": "BMW Berlin-Marathon"
+          },
+          "visualize": {
+            "color-category": {
+              "map": {
+                "Eliud Kipchoge": "#15607a"
+              },
+              "categoryLabels": {},
+              "categoryOrder": [],
+              "excludeFromKey": []
+            },
+            "color-by-column": true,
+            "sort-bars": true,
+            "reverse-order": true,
+            "show-color-key": true,
+            "value-label-format": "00:00:00"
+          },
+          "data": {
+            "column-format": {
+              "Year": {
+                "ignore": true
+              },
+              "Time": {
+                "type": "number",
+                "number-format": "00:00:00"
+              }
+            }
+          },
+          "axes": {
+            "labels": "Winner",
+            "bars": "Time",
+            "colors": "Winner"
+          }
+        }
+      }
+    },
+    {
+      "method": "PUT",
+      "path": "/charts/snp01/data",
+      "lines": [
+        "Year,Winner,Time",
+        "2022,Eliud Kipchoge,7269",
+        "2023,Eliud Kipchoge,7362",
+        "2024,Milkesa Mengesha,7397",
+        "2025,Sabastian Sawe,7336"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/charts/snp01?openComments=true"
+    }
+  ]
+}

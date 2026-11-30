@@ -1,0 +1,66 @@
+{
+  "tool": "create_chart",
+  "requests": [
+    {
+      "method": "POST",
+      "path": "/charts",
+      "body": {
+        "title": "Germany won the most medals of the three",
+        "type": "d3-bars-stacked",
+        "metadata": {
+          "describe": {
+            "source-name": "IOC",
+            "number-format": "0"
+          },
+          "visualize": {
+            "color-category": {
+              "map": {
+                "Gold": "#e0a339",
+                "Silver": "#b0b0b0",
+                "Bronze": "#a8672f"
+              },
+              "categoryLabels": {},
+              "categoryOrder": []
+            },
+            "color-by-column": true,
+            "value-label-format": "0",
+            "stack-percentages": false,
+            "totals-labels": true,
+            "totals-labels-position": "after",
+            "show-color-key": true
+          },
+          "data": {
+            "column-format": {
+              "Gold": {
+                "type": "number",
+                "number-format": "0"
+              },
+              "Silver": {
+                "type": "number",
+                "number-format": "0"
+              },
+              "Bronze": {
+                "type": "number",
+                "number-format": "0"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "method": "PUT",
+      "path": "/charts/snp01/data",
+      "lines": [
+        "Country,Gold,Silver,Bronze",
+        "Germany,12,13,8",
+        "France,16,26,22",
+        "Italy,12,13,15"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/charts/snp01?openComments=true"
+    }
+  ]
+}

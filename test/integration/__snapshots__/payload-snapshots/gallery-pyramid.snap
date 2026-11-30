@@ -1,0 +1,62 @@
+{
+  "tool": "create_chart",
+  "requests": [
+    {
+      "method": "POST",
+      "path": "/charts",
+      "body": {
+        "title": "Baby boomers are Germany's largest age group",
+        "type": "d3-bars-split",
+        "metadata": {
+          "describe": {
+            "intro": "Population of Germany by age, 1 January 2025, in millions",
+            "source-name": "Eurostat",
+            "source-url": "https://ec.europa.eu/eurostat/databrowser/view/demo_pjangroup/default/table"
+          },
+          "visualize": {
+            "color-category": {
+              "map": {
+                "Men": "#15607a",
+                "Women": "#c71e1d"
+              },
+              "categoryLabels": {},
+              "categoryOrder": []
+            },
+            "color-by-column": true,
+            "show-value-labels": false,
+            "mirror-bars": true
+          }
+        }
+      }
+    },
+    {
+      "method": "PUT",
+      "path": "/charts/snp01/data",
+      "lines": [
+        "Age,Men,Women",
+        "85+,1.07,1.96",
+        "80–84,1.27,1.76",
+        "75–79,1.43,1.75",
+        "70–74,2.06,2.39",
+        "65–69,2.56,2.76",
+        "60–64,3.2,3.28",
+        "55–59,3.29,3.28",
+        "50–54,2.62,2.64",
+        "45–49,2.49,2.48",
+        "40–44,2.74,2.7",
+        "35–39,2.89,2.77",
+        "30–34,2.71,2.54",
+        "25–29,2.6,2.36",
+        "20–24,2.28,2.1",
+        "15–19,2.07,1.9",
+        "10–14,1.99,1.89",
+        "5–9,2.07,1.97",
+        "0–4,1.9,1.8"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/charts/snp01?openComments=true"
+    }
+  ]
+}

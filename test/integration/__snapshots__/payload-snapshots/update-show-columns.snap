@@ -1,0 +1,26 @@
+{
+  "tool": "update_chart",
+  "on": "bars-cleaned-cells",
+  "requests": [
+    {
+      "method": "GET",
+      "path": "/charts/snp01?openComments=true"
+    },
+    {
+      "method": "PATCH",
+      "path": "/charts/snp01",
+      "body": {
+        "metadata": {
+          "data": {
+            "column-format": {
+              "Year": {
+                "ignore": false
+              }
+            },
+            "transpose": false
+          }
+        }
+      }
+    }
+  ]
+}

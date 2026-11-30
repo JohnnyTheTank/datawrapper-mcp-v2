@@ -1,0 +1,115 @@
+{
+  "tool": "create_chart",
+  "requests": [
+    {
+      "method": "POST",
+      "path": "/charts",
+      "body": {
+        "title": "Approval is highest among the youngest voters",
+        "type": "d3-bars",
+        "metadata": {
+          "describe": {
+            "intro": "Approval in %, with the 95 % confidence interval and the result of 2021",
+            "source-name": "Election study",
+            "number-divisor": 0,
+            "hide-title": false
+          },
+          "visualize": {
+            "overlays": [
+              {
+                "id": "<id:1>",
+                "type": "range",
+                "from": "Low",
+                "to": "High",
+                "title": "95 % interval",
+                "color": "#333333",
+                "opacity": 0.5,
+                "pattern": "solid",
+                "labelDirectly": true,
+                "showInColorKey": true,
+                "invisible": false
+              },
+              {
+                "id": "<id:2>",
+                "type": "value",
+                "from": "--zero-baseline--",
+                "to": "2021",
+                "title": "2021",
+                "color": "#c71e1d",
+                "opacity": 1,
+                "pattern": "solid",
+                "labelDirectly": false,
+                "showInColorKey": true,
+                "invisible": false
+              }
+            ],
+            "group-by-column": true,
+            "show-group-labels": true,
+            "value-label-alignment": "right",
+            "label-alignment": "left",
+            "block-labels": false,
+            "sharing": {
+              "enabled": true
+            }
+          },
+          "data": {
+            "column-format": {
+              "2021": {
+                "type": "number",
+                "number-format": "auto",
+                "number-divisor": 0
+              },
+              "Approval": {
+                "type": "number",
+                "number-prepend": "",
+                "number-append": "%",
+                "number-format": "auto",
+                "number-divisor": 0
+              },
+              "Low": {
+                "type": "number",
+                "number-format": "auto",
+                "number-divisor": 0
+              },
+              "High": {
+                "type": "number",
+                "number-format": "auto",
+                "number-divisor": 0
+              }
+            }
+          },
+          "axes": {
+            "labels": "Group",
+            "bars": "Approval",
+            "groups": "Age"
+          },
+          "publish": {
+            "blocks": {
+              "get-the-data": true,
+              "download-image": true,
+              "download-pdf": false,
+              "download-svg": false,
+              "embed": true
+            }
+          }
+        }
+      }
+    },
+    {
+      "method": "PUT",
+      "path": "/charts/snp01/data",
+      "lines": [
+        "Group,Age,Approval,Low,High,2021",
+        "Under 30,Age,61,55,67,48",
+        "30 to 59,Age,47,43,51,45",
+        "60 and older,Age,38,34,42,41",
+        "Women,Sex,49,45,53,46",
+        "Men,Sex,44,40,48,43"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/charts/snp01?openComments=true"
+    }
+  ]
+}

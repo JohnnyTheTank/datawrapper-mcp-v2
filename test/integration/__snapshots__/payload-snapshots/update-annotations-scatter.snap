@@ -1,0 +1,59 @@
+{
+  "tool": "update_chart",
+  "on": "gallery-wealth-health",
+  "requests": [
+    {
+      "method": "GET",
+      "path": "/charts/snp01?openComments=true"
+    },
+    {
+      "method": "GET",
+      "path": "/charts/snp01/data"
+    },
+    {
+      "method": "PATCH",
+      "path": "/charts/snp01",
+      "body": {
+        "metadata": {
+          "visualize": {
+            "custom-lines": "y=75 @color:#888888 @dotted",
+            "text-annotations": [
+              {
+                "id": "<id:1>",
+                "text": "Rich but shorter lives",
+                "position": {
+                  "yAxis": "y",
+                  "x": "58487",
+                  "y": "78"
+                },
+                "dx": 0,
+                "dy": 30,
+                "bg": false,
+                "width": 20,
+                "align": "tc",
+                "bold": false,
+                "italic": false,
+                "underline": false,
+                "size": 14,
+                "showMobile": true,
+                "showDesktop": true,
+                "mobileFallback": true,
+                "connectorLine": {
+                  "enabled": true,
+                  "type": "straight",
+                  "circle": false,
+                  "stroke": 1,
+                  "arrowHead": "lines",
+                  "circleStyle": "solid",
+                  "circleRadius": 15,
+                  "inheritColor": false,
+                  "targetPadding": 4
+                }
+              }
+            ]
+          }
+        }
+      }
+    }
+  ]
+}

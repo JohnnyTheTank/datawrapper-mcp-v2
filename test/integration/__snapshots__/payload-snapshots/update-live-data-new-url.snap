@@ -1,0 +1,33 @@
+{
+  "tool": "update_chart",
+  "on": "lines-live-data",
+  "requests": [
+    {
+      "method": "GET",
+      "path": "/charts/snp01?openComments=true"
+    },
+    {
+      "method": "GET",
+      "path": "/charts/snp01?openComments=true"
+    },
+    {
+      "method": "PATCH",
+      "path": "/charts/snp01",
+      "body": {
+        "title": "River level at Düsseldorf",
+        "externalData": "https://data.example.org/rhine/duesseldorf.csv",
+        "metadata": {
+          "data": {
+            "upload-method": "external-data",
+            "external-data": "https://data.example.org/rhine/duesseldorf.csv",
+            "use-datawrapper-cdn": true
+          }
+        }
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/charts/snp01/data/refresh"
+    }
+  ]
+}

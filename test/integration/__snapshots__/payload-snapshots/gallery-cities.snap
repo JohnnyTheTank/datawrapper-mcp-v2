@@ -1,0 +1,228 @@
+{
+  "tool": "create_chart",
+  "requests": [
+    {
+      "method": "POST",
+      "path": "/charts",
+      "body": {
+        "title": "Berlin has almost twice as many people as Hamburg",
+        "type": "d3-maps-symbols",
+        "metadata": {
+          "describe": {
+            "intro": "Cities with 100,000+ inhabitants, 31 December 2025",
+            "source-name": "Destatis via Wikidata",
+            "source-url": "https://www.destatis.de/DE/Themen/Laender-Regionen/Regionales/Gemeindeverzeichnis/_inhalt.html",
+            "number-format": "0,0"
+          },
+          "visualize": {
+            "basemap": "germany-states",
+            "labels": {
+              "enabled": true,
+              "type": "places",
+              "places": [
+                {
+                  "text": "Berlin",
+                  "x": 13.38,
+                  "y": 52.52,
+                  "type": "point",
+                  "align": "tr",
+                  "custom": true,
+                  "visible": true,
+                  "inverted": false
+                },
+                {
+                  "text": "Hamburg",
+                  "x": 10,
+                  "y": 53.55,
+                  "type": "point",
+                  "align": "tr",
+                  "custom": true,
+                  "visible": true,
+                  "inverted": false
+                },
+                {
+                  "text": "München",
+                  "x": 11.58,
+                  "y": 48.14,
+                  "type": "point",
+                  "align": "tr",
+                  "custom": true,
+                  "visible": true,
+                  "inverted": false
+                },
+                {
+                  "text": "Köln",
+                  "x": 6.96,
+                  "y": 50.94,
+                  "type": "point",
+                  "align": "tr",
+                  "custom": true,
+                  "visible": true,
+                  "inverted": false
+                }
+              ],
+              "max": 4
+            },
+            "symbol-shape": "spike",
+            "max-size": 70,
+            "symbol-opacity": 0.8,
+            "symbol-color": "#c71e1d",
+            "legends": {
+              "color": {
+                "enabled": true,
+                "reverse": false,
+                "interactive": false,
+                "title": "",
+                "size": 170,
+                "labels": "ranges",
+                "orientation": "horizontal",
+                "position": "above",
+                "labelMin": "low",
+                "labelCenter": "medium",
+                "labelMax": "high",
+                "offsetX": 0,
+                "offsetY": 0,
+                "customLabels": [],
+                "hideItems": [],
+                "titleEnabled": false,
+                "labelFormat": "0,0"
+              },
+              "size": {
+                "enabled": true,
+                "position": "inside-left-bottom",
+                "type": "stacked",
+                "valuesSetting": "custom",
+                "values": [500000, 1000000, 3000000],
+                "titleEnabled": false,
+                "title": null,
+                "titlePosition": "left",
+                "titleWidth": 200,
+                "labelFormat": "auto",
+                "labelPosition": "right",
+                "offsetX": 0,
+                "offsetY": 0,
+                "divergingTitle": {
+                  "positive": "",
+                  "negative": ""
+                },
+                "showValues": true
+              }
+            }
+          },
+          "data": {
+            "column-format": {
+              "lat": {
+                "type": "number",
+                "number-format": "0,0"
+              },
+              "lon": {
+                "type": "number",
+                "number-format": "0,0"
+              },
+              "Population": {
+                "type": "number",
+                "number-format": "0,0"
+              }
+            }
+          },
+          "axes": {
+            "lat": "lat",
+            "lon": "lon",
+            "area": "Population",
+            "labels": "City"
+          }
+        }
+      }
+    },
+    {
+      "method": "PUT",
+      "path": "/charts/snp01/data",
+      "lines": [
+        "City,lat,lon,Population",
+        "Berlin,52.5167,13.3833,3700577",
+        "Hamburg,53.55,10,1869473",
+        "München,48.1375,11.575,1505036",
+        "Köln,50.9422,6.9578,1025523",
+        "Frankfurt am Main,50.1106,8.6822,760656",
+        "Düsseldorf,51.2256,6.7767,619444",
+        "Leipzig,51.3406,12.3747,615932",
+        "Stuttgart,48.7775,9.18,609365",
+        "Dortmund,51.5139,7.4653,600880",
+        "Bremen,53.0758,8.8072,588413",
+        "Essen,51.4508,7.0131,573618",
+        "Dresden,51.0493,13.7381,562764",
+        "Nürnberg,49.4539,11.0775,531159",
+        "Hannover,52.3744,9.7386,522803",
+        "Duisburg,51.4322,6.7611,500810",
+        "Bochum,51.4833,7.2167,358880",
+        "Wuppertal,51.2667,7.1833,357243",
+        "Bielefeld,52.0167,8.5333,331419",
+        "Bonn,50.7353,7.1022,323587",
+        "Mannheim,49.4878,8.4661,319536",
+        "Karlsruhe,49.0167,8.4,309247",
+        "Münster,51.9625,7.6256,306368",
+        "Augsburg,48.3689,10.8978,301786",
+        "Wiesbaden,50.0825,8.24,288584",
+        "Mönchengladbach,51.2,6.4333,267176",
+        "Gelsenkirchen,51.5103,7.0942,266199",
+        "Aachen,50.7762,6.0838,263703",
+        "Braunschweig,52.2692,10.5211,252811",
+        "Kiel,54.3233,10.1394,251842",
+        "Chemnitz,50.8324,12.9189,247252",
+        "Magdeburg,52.1316,11.64,244494",
+        "Freiburg im Breisgau,47.995,7.85,238299",
+        "Krefeld,51.3333,6.5667,230738",
+        "Halle (Saale),51.4828,11.9697,226186",
+        "Mainz,49.9994,8.2736,223888",
+        "Erfurt,50.9781,11.0289,217159",
+        "Lübeck,53.8697,10.6864,217061",
+        "Oberhausen,51.4699,6.8514,213178",
+        "Rostock,54.0833,12.1333,204929",
+        "Kassel,51.3158,9.4979,196799",
+        "Hagen,51.3594,7.475,189983",
+        "Potsdam,52.4009,13.0591,185137",
+        "Saarbrücken,49.2333,7,182859",
+        "Hamm,51.6814,7.8192,179108",
+        "Ludwigshafen am Rhein,49.4811,8.4353,177355",
+        "Oldenburg,53.1439,8.2139,177055",
+        "Mülheim an der Ruhr,51.4275,6.8825,171674",
+        "Leverkusen,51.0333,6.9833,168299",
+        "Darmstadt,49.8667,8.65,168253",
+        "Osnabrück,52.2789,8.0431,166257",
+        "Solingen,51.1719,7.0847,164621",
+        "Herne,51.5426,7.219,156266",
+        "Heidelberg,49.4094,8.6947,156092",
+        "Paderborn,51.7167,8.7667,155906",
+        "Neuss,51.2003,6.6939,153767",
+        "Regensburg,49.0167,12.0833,151517",
+        "Ingolstadt,48.7631,11.425,140799",
+        "Pforzheim,48.8909,8.703,134422",
+        "Würzburg,49.7944,9.9294,133753",
+        "Offenbach am Main,50.1,8.7667,133195",
+        "Heilbronn,49.1404,9.218,132516",
+        "Fürth,49.4783,10.9903,131344",
+        "Göttingen,51.5339,9.9356,130521",
+        "Ulm,48.3986,9.9911,130288",
+        "Wolfsburg,52.4231,10.7872,129813",
+        "Reutlingen,48.4833,9.2167,119040",
+        "Bremerhaven,53.55,8.5833,118502",
+        "Bottrop,51.5232,6.9253,118482",
+        "Erlangen,49.5925,11.005,116450",
+        "Recklinghausen,51.6167,7.2,114851",
+        "Remscheid,51.1799,7.1944,113333",
+        "Koblenz,50.3597,7.5978,113020",
+        "Bergisch Gladbach,50.9917,7.1367,111174",
+        "Jena,50.9272,11.5864,109353",
+        "Trier,49.7557,6.6394,105054",
+        "Salzgitter,52.1503,10.3593,104433",
+        "Siegen,50.8756,8.0167,102450",
+        "Moers,51.4592,6.6197,101298",
+        "Kaiserslautern,49.4447,7.7689,100247"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/charts/snp01?openComments=true"
+    }
+  ]
+}

@@ -1,0 +1,47 @@
+{
+  "tool": "update_chart",
+  "on": "grouped-columns",
+  "requests": [
+    {
+      "method": "GET",
+      "path": "/charts/snp01?openComments=true"
+    },
+    {
+      "method": "PATCH",
+      "path": "/charts/snp01",
+      "body": {
+        "metadata": {
+          "visualize": {
+            "color-category": {
+              "map": {
+                "Wholesale": "#e0a339"
+              },
+              "categoryOrder": [],
+              "categoryLabels": {},
+              "excludeFromKey": []
+            },
+            "color-by-column": true
+          },
+          "data": {
+            "transpose": true
+          }
+        }
+      }
+    },
+    {
+      "method": "PUT",
+      "path": "/charts/snp01/data",
+      "lines": [
+        "Quarter,Stores,Online,Wholesale",
+        "Q1,41.2,28.4,9.1",
+        "Q2,43.8,31.9,9.4",
+        "Q3,40.1,36.5,8.8",
+        "Q4,44.6,49.3,10.2"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/charts/snp01?openComments=true"
+    }
+  ]
+}

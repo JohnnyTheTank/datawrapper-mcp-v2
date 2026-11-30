@@ -1,0 +1,57 @@
+{
+  "tool": "update_chart",
+  "on": "gallery-budget",
+  "requests": [
+    {
+      "method": "GET",
+      "path": "/charts/snp01?openComments=true"
+    },
+    {
+      "method": "GET",
+      "path": "/charts/snp01/data"
+    },
+    {
+      "method": "PATCH",
+      "path": "/charts/snp01",
+      "body": {
+        "metadata": {
+          "visualize": {
+            "color-category": {
+              "map": {
+                "Receipts": "#15607a",
+                "Outlays": "#e0a339"
+              }
+            },
+            "custom-range-y": [
+              "",
+              35
+            ],
+            "lines": {
+              "Receipts": {
+                "symbols": {
+                  "enabled": true,
+                  "on": "last",
+                  "size": 3
+                },
+                "colorKey": true,
+                "directLabel": false,
+                "width": "style2"
+              },
+              "Outlays": {
+                "symbols": {
+                  "enabled": true,
+                  "on": "last",
+                  "size": 3
+                },
+                "colorKey": true,
+                "directLabel": false,
+                "width": "style2"
+              }
+            },
+            "interpolation": "step-after"
+          }
+        }
+      }
+    }
+  ]
+}
