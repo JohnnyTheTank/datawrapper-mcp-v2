@@ -322,6 +322,8 @@ describe("OAuth 2.1 authorization server", () => {
     const res = await req("/stats", { headers: { authorization: "Bearer stats-secret" } });
     expect(res.status).toBe(200);
     const body = await res.json();
+    expect(body.instance).toMatch(/^[0-9a-f-]{36}$/);
+    expect(Date.parse(body.startedAt)).not.toBeNaN();
     const today = body.days[0];
     expect(today.users).toBe(1);
     expect(today.toolCalls).toBe(1);

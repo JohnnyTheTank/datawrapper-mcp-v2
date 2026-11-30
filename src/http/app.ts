@@ -327,6 +327,8 @@ export function createHttpApp(config: Config, opts: HttpOptions) {
         timezone: "UTC",
         note: "Anonymous counts. users = distinct users per day; countries and clients count distinct users; countries with fewer users than minCountryUsers are merged into 'other'.",
         minCountryUsers: opts.stats.minCountryUsers,
+        instance: opts.stats.instance,
+        startedAt: opts.stats.startedAt,
         days: opts.stats
           .report(Number.isFinite(days) ? days : 30)
           .map(({ date, stats }) => ({ date, ...stats })),

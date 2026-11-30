@@ -12,15 +12,39 @@ concurrency:
   group: deploy-fly
   cancel-in-progress: false
 
+env:
+  IMAGE: registry.fly.io/datawrapper-mcp-v2:deploy-${{ github.run_id }}-${{ github.run_attempt }}
+
 jobs:
+  # Build first, so the stats snapshot below is taken as close to the switch-over as possible.
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: superfly/flyctl-actions/setup-flyctl@ed8efb33836e8b2096c7fd3ba1c8afe303ebbff1 # 1.6
+      - run: flyctl deploy --remote-only --build-only --push --image-label "${IMAGE##*:}"
+        env:
+          FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
+
+  # The running server keeps its usage counts only in memory: save them before it is replaced.
+  stats:
+    needs: build
+    permissions:
+      contents: write
+    uses: ./.github/workflows/stats.yml
+    secrets:
+      STATS_TOKEN: ${{ secrets.STATS_TOKEN }}
+      STATS_ENC_KEY: ${{ secrets.STATS_ENC_KEY }}
+
   deploy:
+    needs: [build, stats]
     runs-on: ubuntu-latest
     environment: production
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: superfly/flyctl-actions/setup-flyctl@ed8efb33836e8b2096c7fd3ba1c8afe303ebbff1 # 1.6
       # One machine only: in-memory rate limits and single-use OAuth codes must not be split across instances.
-      - run: flyctl deploy --remote-only --ha=false
+      - run: flyctl deploy --image "$IMAGE" --ha=false
         env:
           FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
       - name: Smoke test

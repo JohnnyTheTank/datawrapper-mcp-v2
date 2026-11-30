@@ -1,0 +1,56 @@
+name: Collect usage stats
+
+# The server keeps its anonymous daily counts only in memory. This job copies them from GET /stats
+# into an encrypted file on the `stats` branch (scripts/collect-stats.ts), hourly and right before
+# every deploy (deploy.yml calls it), so they survive restarts.
+# Secrets: STATS_TOKEN (same value as on Fly), STATS_ENC_KEY (openssl rand -base64 32).
+
+on:
+  schedule:
+    - cron: "17 * * * *"
+  workflow_dispatch:
+  workflow_call:
+    secrets:
+      STATS_TOKEN:
+        required: true
+      STATS_ENC_KEY:
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    # One writer on the stats branch at a time (hourly run vs. pre-deploy run).
+    concurrency:
+      group: stats-branch
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+      - name: Check out the stats branch
+        run: |
+          if git ls-remote --exit-code --heads origin stats >/dev/null; then
+            git fetch --depth=1 origin stats
+            git worktree add -B stats stats-data origin/stats
+          else
+            git worktree add --orphan -b stats stats-data
+          fi
+      - name: Collect
+        run: node scripts/collect-stats.ts collect --file stats-data/stats.json.enc
+        env:
+          STATS_TOKEN: ${{ secrets.STATS_TOKEN }}
+          STATS_ENC_KEY: ${{ secrets.STATS_ENC_KEY }}
+      - name: Commit
+        working-directory: stats-data
+        run: |
+          git add stats.json.enc
+          if git diff --cached --quiet; then exit 0; fi
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+            commit -q -m "Update usage stats"
+          git push origin HEAD:stats

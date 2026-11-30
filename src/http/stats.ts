@@ -12,7 +12,7 @@
  *
  * Optionally the per-day counts are persisted to a JSON file (STATS_FILE).
  */
-import { createHmac, randomBytes } from "node:crypto";
+import { createHmac, randomBytes, randomUUID } from "node:crypto";
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
 
@@ -87,6 +87,12 @@ interface LiveDay {
 }
 
 export class UsageStats {
+  /**
+   * Random id of this process's counters, so an external collector can tell segments apart: after
+   * a restart the counts start again from zero under a new id.
+   */
+  readonly instance = randomUUID();
+  readonly startedAt: string;
   private live: LiveDay;
   /** Finished days, plus counts for today carried over from before a restart. */
   private history: Record<string, DayStats> = {};
@@ -102,6 +108,7 @@ export class UsageStats {
     this.log = opts.log ?? ((l) => console.error(l));
     this.minCountryUsers = Math.max(1, opts.minCountryUsers ?? 5);
     this.retainDays = opts.retainDays ?? 400;
+    this.startedAt = this.now().toISOString();
     this.live = this.newDay(utcDay(this.now()));
     if (opts.file) this.load(opts.file);
   }
