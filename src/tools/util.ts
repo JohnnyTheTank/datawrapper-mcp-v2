@@ -20,6 +20,15 @@ export interface ToolEnv {
   client: () => DatawrapperClient;
 }
 
+/** The caller's `cacheScope`, or undefined when no token is available (then no tool reaches the API). */
+export function scopeOf(env: Pick<ToolEnv, "client">): string | undefined {
+  try {
+    return env.client().cacheScope;
+  } catch {
+    return undefined;
+  }
+}
+
 export type ToolResult = CallToolResult;
 
 export function text(t: string, extra: Partial<CallToolResult> = {}): CallToolResult {
@@ -51,6 +60,45 @@ export function withMessage<R extends CallToolResult | InputRequiredResult>(r: R
     .trim();
   return message ? ({ ...res, structuredContent: { ...sc, message } } as R) : r;
 }
+
+const SIGN_IN_TTL_MS = 6 * 60 * 1000; // the links are valid for 5 minutes
+const SIGN_INS_PER_USER = 20;
+/** Per user (`cacheScope`): secrets of the one-time sign-in links issued lately → expiry time. */
+const signInSecrets = new Map<string, Map<string, number>>();
+
+/**
+ * Remember the secret parts of a one-time sign-in link (open_in_editor) for as long as it works.
+ * Short strings are skipped: they could match ordinary text.
+ */
+export function rememberSignInSecrets(scope: string, secrets: (string | undefined)[], now = Date.now()) {
+  for (const [s, mine] of signInSecrets) {
+    for (const [secret, expires] of mine) if (expires <= now) mine.delete(secret);
+    if (!mine.size) signInSecrets.delete(s);
+  }
+  // A flood of users cannot grow the map without bound: the oldest users go first.
+  while (signInSecrets.size >= 5000) signInSecrets.delete(signInSecrets.keys().next().value!);
+  const mine = signInSecrets.get(scope) ?? new Map<string, number>();
+  for (const secret of secrets) if (secret && secret.length >= 16) mine.set(secret, now + SIGN_IN_TTL_MS);
+  while (mine.size > SIGN_INS_PER_USER) mine.delete(mine.keys().next().value!);
+  if (mine.size) signInSecrets.set(scope, mine);
+}
+
+/** Does a tool call carry a sign-in link that was issued to this user and may still work? */
+export function carriesSignInSecret(scope: string, args: unknown, now = Date.now()): boolean {
+  const mine = signInSecrets.get(scope);
+  if (!mine) return false;
+  let haystack: string | undefined;
+  for (const [secret, expires] of mine) {
+    if (expires <= now) continue;
+    haystack ??= JSON.stringify(args) ?? "";
+    // Also when the link was percent-encoded into another URL.
+    if (haystack.includes(secret) || haystack.includes(encodeURIComponent(secret))) return true;
+  }
+  return false;
+}
+
+export const SIGN_IN_LINK_REFUSED =
+  "Nothing done: this call contains a one-time sign-in link from open_in_editor. The link signs into the user's Datawrapper account and is for the user alone, so it is not written into charts, comments or URLs. Use the plain editor URL (https://app.datawrapper.de/…) instead.";
 
 /** Wrap a handler so every failure becomes a model-readable isError result. */
 export function safe<A, R extends CallToolResult | InputRequiredResult>(
@@ -136,6 +184,43 @@ export const userConfirmed = z
   .describe(
     "true means the user explicitly approved this exact action in the conversation; it then counts as the confirmation and no client dialog is shown. Without it, clients with elicitation show a confirmation dialog.",
   );
+
+/** Charts are looked up one by one to see where they are now; above this number the user is asked anyway. */
+const TEAM_CHECK_MAX = 25;
+
+/** A team or workspace named as the destination of a move or copy ("your personal charts" is none). */
+export function teamTarget(teamId: string | null | undefined, workspace: string | undefined): string {
+  return [typeof teamId === "string" ? `team "${teamId}"` : "", workspace ? `workspace "${workspace}"` : ""]
+    .filter(Boolean)
+    .join(" in ");
+}
+
+/**
+ * Would the call bring charts into a team or workspace they are not in yet? Its members then see
+ * (and can edit) them, so that is a confirmed step. Charts that already are there need none.
+ */
+export async function entersOtherTeam(
+  c: DatawrapperClient,
+  ids: string[],
+  teamId: string | null | undefined,
+  workspace: string | undefined,
+  signal: AbortSignal,
+): Promise<boolean> {
+  if (typeof teamId !== "string" && !workspace) return false;
+  if (ids.length > TEAM_CHECK_MAX) return true;
+  for (let i = 0; i < ids.length; i += 5) {
+    const charts = await Promise.all(ids.slice(i, i + 5).map((id) => c.getChart(id, signal)));
+    if (
+      charts.some(
+        (ch) =>
+          (typeof teamId === "string" && ch.organizationId !== teamId) ||
+          (!!workspace && ch.workspace !== workspace),
+      )
+    )
+      return true;
+  }
+  return false;
+}
 
 /** Copies of more charts than this in one call ask for confirmation (each copy costs a create). */
 export const BULK_COPY_CONFIRM_ABOVE = 5;

@@ -9,7 +9,9 @@ import { measureTools } from "../../scripts/tool-budget.js";
  * 2.5.3 had 155,027 characters (no output schemas). `full` repeats the nested schemas of
  * create_chart in update_chart, `compact` names their fields instead (DW_TOOL_SCHEMA).
  */
-const MAX_TOTAL = { full: 167_000, compact: 117_500 };
+// Raised by about 1,500 for the confirmations of the security audit after 2.5.3 (open_in_editor,
+// moves and copies into another team).
+const MAX_TOTAL = { full: 168_000, compact: 118_600 };
 const MAX_OUTPUT_SCHEMAS = 11_000;
 const MAX_INSTRUCTIONS = 2_600;
 /** No tool besides the two chart builders may grow large unnoticed. */

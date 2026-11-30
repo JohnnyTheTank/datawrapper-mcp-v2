@@ -100,6 +100,7 @@ describe("maps: region column", () => {
   it("keys the map by the column that matches the basemap best, not the first text column", async () => {
     const client = {
       baseUrl: "https://fake.river.test/v3",
+      cacheScope: "river-region-column",
       basemaps: async () => [
         {
           id: "brazil-municipalities",
@@ -131,6 +132,7 @@ describe("maps: region column", () => {
 
 const mapClient = {
   baseUrl: "https://fake.patterns.test/v3",
+  cacheScope: "river-patterns",
   basemaps: async () => [
     { id: "test-states", label: "Test states", keys: [{ value: "name", label: "Name" }] },
   ],

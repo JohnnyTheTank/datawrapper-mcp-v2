@@ -195,11 +195,16 @@ describe("OAuth 2.1 authorization server", () => {
     const noPkce = await req(
       `/authorize?${new URLSearchParams({ response_type: "code", client_id, redirect_uri: REDIRECT })}`,
     );
-    expect(new URL(noPkce.headers.get("location")!).searchParams.get("error")).toBe("invalid_request");
+    // A self-registered client gets an error page, not a redirect to the address it registered.
+    expect(noPkce.status).toBe(400);
+    expect(noPkce.headers.get("location")).toBeNull();
+    expect(await noPkce.text()).toContain("PKCE with S256 is required");
     const wrongRes = await req(
       `/authorize?${new URLSearchParams({ response_type: "code", client_id, redirect_uri: REDIRECT, code_challenge: "x".repeat(43), code_challenge_method: "S256", resource: "https://other.example/mcp" })}`,
     );
-    expect(new URL(wrongRes.headers.get("location")!).searchParams.get("error")).toBe("invalid_target");
+    expect(wrongRes.status).toBe(400);
+    expect(wrongRes.headers.get("location")).toBeNull();
+    expect(await wrongRes.text()).toContain("resource must be");
     const forged = await req(
       `/authorize?${new URLSearchParams({ response_type: "code", client_id: "forged", redirect_uri: REDIRECT, code_challenge: "x", code_challenge_method: "S256" })}`,
     );

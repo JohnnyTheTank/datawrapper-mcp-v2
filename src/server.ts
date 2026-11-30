@@ -24,7 +24,15 @@ import { registerMapTools } from "./tools/maps.js";
 import { registerOrganizeTools } from "./tools/organize.js";
 import { conformOutput, outputSchemaFor } from "./tools/output.js";
 import { registerPublishTools } from "./tools/publish.js";
-import { CHART_ID_RE, safe, type ToolEnv, text } from "./tools/util.js";
+import {
+  CHART_ID_RE,
+  carriesSignInSecret,
+  SIGN_IN_LINK_REFUSED,
+  safe,
+  scopeOf,
+  type ToolEnv,
+  text,
+} from "./tools/util.js";
 
 export const SERVER_NAME = "datawrapper";
 
@@ -124,10 +132,12 @@ export async function createServer(deps: ServerDeps, reqCtx: McpRequestContext):
   // and the tools listed in OUTPUT_SHAPES get their output schema here: one place that makes every
   // result fit the schema before the SDK checks it (see src/tools/output.ts).
   const register = server.registerTool.bind(server);
+  // No tool takes a one-time sign-in link issued to this user as input (see open_in_editor): a
+  // model that follows text planted in a chart or comment cannot pass the link on through a tool.
   server.registerTool = ((
     name: string,
     config: { title?: string; annotations?: Record<string, unknown> },
-    cb: (args: unknown, ctx: unknown) => Promise<{ content?: unknown }>,
+    cb: (args: unknown, ctx: unknown) => unknown,
   ) => {
     const outputSchema = outputSchemaFor(name);
     return register(
@@ -137,9 +147,12 @@ export async function createServer(deps: ServerDeps, reqCtx: McpRequestContext):
         annotations: { title: config.title, ...config.annotations },
         ...(outputSchema ? { outputSchema } : {}),
       } as never,
-      (outputSchema
-        ? async (args: unknown, ctx: unknown) => conformOutput(name, outputSchema, await cb(args, ctx))
-        : cb) as never,
+      (async (args: unknown, ctx: unknown) => {
+        const scope = scopeOf(env);
+        if (scope && carriesSignInSecret(scope, args)) return text(SIGN_IN_LINK_REFUSED, { isError: true });
+        const result = await cb(args, ctx);
+        return outputSchema ? conformOutput(name, outputSchema, result as object) : result;
+      }) as never,
     );
   }) as typeof server.registerTool;
 

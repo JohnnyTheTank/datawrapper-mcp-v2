@@ -13,7 +13,7 @@ import type { Context, Hono } from "hono";
 import { DatawrapperClient } from "../dw/client.js";
 import { TtlCache } from "../lib/cache.js";
 import {
-  type ClientError,
+  ClientError,
   type ResolvedClient,
   redirectAllowed,
   redirectLabel,
@@ -141,6 +141,9 @@ function redirectWith(
   const u = new URL(redirectUri);
   for (const [k, v] of Object.entries(params)) if (v !== undefined) u.searchParams.set(k, v);
   u.searchParams.set("iss", iss);
+  // The URL can carry the authorization code: keep it out of caches and Referer headers.
+  c.header("Cache-Control", "no-store");
+  c.header("Referrer-Policy", "no-referrer");
   return c.redirect(u.href, 302);
 }
 
@@ -232,7 +235,10 @@ export function mountOAuth(app: Hono, o: OAuthOptions) {
       client = await resolveClient(o.keys, q.client_id);
     } catch (e) {
       return c.html(
-        errorPage(`Unknown or invalid client: ${(e as ClientError).message}`, o.legal),
+        errorPage(
+          `Unknown or invalid client: ${e instanceof ClientError ? e.message : "the client could not be verified"}`,
+          o.legal,
+        ),
         400,
         consentHeaders(),
       );
@@ -243,38 +249,25 @@ export function mountOAuth(app: Hono, o: OAuthOptions) {
         400,
         consentHeaders(),
       );
-    // From here on errors go back to the client.
-    if (q.response_type !== "code")
-      return redirectWith(c, q.redirect_uri, { error: "unsupported_response_type", state: q.state }, iss);
-    if (!q.code_challenge || q.code_challenge_method !== "S256") {
-      return redirectWith(
-        c,
-        q.redirect_uri,
-        { error: "invalid_request", error_description: "PKCE with S256 is required", state: q.state },
-        iss,
-      );
-    }
+    // From here on errors go back to the client — if it is a known one. Anyone can register a
+    // client with a redirect of their choice, so for all others a broken request ends on an error
+    // page: a link to this server must not forward its visitor elsewhere before they have acted.
+    const reject = (error: string, description: string) =>
+      client.known
+        ? redirectWith(c, q.redirect_uri!, { error, error_description: description, state: q.state }, iss)
+        : c.html(
+            errorPage(`The app sent a sign-in request this server cannot accept: ${description}.`, o.legal),
+            400,
+            consentHeaders(),
+          );
+    if (q.response_type !== "code") return reject("unsupported_response_type", "response_type must be code");
+    if (!q.code_challenge || q.code_challenge_method !== "S256")
+      return reject("invalid_request", "PKCE with S256 is required");
     // An S256 challenge is the unpadded base64url of 32 bytes; anything else could never be met.
-    if (!/^[A-Za-z0-9_-]{43}$/.test(q.code_challenge)) {
-      return redirectWith(
-        c,
-        q.redirect_uri,
-        {
-          error: "invalid_request",
-          error_description: "code_challenge must be the base64url SHA-256 of the code_verifier",
-          state: q.state,
-        },
-        iss,
-      );
-    }
-    if (q.resource && q.resource.replace(/\/$/, "") !== resource.replace(/\/$/, "")) {
-      return redirectWith(
-        c,
-        q.redirect_uri,
-        { error: "invalid_target", error_description: `resource must be ${resource}`, state: q.state },
-        iss,
-      );
-    }
+    if (!/^[A-Za-z0-9_-]{43}$/.test(q.code_challenge))
+      return reject("invalid_request", "code_challenge must be the base64url SHA-256 of the code_verifier");
+    if (q.resource && q.resource.replace(/\/$/, "") !== resource.replace(/\/$/, ""))
+      return reject("invalid_target", `resource must be ${resource}`);
     const req: AuthRequest = {
       client_id: q.client_id,
       redirect_uri: q.redirect_uri,
