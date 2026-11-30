@@ -1,6 +1,6 @@
 # Changelog — Datawrapper MCP V2
 
-## Unreleased
+## 2.3.0 — 2026-11-30
 
 ### Hosting and deploy
 
