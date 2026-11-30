@@ -319,6 +319,12 @@ export function mountOAuth(app: Hono, o: OAuthOptions) {
       ? ((await c.req.json().catch(() => ({}))) as Record<string, string>)
       : ((await c.req.parseBody()) as Record<string, string>);
     const grant = form.grant_type;
+    // OAuth 2.1 wants public clients to send client_id here. It is checked when present; requests
+    // without it are logged (client name only) to learn which clients would break if it were required.
+    const noClientId = (cnm: string | undefined) => {
+      if (!form.client_id)
+        console.error(`[oauth] ${grant} without client_id (client: ${JSON.stringify(cnm ?? "unknown")})`);
+    };
 
     // cnm/ctry (client name, sign-in country) only feed the anonymous usage statistics.
     const issue = async (p: TokenGrant & { resource: string }) => {
@@ -361,6 +367,7 @@ export function mountOAuth(app: Hono, o: OAuthOptions) {
       } catch {
         return oauthError(c, 400, "invalid_grant", "authorization code is invalid or expired");
       }
+      noClientId(code.cnm);
       if (form.client_id && form.client_id !== code.req.client_id)
         return oauthError(c, 400, "invalid_grant", "client_id mismatch");
       if (form.redirect_uri !== code.req.redirect_uri)
@@ -397,6 +404,7 @@ export function mountOAuth(app: Hono, o: OAuthOptions) {
       } catch {
         return oauthError(c, 400, "invalid_grant", "refresh token is invalid or expired");
       }
+      noClientId(rt.cnm);
       if (form.client_id && form.client_id !== rt.cid)
         return oauthError(c, 400, "invalid_grant", "client_id mismatch");
       // Refresh tokens issued before the lifetime cap carry no sign-in time: their own issue time starts it.

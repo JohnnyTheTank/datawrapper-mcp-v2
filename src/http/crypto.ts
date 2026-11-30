@@ -2,27 +2,44 @@
  * Stateless OAuth artefacts. Authorization codes, access and refresh tokens are JWE
  * (dir + A256GCM): they carry the user's Datawrapper token encrypted, so the server needs no
  * database and scales horizontally. DCR client ids are signed (HS256) so they cannot be forged.
+ *
+ * Key rotation: new artefacts always use the current secret; artefacts sealed with one of the
+ * previous secrets (OAUTH_SECRET_PREVIOUS) are still accepted, so rotating logs nobody out.
  */
 import { hkdfSync } from "node:crypto";
-import { EncryptJWT, jwtDecrypt, jwtVerify, SignJWT } from "jose";
+import { EncryptJWT, errors, jwtDecrypt, jwtVerify, SignJWT } from "jose";
 
 export type TokenKind = "code" | "access" | "refresh" | "authreq";
 
-export interface TokenKeys {
+export interface KeyPair {
   enc: Uint8Array;
   sig: Uint8Array;
-  issuer: string;
 }
 
-export function deriveKeys(secret: string, issuer: string): TokenKeys {
+export interface TokenKeys extends KeyPair {
+  issuer: string;
+  /** Keys of earlier secrets, newest first: still accepted, never used for new artefacts. */
+  previous: KeyPair[];
+}
+
+function deriveKeyPair(secret: string, name: string): KeyPair {
   if (!secret || Buffer.byteLength(secret) < 32) {
-    throw new Error("OAUTH_SECRET must be at least 32 bytes (generate one with `openssl rand -base64 32`).");
+    throw new Error(`${name} must be at least 32 bytes (generate one with \`openssl rand -base64 32\`).`);
   }
   const ikm = Buffer.from(secret);
   return {
     enc: new Uint8Array(hkdfSync("sha256", ikm, "datawrapper-mcp", "jwe-a256gcm", 32)),
     sig: new Uint8Array(hkdfSync("sha256", ikm, "datawrapper-mcp", "jws-hs256", 32)),
+  };
+}
+
+export function deriveKeys(secret: string, issuer: string, previousSecrets: string[] = []): TokenKeys {
+  return {
+    ...deriveKeyPair(secret, "OAUTH_SECRET"),
     issuer,
+    previous: previousSecrets
+      .filter((p) => p !== secret)
+      .map((p) => deriveKeyPair(p, "Every OAUTH_SECRET_PREVIOUS entry")),
   };
 }
 
@@ -40,12 +57,27 @@ export async function seal(
     .encrypt(keys.enc);
 }
 
+/** Only the algorithms `seal` uses are accepted. */
+const DECRYPT_OPTIONS = { keyManagementAlgorithms: ["dir"], contentEncryptionAlgorithms: ["A256GCM"] };
+
 export async function unseal<T extends Record<string, unknown>>(
   keys: TokenKeys,
   kind: TokenKind,
   token: string,
 ): Promise<T & { exp: number }> {
-  const { payload } = await jwtDecrypt(token, keys.enc, { issuer: keys.issuer });
+  let payload: Record<string, unknown> | undefined;
+  let lastError: unknown;
+  for (const { enc } of [keys, ...keys.previous]) {
+    try {
+      ({ payload } = await jwtDecrypt(token, enc, { issuer: keys.issuer, ...DECRYPT_OPTIONS }));
+      break;
+    } catch (e) {
+      lastError = e;
+      // Only a wrong key moves on to the next one; an expired or malformed token fails right away.
+      if (!(e instanceof errors.JWEDecryptionFailed)) throw e;
+    }
+  }
+  if (!payload) throw lastError;
   if (payload.knd !== kind) throw new Error(`expected a ${kind} token`);
   return payload as unknown as T & { exp: number };
 }
@@ -65,12 +97,13 @@ export async function verifyClientId(
   keys: TokenKeys,
   clientId: string,
 ): Promise<{ redirect_uris: string[]; client_name?: string } | undefined> {
-  try {
-    const { payload } = await jwtVerify(clientId, keys.sig, { issuer: keys.issuer, algorithms: ["HS256"] });
-    return { redirect_uris: (payload.ru as string[]) ?? [], client_name: payload.cn as string | undefined };
-  } catch {
-    return undefined;
+  for (const { sig } of [keys, ...keys.previous]) {
+    try {
+      const { payload } = await jwtVerify(clientId, sig, { issuer: keys.issuer, algorithms: ["HS256"] });
+      return { redirect_uris: (payload.ru as string[]) ?? [], client_name: payload.cn as string | undefined };
+    } catch {}
   }
+  return undefined;
 }
 
 /** A JWE compact token has 5 dot-separated parts; Datawrapper API tokens have none. */

@@ -1,5 +1,9 @@
 name: Deploy
 
+# Deploys to Fly.io on every published release (in parallel to release.yml, which publishes to npm)
+# or by hand. Nothing reaches Fly before lint, typecheck, build and tests pass on that commit.
+# FLY_API_TOKEN is only read in jobs of the `production` environment.
+
 on:
   release:
     types: [published]
@@ -16,9 +20,25 @@ env:
   IMAGE: registry.fly.io/datawrapper-mcp-v2:deploy-${{ github.run_id }}-${{ github.run_attempt }}
 
 jobs:
-  # Build first, so the stats snapshot below is taken as close to the switch-over as possible.
-  build:
+  verify:
     runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm run build
+      - run: npm test
+
+  # Build before the stats snapshot below, so it is taken as close to the switch-over as possible.
+  build:
+    needs: verify
+    runs-on: ubuntu-latest
+    environment: production
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: superfly/flyctl-actions/setup-flyctl@ed8efb33836e8b2096c7fd3ba1c8afe303ebbff1 # 1.6
@@ -27,6 +47,10 @@ jobs:
           FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
 
   # The running server keeps its usage counts only in memory: save them before it is replaced.
+  # Blue-green (fly.toml) keeps the old machine serving until the new one is healthy; what it counts
+  # after this snapshot is only in its shutdown log line ("[stats] shutdown …"). Snapshots are kept
+  # per server instance, so a collection that reaches the new machine adds a segment and never
+  # double-counts the old one.
   stats:
     needs: build
     permissions:
@@ -43,14 +67,10 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: superfly/flyctl-actions/setup-flyctl@ed8efb33836e8b2096c7fd3ba1c8afe303ebbff1 # 1.6
-      # One machine only: in-memory rate limits and single-use OAuth codes must not be split across instances.
+      # One machine only: in-memory rate limits and single-use OAuth codes must not be split across
+      # instances. The blue-green strategy in fly.toml replaces it without downtime.
       - run: flyctl deploy --image "$IMAGE" --ha=false
         env:
           FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
       - name: Smoke test
-        run: |
-          base=https://datawrapper-mcp.alpacatools.org
-          curl -fsS "$base/healthz"
-          curl -fsS "$base/.well-known/oauth-protected-resource/mcp" | grep -q '"resource"'
-          curl -fsS "$base/.well-known/oauth-authorization-server" | grep -q '"issuer"'
-          curl -fsS -o /dev/null "$base/privacy"
+        run: scripts/smoke-test.sh https://datawrapper-mcp.alpacatools.org "$(node -p 'require("./package.json").version')"

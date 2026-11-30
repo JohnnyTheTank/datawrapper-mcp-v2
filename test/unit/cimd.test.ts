@@ -3,9 +3,14 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 const dns = vi.hoisted(() => ({ addrs: [{ address: "160.79.104.10", family: 4 }] }));
 vi.mock("node:dns/promises", () => ({ lookup: async () => dns.addrs }));
 
-const { cimdTransport, isPrivateAddress, redirectMatchesClient, resolveClient, safeLookup } = await import(
-  "../../src/http/clients.js"
-);
+const {
+  CIMD_FAILURE_TTL_MS,
+  cimdTransport,
+  isPrivateAddress,
+  redirectMatchesClient,
+  resolveClient,
+  safeLookup,
+} = await import("../../src/http/clients.js");
 const { deriveKeys } = await import("../../src/http/crypto.js");
 
 const keys = deriveKeys("x".repeat(40), "https://mcp.example.com");
@@ -38,6 +43,23 @@ describe("client ID metadata documents", () => {
   it("still rejects unknown clients whose document cannot be fetched", async () => {
     respond(403, "forbidden");
     await expect(resolveClient(keys, "https://unknown-client.example/meta.json")).rejects.toThrow(/HTTP 403/);
+  });
+
+  it("remembers a failed fetch briefly instead of fetching again", async () => {
+    const url = "https://broken-client.example/meta.json";
+    const get = respond(500, "oops");
+    await expect(resolveClient(keys, url)).rejects.toThrow(/HTTP 500/);
+    await expect(resolveClient(keys, url)).rejects.toThrow(/HTTP 500/);
+    expect(get).toHaveBeenCalledTimes(1);
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(Date.now() + CIMD_FAILURE_TTL_MS + 1000);
+    respond(200, {
+      client_id: url,
+      client_name: "Fixed",
+      redirect_uris: ["https://broken-client.example/cb"],
+    });
+    expect((await resolveClient(keys, url)).name).toBe("Fixed");
+    vi.useRealTimers();
   });
 
   it("uses the live document when it can be fetched, but never marks it as known", async () => {

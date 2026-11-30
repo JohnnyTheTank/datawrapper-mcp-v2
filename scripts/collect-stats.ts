@@ -16,6 +16,11 @@
  * (replaced on every fetch), and a day's total is the sum of its instances. Distinct users who
  * used the server both before and after a restart on the same day are counted in both segments.
  *
+ * Deploys are blue-green (fly.toml): for a short time an old and a new instance run side by side.
+ * A collection may reach either; each has its own instance id and segment, so nothing is counted
+ * twice. The old instance's counts after the last pre-deploy collection are not collected; it logs
+ * them as `[stats] shutdown …` when it exits.
+ *
  * Runs on plain Node ≥ 23.6 (type stripping), no dependencies. Reads `.env` when present.
  * STATS_ENC_KEY: 32 random bytes, base64 (`openssl rand -base64 32`).
  */

@@ -417,3 +417,115 @@ describe("OAuth 2.1 authorization server", () => {
     expect((await req("/stats", { headers: { authorization: "Bearer x" } })).status).toBe(404);
   });
 });
+
+/** Registers a client and signs in; returns its client_id and the issued tokens. */
+async function signIn(req: ReturnType<typeof setup>["req"]) {
+  const reg = await req("/register", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ redirect_uris: [REDIRECT], client_name: "Test Client" }),
+  });
+  const { client_id } = (await reg.json()) as { client_id: string };
+  const { verifier, challenge } = pkce();
+  const consent = await authorize(req, client_id, challenge);
+  const code = new URL(consent.headers.get("location")!).searchParams.get("code")!;
+  const tok = await req("/token", {
+    method: "POST",
+    body: new URLSearchParams({
+      grant_type: "authorization_code",
+      code,
+      redirect_uri: REDIRECT,
+      client_id,
+      code_verifier: verifier,
+    }),
+  });
+  expect(tok.status).toBe(200);
+  return { client_id, tokens: (await tok.json()) as { access_token: string; refresh_token: string } };
+}
+
+const listTools = (req: ReturnType<typeof setup>["req"], accessToken: string) =>
+  req("/mcp", {
+    method: "POST",
+    headers: {
+      authorization: `Bearer ${accessToken}`,
+      "content-type": "application/json",
+      accept: "application/json, text/event-stream",
+    },
+    body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/list" }),
+  });
+
+describe("hosting hardening", () => {
+  it("sends HSTS only when the public URL is https", async () => {
+    const https = await setup().req("/privacy");
+    expect(https.headers.get("strict-transport-security")).toBe("max-age=31536000; includeSubDomains");
+    const config = { ...loadConfig({ ...process.env, DW_PREVIEW: "never" }), token: undefined };
+    const { app } = createHttpApp(config, { publicUrl: new URL("http://localhost:3000") });
+    const plain = await app.fetch(new Request("http://localhost:3000/privacy"));
+    expect(plain.status).toBe(200);
+    expect(plain.headers.get("strict-transport-security")).toBeNull();
+  });
+
+  it("rate-limits GET /authorize per IP, grouping IPv6 addresses per /64", async () => {
+    const { req } = setup({ trustProxyHops: 1 });
+    const get = (ip: string) =>
+      req(`/authorize?client_id=forged&redirect_uri=${encodeURIComponent(REDIRECT)}`, {
+        headers: { "x-forwarded-for": ip },
+      });
+    const statuses: number[] = [];
+    // A new address of the same /64 on every request: still one bucket.
+    for (let i = 1; i <= 31; i++) statuses.push((await get(`2001:db8:aa:bb::${i.toString(16)}`)).status);
+    expect(statuses.slice(0, 30).every((s) => s === 400)).toBe(true);
+    expect(statuses[30]).toBe(429);
+    expect((await get("2001:db8:aa:cc::1")).status).toBe(400); // another /64
+    expect((await get("198.51.100.1")).status).toBe(400);
+  });
+
+  it("keeps everyone signed in across a secret rotation (OAUTH_SECRET_PREVIOUS)", async () => {
+    const oldSecret = "o".repeat(40);
+    const newSecret = "n".repeat(40);
+    const before = setup({ oauthSecret: oldSecret });
+    const { client_id, tokens } = await signIn(before.req);
+
+    const rotated = setup({ oauthSecret: newSecret, oauthSecretPrevious: [oldSecret] });
+    expect((await listTools(rotated.req, tokens.access_token)).status).toBe(200);
+    // The client id registered under the old secret still opens the consent page.
+    await authorize(rotated.req, client_id, pkce().challenge);
+    const refreshed = await rotated.req("/token", {
+      method: "POST",
+      body: new URLSearchParams({
+        grant_type: "refresh_token",
+        refresh_token: tokens.refresh_token,
+        client_id,
+      }),
+    });
+    expect(refreshed.status).toBe(200);
+    const fresh = (await refreshed.json()) as { access_token: string };
+
+    // Once the old secret is dropped, only tokens issued after the rotation still work.
+    const after = setup({ oauthSecret: newSecret });
+    expect((await listTools(after.req, fresh.access_token)).status).toBe(200);
+    expect((await listTools(after.req, tokens.access_token)).status).toBe(401);
+  });
+
+  it("checks client_id at /token when sent and logs requests without it", async () => {
+    const { req } = setup();
+    const { client_id, tokens } = await signIn(req);
+    const refresh = (extra: Record<string, string>) =>
+      req("/token", {
+        method: "POST",
+        body: new URLSearchParams({
+          grant_type: "refresh_token",
+          refresh_token: tokens.refresh_token,
+          ...extra,
+        }),
+      });
+    const wrong = await refresh({ client_id: `${client_id}x` });
+    expect(wrong.status).toBe(400);
+    expect((await wrong.json()).error).toBe("invalid_grant");
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    expect((await refresh({})).status).toBe(200);
+    expect(log).toHaveBeenCalledWith('[oauth] refresh_token without client_id (client: "Test Client")');
+    log.mockRestore();
+    expect((await refresh({ client_id })).status).toBe(200);
+  });
+});

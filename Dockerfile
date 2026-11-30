@@ -1,15 +1,17 @@
 # syntax=docker/dockerfile:1.7
-FROM node:24-slim AS build
+# Base images are pinned by digest (reproducible builds); Dependabot (docker) proposes updates.
+FROM node:24-slim@sha256:873f586f3794f52281bd039bf02c048a0be08fde619338f9941bad1eb6b34530 AS build
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci
 COPY . .
 RUN npm run build
-# Country database for the anonymous usage statistics (DB-IP Lite, CC BY 4.0); a failed download only warns.
+# Country database for the anonymous usage statistics (DB-IP Lite, CC BY 4.0). Not pinned: DB-IP keeps
+# only the last two monthly files. A failed or implausible download only warns (countries "unknown").
 RUN mkdir -p geoip && npx tsx scripts/fetch-geoip.ts geoip/dbip-country-lite.mmdb
 RUN npm prune --omit=dev
 
-FROM gcr.io/distroless/nodejs24-debian12:nonroot
+FROM gcr.io/distroless/nodejs24-debian12:nonroot@sha256:14d42e2511532589a7c7e01a753667a74fcc96266e137e8125006b87b0c32d0a
 WORKDIR /app
 ENV NODE_ENV=production HOST=0.0.0.0 PORT=3000
 COPY --from=build /app/package.json ./

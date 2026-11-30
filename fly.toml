@@ -1,9 +1,19 @@
 # Public instance: https://datawrapper-mcp.alpacatools.org/mcp
 # Deploy: `fly deploy --ha=false` (or the Deploy workflow on a published release).
 # Secret (set once, never commit): fly secrets set OAUTH_SECRET="$(openssl rand -base64 32)"
+# Rotate it without signing users out: README → "Rotating OAUTH_SECRET" (OAUTH_SECRET_PREVIOUS).
 # Usage stats endpoint (optional): fly secrets set STATS_TOKEN="$(openssl rand -hex 24)"
 app = "datawrapper-mcp-v2"
 primary_region = "fra"
+# The server stops taking connections on SIGTERM and lets running requests finish (up to 25 s,
+# SHUTDOWN_TIMEOUT_SECONDS) before it exits; Fly kills it after kill_timeout.
+kill_signal = "SIGTERM"
+kill_timeout = "30s"
+
+# No downtime: the new machine starts next to the old one and takes over once /healthz passes;
+# then the old one gets SIGTERM and drains. Needs the health check below.
+[deploy]
+  strategy = "bluegreen"
 
 [build]
   dockerfile = "Dockerfile"

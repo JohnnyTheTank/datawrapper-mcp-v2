@@ -22,6 +22,9 @@ export interface ResolvedClient {
 }
 
 const cimdCache = new TtlCache<ResolvedClient>(60 * 60 * 1000, 500);
+/** Failed metadata fetches are remembered briefly, so retries of a broken client_id fetch nothing. */
+export const CIMD_FAILURE_TTL_MS = 60_000;
+const cimdFailures = new TtlCache<string>(CIMD_FAILURE_TTL_MS, 1000);
 
 const USER_AGENT = "datawrapper-mcp (+https://github.com/JohnnyTheTank/datawrapper-mcp-v2)";
 const CIMD_MAX_BYTES = 64 * 1024;
@@ -176,12 +179,17 @@ async function fetchCimd(url: URL): Promise<ResolvedClient> {
 
 export async function resolveClient(keys: TokenKeys, clientId: string): Promise<ResolvedClient> {
   if (/^https:\/\//.test(clientId)) {
+    const failed = cimdFailures.get(clientId);
+    if (failed !== undefined) throw new ClientError(failed);
     return cimdCache.getOrSet(clientId, async () => {
       try {
         return await fetchCimd(new URL(clientId));
       } catch (e) {
         const known = KNOWN_CLIENTS[clientId];
-        if (!known) throw e;
+        if (!known) {
+          cimdFailures.set(clientId, (e as Error).message);
+          throw e;
+        }
         console.error(
           `[oauth] client metadata fetch failed (${(e as Error).message}); using built-in document for ${clientId}`,
         );

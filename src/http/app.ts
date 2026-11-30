@@ -24,7 +24,7 @@ import {
   originValidationResponse,
   requireBearerAuth,
 } from "@modelcontextprotocol/server";
-import { Hono } from "hono";
+import { Hono, type MiddlewareHandler } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import type { Config } from "../config.js";
 import { createServer, SERVER_NAME } from "../server.js";
@@ -43,6 +43,8 @@ import {
   verifyAccessToken,
 } from "./oauth.js";
 import { type LegalLinks, privacyPage } from "./pages.js";
+import { ipRateKey, RateLimiter } from "./rate-limit.js";
+import { type DrainableServer, gracefulShutdown } from "./shutdown.js";
 import { pageCsp, SITE_CSS, setAssetVersion } from "./site.js";
 import { UsageStats } from "./stats.js";
 import { loadToolCatalog, type ToolCatalog } from "./tool-catalog.js";
@@ -50,6 +52,8 @@ import { loadToolCatalog, type ToolCatalog } from "./tool-catalog.js";
 export interface HttpOptions {
   publicUrl: URL;
   oauthSecret?: string;
+  /** Earlier secrets: tokens and client ids sealed with them stay valid; new ones use `oauthSecret`. */
+  oauthSecretPrevious?: string[];
   /**
    * Accept raw Datawrapper API tokens as Bearer. Off by default: forwarding a client's token
    * upstream is token passthrough (forbidden by the MCP auth spec) and blocks directory listing.
@@ -101,26 +105,6 @@ function sameSecret(a: string, b: string): boolean {
   return timingSafeEqual(h(a), h(b));
 }
 
-/** Simple per-key token bucket. */
-class RateLimiter {
-  private buckets = new Map<string, { tokens: number; ts: number }>();
-  constructor(private perMinute: number) {}
-  take(key: string): boolean {
-    const now = Date.now();
-    const b = this.buckets.get(key) ?? { tokens: this.perMinute, ts: now };
-    b.tokens = Math.min(this.perMinute, b.tokens + ((now - b.ts) / 60_000) * this.perMinute);
-    b.ts = now;
-    if (b.tokens < 1) {
-      this.buckets.set(key, b);
-      return false;
-    }
-    b.tokens -= 1;
-    this.buckets.set(key, b);
-    if (this.buckets.size > 10_000) this.buckets.delete(this.buckets.keys().next().value!);
-    return true;
-  }
-}
-
 export function createHttpApp(config: Config, opts: HttpOptions) {
   const base = new URL(opts.publicUrl.href.replace(/\/$/, ""));
   const resourceUrl = new URL(`${base.href.replace(/\/$/, "")}/mcp`);
@@ -134,7 +118,7 @@ export function createHttpApp(config: Config, opts: HttpOptions) {
   };
   const oauth: OAuthOptions | undefined = opts.oauthSecret
     ? {
-        keys: deriveKeys(opts.oauthSecret, base.href.replace(/\/$/, "")),
+        keys: deriveKeys(opts.oauthSecret, base.href.replace(/\/$/, ""), opts.oauthSecretPrevious),
         baseUrl: base,
         resourceUrl,
         fetch: opts.fetch,
@@ -201,6 +185,8 @@ export function createHttpApp(config: Config, opts: HttpOptions) {
   });
 
   const app = new Hono();
+  // Browsers remember to use https only when the public URL is https (not on plain-http local servers).
+  const hsts = base.protocol === "https:" ? "max-age=31536000; includeSubDomains" : undefined;
 
   // Liveness for platform health checks, which do not send our public Host header.
   app.get("/healthz", (c) => c.json({ ok: true, version: config.version }));
@@ -216,6 +202,7 @@ export function createHttpApp(config: Config, opts: HttpOptions) {
       return c.json({ error: "invalid_host", error_description: `Host ${hostname} not allowed` }, 403);
     await next();
     c.header("X-Content-Type-Options", "nosniff");
+    if (hsts) c.header("Strict-Transport-Security", hsts);
   });
 
   const serverCard = {
@@ -257,17 +244,19 @@ export function createHttpApp(config: Config, opts: HttpOptions) {
     return res ?? c.notFound();
   });
 
-  // OAuth endpoints: small bodies and a per-client-IP limit (they validate tokens against Datawrapper).
+  // OAuth endpoints: small bodies and a per-client-IP limit (they validate tokens against Datawrapper,
+  // and GET /authorize with a new https client_id fetches its metadata document).
   const authLimiter = new RateLimiter(30);
   const anthropicLimiter = new RateLimiter(600);
   app.use("/authorize", bodyLimit({ maxSize: 16 * 1024 }));
   app.use("/token", bodyLimit({ maxSize: 16 * 1024 }));
   app.use("/register", bodyLimit({ maxSize: 16 * 1024 }));
-  app.on("POST", ["/authorize", "/token", "/register"], async (c, next) => {
+  const limitAuth: MiddlewareHandler = async (c, next) => {
     const ip = clientIp(c, trustProxyHops);
+    const route = `${c.req.method} ${c.req.path}`;
     const allowed = isAnthropicEgress(ip)
-      ? anthropicLimiter.take(`${c.req.path}:anthropic`)
-      : authLimiter.take(`${c.req.path}:${ip}`);
+      ? anthropicLimiter.take(`${route}:anthropic`)
+      : authLimiter.take(`${route}:${ipRateKey(ip)}`);
     if (!allowed) {
       return c.json(
         { error: "slow_down", error_description: "Too many requests; try again in a minute." },
@@ -276,7 +265,9 @@ export function createHttpApp(config: Config, opts: HttpOptions) {
       );
     }
     await next();
-  });
+  };
+  app.on("POST", ["/authorize", "/token", "/register"], limitAuth);
+  app.get("/authorize", limitAuth);
   if (oauth) mountOAuth(app, oauth);
 
   const mcpBodyLimit = opts.mcpBodyLimit ?? MCP_BODY_LIMIT;
@@ -514,15 +505,13 @@ export async function startHttpServer(config: Config): Promise<void> {
   const countryLookup = loadCountryLookup(
     process.env.GEOIP_DB || resolve(dirname(config.skillsDir), "geoip/dbip-country-lite.mmdb"),
   );
-  for (const signal of ["SIGINT", "SIGTERM"] as const)
-    process.once(signal, () => {
-      stats.flush();
-      process.exit(0);
-    });
   const { app } = createHttpApp(config, {
     noAuth,
     publicUrl,
     oauthSecret,
+    oauthSecretPrevious: process.env.OAUTH_SECRET_PREVIOUS?.split(",")
+      .map((s) => s.trim())
+      .filter(Boolean),
     allowRawTokens: process.env.ALLOW_RAW_TOKENS === "true",
     trustProxyHops: intEnv("TRUST_PROXY_HOPS", 0),
     allowedHosts: process.env.ALLOWED_HOSTS?.split(",")
@@ -538,9 +527,18 @@ export async function startHttpServer(config: Config): Promise<void> {
     countryLookup,
     statsToken: process.env.STATS_TOKEN || undefined,
   });
-  serve({ fetch: app.fetch, port, hostname: host }, () => {
+  const server = serve({ fetch: app.fetch, port, hostname: host }, () => {
     console.error(
       `[datawrapper-mcp] ${config.version} listening on http://${host}:${port} — public URL ${publicUrl.href}mcp`,
     );
   });
+  // Fly sends SIGTERM and kills after kill_timeout (30 s in fly.toml): drain for a little less.
+  const shutdown = gracefulShutdown(server as DrainableServer, {
+    timeoutMs: intEnv("SHUTDOWN_TIMEOUT_SECONDS", 25) * 1000,
+    beforeExit: () => {
+      stats.logSummary("shutdown");
+      stats.flush();
+    },
+  });
+  for (const signal of ["SIGINT", "SIGTERM"] as const) process.on(signal, () => shutdown(signal));
 }
