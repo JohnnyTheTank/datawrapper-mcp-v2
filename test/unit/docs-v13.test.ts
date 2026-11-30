@@ -647,5 +647,17 @@ describe("pitfall checks from the docs", () => {
     const t = await check("tables", "Country,Note\n:de: Germany,**big**\n:fr: France,x", {});
     expect(t).toMatch(/markdown: true/);
     expect(t).toMatch(/table.flags: \["Country"\]/);
+    // Codes count anywhere in a cell, not only at its start.
+    expect(await check("tables", "Country,V\nGermany :de:,1", {})).toMatch(/table.flags: \["Country"\]/);
+    // Bars and dot plots get the hint too, unless flags are already on.
+    const bars = await check("d3-bars", "Land,V\n:jp: Japan,1\n:ch: Schweiz,2", {});
+    expect(bars).toMatch(/Column "Land" has country codes[\s\S]*style.flags: true/);
+    expect(
+      await check("d3-dot-plot", "Land,A,B\n:jp: Japan,1,2", { style: { flags: "circle" } }),
+    ).not.toMatch(/country codes/);
+    // Times, ratios and URLs are no flag codes.
+    expect(await check("d3-bars", "Label,V\n10:30:00,1\nhttp://a.de:80,2\n1:ab:2,3", {})).not.toMatch(
+      /country codes/,
+    );
   });
 });

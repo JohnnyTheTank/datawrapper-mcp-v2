@@ -34,6 +34,11 @@ const values = (data: NormalizedData, col: string) => {
   return i < 0 ? [] : data.rows.map((r) => num(r[i])).filter(Number.isFinite);
 };
 
+/** Datawrapper's flag shortcodes: two-letter ISO codes in colons (:de:, :gb-sct:), anywhere in a cell. */
+const FLAG_CODE = /(?:^|\s):[a-z]{2}(?:-[a-z]+)?:(?=\s|$)/;
+const flagColumn = (data: NormalizedData) =>
+  data.headers.find((_, i) => data.rows.some((r) => FLAG_CODE.test(r[i] ?? "")));
+
 export function runChecks(
   type: ChartTypeInfo,
   data: NormalizedData | undefined,
@@ -249,12 +254,17 @@ export function runChecks(
       w.push(
         "Cells contain Markdown (**bold**, [links](…), ![images](…)); set style.table.markdown: true to render it.",
       );
-    const flagCol = inline.headers.find((_, i) =>
-      inline.rows.some((r) => /^:[a-z]{2}(-[a-z]+)?:/.test(r[i] ?? "")),
-    );
+    const flagCol = flagColumn(inline);
     if (flagCol && !style.table?.flags && style.flags === undefined)
       w.push(
         `Column "${flagCol}" has country codes like :de:; set style.table.flags: ["${flagCol}"] to show them as flags.`,
+      );
+  }
+  if ((type.family === "bars" || type.family === "dots") && inline) {
+    const flagCol = flagColumn(inline);
+    if (flagCol && style.flags === undefined && input.visualize?.["replace-flags"] === undefined)
+      w.push(
+        `Column "${flagCol}" has country codes like :de:; set style.flags: true (or "1x1"/"circle") to show them as flags instead of text.`,
       );
   }
 
