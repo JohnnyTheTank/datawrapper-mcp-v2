@@ -223,9 +223,17 @@ function showError(e) {
   el.hidden = false;
   el.textContent = e.message;
   if (e.runUrl) {
-    const a = document.createElement("a");
-    a.href = e.runUrl; a.target = "_blank"; a.rel = "noopener"; a.textContent = " Open workflow run";
-    el.append(a);
+    try {
+      // No base URL: relative and protocol-relative values throw instead of resolving.
+      const runUrl = new URL(String(e.runUrl));
+      if (runUrl.protocol === "http:" || runUrl.protocol === "https:") {
+        const a = document.createElement("a");
+        a.href = runUrl.href; a.target = "_blank"; a.rel = "noopener"; a.textContent = " Open workflow run";
+        el.append(a);
+      }
+    } catch {
+      // Ignore invalid or unsafe URLs in error payloads.
+    }
   }
 }
 
