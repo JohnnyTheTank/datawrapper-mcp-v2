@@ -3,6 +3,7 @@
  * repeated arcs in a basemap, flag values in embed code, bodies of unauthenticated requests.
  */
 import { mkdir, mkdtemp, readdir, readFile, rm, symlink, writeFile } from "node:fs/promises";
+import { Socket } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -17,7 +18,7 @@ import {
   redirectAllowed,
   resolveClient,
 } from "../../src/http/clients.js";
-import { deriveKeys, seal } from "../../src/http/crypto.js";
+import { deriveKeys, seal, sha256 } from "../../src/http/crypto.js";
 import { UsageStats } from "../../src/http/stats.js";
 import { createRateGate, MAX_BOUNDARIES, resolveBoundaries } from "../../src/maps/boundaries.js";
 import { MAX_RING_POINTS, prepareTopology } from "../../src/maps/topojson.js";
@@ -369,6 +370,96 @@ describe("hosted server limits", () => {
     expect(
       await untilLimited(setup({ trustClientIpHeader: "Fly-Client-IP", trustProxyHops: 1 }), junk),
     ).toBeUndefined();
+  });
+
+  it("a drained Anthropic bucket on POST /token still lets this server's own grants through", async () => {
+    // No refill while the test runs, and no connection anywhere.
+    const now = Date.now();
+    vi.spyOn(Date, "now").mockReturnValue(now);
+    const connects = [
+      vi.spyOn(globalThis, "fetch").mockRejectedValue(new Error("no network in this test")),
+      vi.spyOn(Socket.prototype, "connect").mockImplementation(() => {
+        throw new Error("no network in this test");
+      }),
+    ];
+    const dw = fakeApi([
+      ({ path }) =>
+        path === "/me" ? json({ id: 42, name: "u", role: "editor", workspaces: [] }) : undefined,
+    ]);
+    const keys = deriveKeys(SECRET, BASE);
+    const ati = Math.floor(now / 1000);
+    const refresh = (uid: number, k = keys) =>
+      seal(k, "refresh", { dwt: "d".repeat(40), uid, cid: "c", aud: `${BASE}/mcp`, ati }, 600);
+    const post = async (req: ReturnType<typeof setup>, body: Record<string, unknown> | URLSearchParams) =>
+      (
+        await req("/token", {
+          method: "POST",
+          headers: {
+            "fly-client-ip": "160.79.104.10",
+            "content-type":
+              body instanceof URLSearchParams ? "application/x-www-form-urlencoded" : "application/json",
+          },
+          body: body instanceof URLSearchParams ? body : JSON.stringify(body),
+        })
+      ).status;
+    // Refresh grants as a form, the authorization code below as JSON: the token endpoint reads both.
+    const refreshAs = async (req: ReturnType<typeof setup>, uid: number, k = keys) =>
+      post(
+        req,
+        new URLSearchParams({
+          grant_type: "refresh_token",
+          refresh_token: await refresh(uid, k),
+          client_id: "c",
+        }),
+      );
+
+    // Unchanged while the shared bucket has room: one user may refresh more often than its own allowance.
+    const fresh = setup({ trustClientIpHeader: "Fly-Client-IP", fetch: dw.fetch });
+    for (let i = 0; i < 40; i++) expect(await refreshAs(fresh, 1)).toBe(200);
+
+    // Requests that are no grant of ours (here: MCP initialize) drain the shared bucket.
+    const req = setup({ trustClientIpHeader: "Fly-Client-IP", fetch: dw.fetch });
+    const junk = { jsonrpc: "2.0", id: 1, method: "initialize", params: {} };
+    for (let i = 0; i < 600; i++) expect(await post(req, junk)).toBe(400);
+    expect(await post(req, junk)).toBe(429);
+    // Forged or foreign grants stay limited.
+    expect(await post(req, { grant_type: "refresh_token", refresh_token: "a.b.c.d.e" })).toBe(429);
+    expect(await refreshAs(req, 1, deriveKeys("y".repeat(40), BASE))).toBe(429);
+
+    // Real grants are counted per Datawrapper user instead.
+    const verifier = "v".repeat(43);
+    const code = await seal(
+      keys,
+      "code",
+      {
+        req: {
+          client_id: "c",
+          redirect_uri: "https://client.example.com/cb",
+          code_challenge: await sha256(verifier),
+          scope: "datawrapper",
+          resource: `${BASE}/mcp`,
+        },
+        dwt: "d".repeat(40),
+        uid: 3,
+        ati,
+      },
+      300,
+    );
+    const exchange = {
+      grant_type: "authorization_code",
+      code,
+      redirect_uri: "https://client.example.com/cb",
+      code_verifier: verifier,
+      client_id: "c",
+    };
+    expect(await post(req, exchange)).toBe(200);
+    for (let i = 0; i < 30; i++) expect(await refreshAs(req, 1)).toBe(200);
+    expect(await refreshAs(req, 1)).toBe(429);
+    expect(await refreshAs(req, 2)).toBe(200);
+    expect(await post(req, junk)).toBe(429);
+
+    for (const stub of connects) expect(stub).not.toHaveBeenCalled();
+    expect(dw.calls.every((call) => call.path === "/me")).toBe(true);
   });
 
   it("/mcp counts requests per user, not per token", async () => {

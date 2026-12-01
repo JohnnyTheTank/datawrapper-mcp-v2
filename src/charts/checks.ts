@@ -39,6 +39,47 @@ const FLAG_CODE = /(?:^|\s):[a-z]{2}(?:-[a-z]+)?:(?=\s|$)/;
 const flagColumn = (data: NormalizedData) =>
   data.headers.find((_, i) => data.rows.some((r) => FLAG_CODE.test(r[i] ?? "")));
 
+/** Markdown spans in a table cell: **bold**, ^superscript^, ~~~. */
+const MARKDOWN_SPAN = /\*\*[^*]+\*\*|\^[^^]+\^|~~~/;
+/**
+ * Whether a table cell contains Markdown: the spans above, [links](url) or ![images](…).
+ * Links and images are found per "](" in linear time, with the same matches as
+ * `\[[^\]]+\]\([^)]+\)` and `!\[[^\]]*\]\(`: those regexes backtrack quadratically on a long
+ * cell such as a run of "[", and the checks run synchronously on the event loop.
+ */
+export function hasMarkdown(cell: string): boolean {
+  if (MARKDOWN_SPAN.test(cell)) return true;
+  const lastParen = cell.lastIndexOf(")");
+  for (let from = 0, p = cell.indexOf("]"); p !== -1; from = p + 1, p = cell.indexOf("]", from)) {
+    if (cell[p + 1] !== "(") continue;
+    const text = cell.slice(from, p); // everything since the previous "]"
+    if (text.includes("![")) return true; // ![alt](
+    const open = text.indexOf("[");
+    // [text](url): non-empty text, a url that does not start with ")" and a ")" after it
+    if (open !== -1 && open < text.length - 1 && cell[p + 2] !== ")" && lastParen > p + 2) return true;
+  }
+  return false;
+}
+
+/**
+ * "{{ … }}" placeholders of a tooltip template: from "{{" to the first "}", which must be followed by
+ * a second "}" — the matches of /\{\{([^}]*)\}\}/g, found in one pass. That regex rescanned the rest
+ * of the template from every "{{", quadratic in the template's length.
+ */
+function placeholders(tpl: string): string[] {
+  const out: string[] = [];
+  let close = -1; // first "}" at or after i + 2 whenever close >= i + 2; only moves forward
+  for (let i = tpl.indexOf("{{"); i !== -1; ) {
+    if (close < i + 2) close = tpl.indexOf("}", i + 2);
+    if (close === -1) break;
+    if (tpl[close + 1] === "}") {
+      out.push(tpl.slice(i, close + 2));
+      i = tpl.indexOf("{{", close + 2);
+    } else i = tpl.indexOf("{{", i + 1);
+  }
+  return out;
+}
+
 export function runChecks(
   type: ChartTypeInfo,
   data: NormalizedData | undefined,
@@ -209,7 +250,7 @@ export function runChecks(
   if (tooltip && inline) {
     const keys = new Set(inline.headers.map(columnKey));
     const tpl = `${tooltip.title ?? ""} ${tooltip.body ?? ""}`;
-    for (const expr of tpl.match(/\{\{([^}]*)\}\}/g) ?? []) {
+    for (const expr of placeholders(tpl)) {
       const inner = expr.slice(2, -2).replace(/"[^"]*"|'[^']*'/g, "");
       // Lambdas in array functions: MAP(f(d) = d[0] * 2, list) — f and its parameters are no columns.
       const lambda = new Set<string>();
@@ -353,10 +394,7 @@ export function runChecks(
   // -------------------------------------------------------------- tables: markdown and flags
   if (type.id === "tables" && inline) {
     const cells = inline.rows.flat();
-    if (
-      !style.table?.markdown &&
-      cells.some((c) => /\*\*[^*]+\*\*|\[[^\]]+\]\([^)]+\)|!\[[^\]]*\]\(|\^[^^]+\^|~~~/.test(c))
-    )
+    if (!style.table?.markdown && cells.some(hasMarkdown))
       w.push(
         "Cells contain Markdown (**bold**, [links](…), ![images](…)); set style.table.markdown: true to render it.",
       );

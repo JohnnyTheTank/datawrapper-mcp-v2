@@ -161,6 +161,16 @@ describe("checks", () => {
     ).toMatch(/"nope" is not a column key/);
   });
 
+  it("finds tooltip placeholders in one pass", () => {
+    const csv = "x,y\n1,2\n3,4";
+    const flood = check("d3-scatter-plot", csv, { style: { tooltip: { body: "{".repeat(200_000) } } });
+    expect(flood).not.toMatch(/Tooltip:/);
+    const tooltip = { title: "{{ a {{ b }}", body: "{{ c } {{ d }} {{{ e }}}" };
+    const out = check("d3-scatter-plot", csv, { style: { tooltip } });
+    for (const id of ["a", "b", "d", "e"]) expect(out).toMatch(`"${id}" is not a column key`);
+    expect(out).not.toMatch(/"c" is not a column key/);
+  });
+
   it("C-03: a Total column inside a stacked chart", () => {
     expect(check("stacked-column-chart", "Year,A,B,Total\n2020,1,2,3\n2021,2,2,4")).toMatch(
       /"Total" is stacked/,

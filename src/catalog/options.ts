@@ -7,7 +7,7 @@
  *  - observed.snapshot.json  keys/values used in ~2,500 public charts (enum-like values only)
  *  - knowledge.ts            curated descriptions, valid values, examples
  */
-import { didYouMean } from "../lib/text.js";
+import { didYouMean, MAX_SUGGESTION_LOOKUPS } from "../lib/text.js";
 import defaultsSnapshot from "./defaults.snapshot.json" with { type: "json" };
 import { keyDoc } from "./knowledge.js";
 import observedSnapshot from "./observed.snapshot.json" with { type: "json" };
@@ -123,7 +123,12 @@ export function defaultVisualize(typeId: string): Record<string, unknown> {
 export interface VisualizeCheck {
   errors: string[];
   warnings: string[];
+  /** The top-level visualize key each warning is about (same order as `warnings`). */
+  warningKeys: string[];
 }
+
+/** Unexpected fields of one object option that get a spelling suggestion (bounds the work). */
+const FIELD_TYPO_LIMIT = 25;
 
 /**
  * Validate a (partial) visualize object for a chart type. Unknown keys and suspicious values
@@ -133,13 +138,19 @@ export function checkVisualize(typeId: string, visualize: Record<string, unknown
   const opts = optionsFor(typeId);
   const errors: string[] = [];
   const warnings: string[] = [];
+  // Only the first unknown keys and fields get suggestions: each lookup scans every candidate.
+  let lookups = 0;
+  const suggest = (name: string, candidates: Iterable<string>, max: number) =>
+    lookups++ < MAX_SUGGESTION_LOOKUPS ? didYouMean(name, candidates, max) : [];
+  const warningKeys: string[] = [];
   for (const [key, value] of Object.entries(visualize)) {
     const info = opts.get(key);
     if (!info) {
-      const s = didYouMean(key, opts.keys(), 3);
+      const s = suggest(key, opts.keys(), 3);
       warnings.push(
         `visualize.${key} is not a known option for ${typeId}${s.length ? ` — did you mean ${s.map((x) => `"${x}"`).join(", ")}?` : ""}. It is passed through unchanged.`,
       );
+      warningKeys.push(key);
       continue;
     }
     if (value === null) continue; // null deletes the key (merge patch)
@@ -161,20 +172,23 @@ export function checkVisualize(typeId: string, visualize: Record<string, unknown
     }
     if (info.values && typeof value === "string" && keyDoc(key)?.values && !info.values.includes(value)) {
       warnings.push(`visualize.${key} = "${value}" is unusual; known values: ${info.values.join(", ")}.`);
+      warningKeys.push(key);
     }
     if (info.fields?.length && t === "object" && !USER_KEYED.has(key)) {
       const typos = Object.keys(value as object)
         .filter((k) => !info.fields!.includes(k))
-        .map((k) => [k, didYouMean(k, info.fields!, 1)[0]] as const)
+        .slice(0, FIELD_TYPO_LIMIT)
+        .map((k) => [k, suggest(k, info.fields!, 1)[0]] as const)
         .filter(([, s]) => s);
       if (typos.length) {
         warnings.push(
           `visualize.${key} has unexpected fields: ${typos.map(([k, s]) => `${k} (did you mean ${s}?)`).join(", ")}. Known fields: ${info.fields.join(", ")}.`,
         );
+        warningKeys.push(key);
       }
     }
   }
-  return { errors, warnings };
+  return { errors, warnings, warningKeys };
 }
 
 /** Options sorted by importance (documented first, then by real-world usage). */

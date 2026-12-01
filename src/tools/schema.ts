@@ -11,7 +11,7 @@
  */
 import type { StandardSchemaWithJSON } from "@modelcontextprotocol/server";
 import type * as z from "zod/v4";
-import { didYouMean } from "../lib/text.js";
+import { didYouMean, MAX_SUGGESTION_LOOKUPS } from "../lib/text.js";
 
 export interface UnknownKey {
   /** Path of the object that holds the key. */
@@ -121,13 +121,18 @@ export function findUnknownKeys(
   }
 }
 
-/** One sentence per unknown key: the closest known fields, or all of them when nothing is close. */
-export function unknownKeyMessage(u: UnknownKey, hint?: string): string {
-  const close = didYouMean(u.key, u.known, 3);
+/**
+ * One sentence per unknown key: the closest known fields, or all of them when nothing is close.
+ * With `suggest: false` it names the key only (for keys past the first `MAX_SUGGESTION_LOOKUPS`).
+ */
+export function unknownKeyMessage(u: UnknownKey, hint?: string, suggest = true): string {
+  const close = suggest ? didYouMean(u.key, u.known, 3) : [];
   const fields = close.length
-    ? `Did you mean ${close.map((k) => `"${k}"`).join(" or ")}?`
-    : `Known fields: ${u.known.slice(0, 80).join(", ")}${u.known.length > 80 ? ", …" : ""}.`;
-  return `unknown field "${u.key}" (it would be ignored). ${fields}${hint ? ` ${hint}` : ""}`;
+    ? ` Did you mean ${close.map((k) => `"${k}"`).join(" or ")}?`
+    : suggest
+      ? ` Known fields: ${u.known.slice(0, 80).join(", ")}${u.known.length > 80 ? ", …" : ""}.`
+      : "";
+  return `unknown field "${u.key}" (it would be ignored).${fields}${hint ? ` ${hint}` : ""}`;
 }
 
 export interface ToolInputOptions {
@@ -154,9 +159,9 @@ export function toolInput<S extends z.ZodType>(
       jsonSchema: shown.jsonSchema,
       async validate(value: unknown) {
         const result = await std.validate(value);
-        const unknown = findUnknownKeys(schema, value).map((u) => ({
+        const unknown = findUnknownKeys(schema, value).map((u, i) => ({
           path: u.path,
-          message: unknownKeyMessage(u, opts.hints?.[String(u.path[0] ?? "")]),
+          message: unknownKeyMessage(u, opts.hints?.[String(u.path[0] ?? "")], i < MAX_SUGGESTION_LOOKUPS),
         }));
         if (!unknown.length) return result;
         return { issues: [...unknown, ...(result.issues ?? [])] };

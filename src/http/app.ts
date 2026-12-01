@@ -17,6 +17,7 @@ import { serve } from "@hono/node-server";
 import {
   type AuthInfo,
   createMcpHandler,
+  DEFAULT_MAX_REQUEST_BODY_SIZE,
   getOAuthProtectedResourceMetadataUrl,
   OAuthError,
   OAuthErrorCode,
@@ -40,6 +41,7 @@ import {
   mountOAuth,
   type OAuthOptions,
   SCOPE,
+  tokenGrantUser,
   verifyAccessToken,
 } from "./oauth.js";
 import { type LegalLinks, privacyPage } from "./pages.js";
@@ -98,20 +100,27 @@ export interface HttpOptions {
   mcpBodyLimit?: number;
 }
 
-/** Room for the largest inline data a tool accepts (5 million CSV characters) plus JSON escaping. */
-export const MCP_BODY_LIMIT = 12 * 1024 * 1024;
+/**
+ * The MCP handler's own body cap (the SDK default, 4 MiB). The handler gets the same value, so the
+ * app's 413 and the handler agree and no body the handler would refuse is ever parsed.
+ */
+export const MCP_BODY_LIMIT = DEFAULT_MAX_REQUEST_BODY_SIZE;
 
-/** Names of the tools called in a JSON-RPC POST body (single message or batch). */
-async function calledTools(req: Request): Promise<string[]> {
-  if (req.method !== "POST" || !req.headers.get("content-type")?.includes("json")) return [];
+/** The JSON body of a POST, read from a clone (undefined when there is none or it is not valid JSON). */
+async function jsonBody(req: Request): Promise<unknown> {
+  if (req.method !== "POST" || !req.headers.get("content-type")?.includes("json")) return undefined;
   try {
-    const body = (await req.clone().json()) as unknown;
-    return (Array.isArray(body) ? body : [body])
-      .filter((m) => m?.method === "tools/call" && typeof m.params?.name === "string")
-      .map((m) => String(m.params.name));
+    return (await req.clone().json()) as unknown;
   } catch {
-    return [];
+    return undefined;
   }
+}
+
+/** Names of the tools called in a parsed JSON-RPC POST body (single message or batch). */
+function calledTools(body: unknown): string[] {
+  return (Array.isArray(body) ? body : [body])
+    .filter((m) => m?.method === "tools/call" && typeof m.params?.name === "string")
+    .map((m) => String(m.params.name));
 }
 
 function sameSecret(a: string, b: string): boolean {
@@ -151,6 +160,8 @@ export function createHttpApp(config: Config, opts: HttpOptions) {
   // Origin headers write IPv6 hosts in brackets.
   const allowedOrigins = [...new Set(allowedHosts.flatMap((h) => (h.includes(":") ? [h, `[${h}]`] : [h])))];
 
+  // One body limit for the app's bodyLimit and the handler's own read.
+  const mcpBodyLimit = opts.mcpBodyLimit ?? MCP_BODY_LIMIT;
   const handler = createMcpHandler(
     (ctx) =>
       createServer(
@@ -164,7 +175,7 @@ export function createHttpApp(config: Config, opts: HttpOptions) {
         },
         ctx,
       ),
-    { onerror: (e) => console.error(`[mcp] ${e.message}`) },
+    { onerror: (e) => console.error(`[mcp] ${e.message}`), maxRequestBodySize: mcpBodyLimit },
   );
 
   const statsExclude = new Set(opts.statsExcludeUsers ?? []);
@@ -270,15 +281,24 @@ export function createHttpApp(config: Config, opts: HttpOptions) {
   // and GET /authorize with a new https client_id fetches its metadata document).
   const authLimiter = new RateLimiter(30);
   const anthropicLimiter = new RateLimiter(600);
+  // Anyone who can make Anthropic's backend send requests can drain the shared bucket with any
+  // body. A code or refresh token this server sealed that finds it empty is counted per
+  // Datawrapper user instead, so token exchange and refresh keep working for claude.ai users.
+  const anthropicGrantLimiter = new RateLimiter(30);
   app.use("/authorize", bodyLimit({ maxSize: 16 * 1024 }));
   app.use("/token", bodyLimit({ maxSize: 16 * 1024 }));
   app.use("/register", bodyLimit({ maxSize: 16 * 1024 }));
   const limitAuth: MiddlewareHandler = async (c, next) => {
     const ip = clientIp(c, trustProxyHops, opts.trustClientIpHeader);
     const route = `${c.req.method} ${c.req.path}`;
-    const allowed = isAnthropicEgress(ip)
+    const anthropic = isAnthropicEgress(ip);
+    let allowed = anthropic
       ? anthropicLimiter.take(`${route}:anthropic`)
       : authLimiter.take(`${route}:${ipRateKey(ip)}`);
+    if (!allowed && anthropic && oauth && route === "POST /token") {
+      const user = await tokenGrantUser(oauth, c);
+      allowed = user !== undefined && anthropicGrantLimiter.take(`dw:${user}`);
+    }
     if (!allowed) {
       return c.json(
         { error: "slow_down", error_description: "Too many requests; try again in a minute." },
@@ -292,7 +312,6 @@ export function createHttpApp(config: Config, opts: HttpOptions) {
   app.get("/authorize", limitAuth);
   if (oauth) mountOAuth(app, oauth);
 
-  const mcpBodyLimit = opts.mcpBodyLimit ?? MCP_BODY_LIMIT;
   const limitText =
     mcpBodyLimit >= 1024 * 1024
       ? `${Math.round(mcpBodyLimit / 1024 / 1024)} MB`
@@ -345,17 +364,20 @@ export function createHttpApp(config: Config, opts: HttpOptions) {
     }
     const { auth, key } = checked;
     const extra = auth.extra ?? {};
+    // Parsed once, within the handler's body limit: the statistics read it and the handler gets it.
+    let parsedBody: unknown;
     if (opts.stats && !(extra.userId && statsExclude.has(String(extra.userId)))) {
+      parsedBody = await jsonBody(req);
       opts.stats.record({
         userKey: extra.userId ? `dw:${extra.userId}` : `token:${key}`,
         client: extra.clientName as string | undefined,
         // Tokens issued before statistics existed carry no country: fall back to the request IP.
         country: (extra.country as string | undefined) ?? countryOf(c),
-        tools: await calledTools(req),
+        tools: calledTools(parsedBody),
         admin: !!extra.userId && statsAdmins.has(String(extra.userId)),
       });
     }
-    return handler.fetch(req, { authInfo: auth });
+    return handler.fetch(req, { authInfo: auth, parsedBody });
   });
 
   const pageHeaders = (script = false) => ({

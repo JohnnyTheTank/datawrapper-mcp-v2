@@ -12,7 +12,20 @@ const DAY = 24 * 60 * 60 * 1000;
 // token may list or read is not handed to another. Users with the same list share one copy of it.
 const listCache = new TtlCache<BasemapSummary[]>(DAY, 2000);
 const sharedLists = new TtlCache<BasemapSummary[]>(DAY, 50);
-const valuesCache = new TtlCache<BasemapKeyValues>(DAY, 2000);
+/**
+ * Region-value lists (municipalities, postal codes) can hold tens of thousands of values each, and
+ * every token keeps its own copies, so the cache is limited by estimated heap size, not only count.
+ */
+export const VALUES_CACHE_BYTES = 32 * 1024 * 1024;
+/** Rough heap size of a value list: 2 bytes per JSON character, plus string header and slot per value. */
+function valueListBytes(v: BasemapKeyValues | undefined): number {
+  const values = v?.values;
+  return 2 * (JSON.stringify(v) ?? "").length + 32 * (Array.isArray(values) ? values.length : 0);
+}
+const valuesCache = new TtlCache<BasemapKeyValues>(DAY, 2000, {
+  maxWeight: VALUES_CACHE_BYTES,
+  weigh: valueListBytes,
+});
 
 /** Multilingual query expansion into the English vocabulary Datawrapper labels use. */
 const SYNONYMS: Record<string, string> = {
@@ -152,24 +165,30 @@ function expand(query: string): string[][] {
     .filter((w) => w && !STOPWORDS.has(w));
   const folded = Object.entries(SYNONYMS).map(([k, v]) => [fold(k), v] as const);
   const terms: string[][] = [];
+  // Whether the last term already has a number glued to it.
+  let glued = false;
   for (let i = 0; i < words.length; i++) {
     // Try two-word synonyms first ("nordrhein westfalen", "united states").
     const pair = i + 1 < words.length ? `${words[i]} ${words[i + 1]}` : undefined;
     const pairHit = pair ? folded.find(([k]) => k === pair) : undefined;
     if (pairHit) {
       terms.push([pair!, ...pairHit[1].split("|")]);
+      glued = false;
       i++;
       continue;
     }
     const w = words[i]!;
-    // "NUTS 2" → "nuts2": glue short numbers to the previous word.
-    if (/^\d{1,2}$/.test(w) && terms.length) {
+    // "NUTS 2" → "nuts2": glue a short number to the previous word, once. A further number becomes
+    // a term of its own: gluing it as well would double the alternatives with every number word.
+    if (/^\d{1,2}$/.test(w) && terms.length && !glued) {
       const prev = terms.pop()!;
       terms.push([...prev.map((p) => `${p}${w}`), ...prev.map((p) => `${p} ${w}`)]);
+      glued = true;
       continue;
     }
     const hit = folded.find(([k]) => k === w);
     terms.push(hit ? [...new Set([w, ...hit[1].split("|")])] : [w]);
+    glued = false;
   }
   return terms;
 }

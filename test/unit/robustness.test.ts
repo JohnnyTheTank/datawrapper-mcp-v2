@@ -2,10 +2,21 @@
 
 import { afterEach, describe, expect, it, vi } from "vitest";
 import * as z from "zod/v4";
+import { checkVisualize } from "../../src/catalog/options.js";
+import { buildChart, resolveTypeOrThrow } from "../../src/charts/service.js";
 import { chartContentFields } from "../../src/charts/spec.js";
-import { dataInputSchema, MAX_CSV_CHARS, MAX_INPUT_ROWS } from "../../src/data/normalize.js";
+import {
+  dataInputSchema,
+  googleSheetCsvUrl,
+  MAX_CSV_CHARS,
+  MAX_INPUT_ROWS,
+  normalizeData,
+  splitNumberCell,
+} from "../../src/data/normalize.js";
 import { backoffMs, DatawrapperApiError, DatawrapperClient, parseRetryAfter } from "../../src/dw/client.js";
 import { TtlCache } from "../../src/lib/cache.js";
+import { didYouMean } from "../../src/lib/text.js";
+import { basemapKeyValues, VALUES_CACHE_BYTES } from "../../src/maps/basemaps.js";
 import { createRateGate, resolveBoundaries } from "../../src/maps/boundaries.js";
 import { fakeApi, json } from "../helpers.js";
 
@@ -189,6 +200,30 @@ describe("TtlCache", () => {
     expect(c.get("b")).toBe(3);
   });
 
+  it("keeps the total weight within its budget and skips values heavier than all of it", () => {
+    const c = new TtlCache<string>(60_000, 100, { maxWeight: 10, weigh: (v) => v.length });
+    c.set("a", "aaaa");
+    c.set("b", "bbbb");
+    c.set("c", "cccc"); // 12 > 10: the least recently used entry leaves
+    expect(c.get("a")).toBeUndefined();
+    expect(c.get("b")).toBe("bbbb");
+    expect(c.get("c")).toBe("cccc");
+    c.set("big", "x".repeat(11));
+    expect(c.get("big")).toBeUndefined();
+    expect(c.get("b")).toBe("bbbb");
+    c.set("b", "bb"); // overwriting frees the old weight
+    c.set("d", "dddd"); // 4 + 2 + 4 = 10 fits
+    expect(c.get("c")).toBe("cccc");
+    expect(c.get("b")).toBe("bb");
+    expect(c.get("d")).toBe("dddd");
+    c.set("d", "y".repeat(11)); // a replacement too heavy to keep drops the stale value
+    expect(c.get("d")).toBeUndefined();
+    c.delete("c");
+    c.set("e", "eeeeeeee"); // 2 + 8 = 10 fits once c's weight is released
+    expect(c.get("b")).toBe("bb");
+    expect(c.get("e")).toBe("eeeeeeee");
+  });
+
   it("lets one caller give up without cancelling the shared load for the others", async () => {
     const c = new TtlCache<string>(60_000);
     let loadSignal: AbortSignal | undefined;
@@ -258,6 +293,34 @@ describe("TtlCache", () => {
   });
 });
 
+describe("basemap value cache", () => {
+  it("stays within its byte budget however many tokens fetch large lists", async () => {
+    const values = Array.from({ length: 35_000 }, (_, i) => String(i).padStart(8, "0"));
+    let loads = 0;
+    const client = (scope: string) =>
+      ({
+        cacheScope: scope,
+        basemapKeyValues: async () => {
+          loads++;
+          return { values };
+        },
+      }) as never;
+    await basemapKeyValues(client("first"), "big-municipalities", "ags");
+    await basemapKeyValues(client("first"), "big-municipalities", "ags");
+    expect(loads).toBe(1);
+    // Enough per-token copies of the same large list to exceed the budget on their own.
+    const perList = 2 * JSON.stringify({ values }).length + 32 * values.length;
+    const copies = Math.ceil(VALUES_CACHE_BYTES / perList);
+    expect(copies).toBeLessThan(100); // far below the 2,000-entry count limit
+    for (let i = 0; i < copies; i++) {
+      await basemapKeyValues(client(`token-${i}`), "big-municipalities", "ags");
+    }
+    loads = 0;
+    await basemapKeyValues(client("first"), "big-municipalities", "ags");
+    expect(loads).toBe(1); // evicted by size, fetched again
+  });
+});
+
 describe("input limits", () => {
   it("rejects oversized inline data with a hint", () => {
     const csv = dataInputSchema.safeParse({ csv: "a".repeat(MAX_CSV_CHARS + 1) });
@@ -276,6 +339,48 @@ describe("input limits", () => {
     expect(wide.error?.issues[0]?.message).toMatch(/At most 1,000 columns/);
 
     expect(dataInputSchema.safeParse({ csv: "a,b\n1,2" }).success).toBe(true);
+  });
+
+  it("finds footnote markers in linear time, also in cells with long whitespace or marker runs", () => {
+    const n = 100_000;
+    const started = Date.now();
+    expect(splitNumberCell(`1${" ".repeat(n)}x`)).toMatchObject({ core: "1", suffix: "x", footnote: false });
+    expect(splitNumberCell(`1${"*".repeat(n)}x`)).toBeUndefined();
+    expect(splitNumberCell(`1${"*".repeat(n)}`)).toMatchObject({ core: "1", footnote: true });
+    expect(Date.now() - started).toBeLessThan(1000);
+
+    expect(splitNumberCell("28.4†")).toMatchObject({ core: "28.4", footnote: true });
+    expect(splitNumberCell("1,303[1]")).toMatchObject({ core: "1,303", footnote: true });
+    expect(splitNumberCell("12 [^ab]")).toMatchObject({ core: "12", footnote: true });
+    expect(splitNumberCell("5 ¹²")).toMatchObject({ core: "5", footnote: true });
+    expect(splitNumberCell("7 kg*")).toMatchObject({ core: "7", suffix: "kg", footnote: true });
+    expect(splitNumberCell("42")).toMatchObject({ core: "42", footnote: false });
+    expect(splitNumberCell("[1]")).toBeUndefined();
+  });
+
+  it("recognises Google Sheets CSV links in linear time, even when a URL repeats /pub? many times", () => {
+    const sheet = "https://docs.google.com/spreadsheets/d/1AbCdEfGhIjKlMnOpQrStUvWxYz0123456789";
+    for (const kept of [
+      "https://docs.google.com/spreadsheets/d/e/2PACX-1vAbCdEfGh/pub?gid=0&single=true&output=csv",
+      `${sheet}/pub?output=csv`,
+      `${sheet}/export?format=csv&gid=3`,
+      `${sheet}/gviz/tq?tqx=out:csv&sheet=Data`,
+    ])
+      expect(googleSheetCsvUrl(kept), kept).toBe(kept);
+    for (const link of [
+      `${sheet}/edit?output=csv`,
+      `${sheet}/pub?\noutput=csv`,
+      `${sheet}/format=csv/export?`,
+    ])
+      expect(googleSheetCsvUrl(link), link).toBe(`${sheet}/export?format=csv`);
+
+    const started = Date.now();
+    for (const head of ["/pub?", "/export?"]) {
+      const url = `https://docs.google.com/spreadsheets/${head.repeat(50_000)}`;
+      expect(googleSheetCsvUrl(url)).toBe(url);
+      expect(normalizeData({ external_url: url }).externalUrl).toBe(url);
+    }
+    expect(Date.now() - started).toBeLessThan(500);
   });
 
   it("caps column lists, column types, custom fields and axes", () => {
@@ -300,5 +405,50 @@ describe("input limits", () => {
         custom_fields: { slug: "s" },
       }).success,
     ).toBe(true);
+  });
+
+  it("caps the number and length of visualize keys", () => {
+    const spec = z.object(chartContentFields);
+    const keys = (n: number) => Object.fromEntries(Array.from({ length: n }, (_, i) => [`option-${i}`, 1]));
+    const many = spec.safeParse({ visualize: keys(501) });
+    expect(many.success).toBe(false);
+    expect(many.error?.issues[0]?.message).toMatch(/At most 500 visualize options/);
+    expect(spec.safeParse({ visualize: { ["q".repeat(201)]: true } }).success).toBe(false);
+    expect(
+      spec.safeParse({ visualize: { ...keys(498), "sort-bars": true, ["q".repeat(200)]: 1 } }).success,
+    ).toBe(true);
+  });
+
+  it("keeps spelling hints for unknown visualize keys cheap", () => {
+    // Inputs longer than MAX_SUGGEST_INPUT get no suggestions at all; shorter ones skip the edit
+    // distance when the length difference alone rules a candidate out.
+    expect(didYouMean("q".repeat(1_000_000), ["sort-bars", "base-color"])).toEqual([]);
+    expect(didYouMean(`${"q".repeat(1_000_000)}-sort-bars`, ["sort-bars"])).toEqual([]);
+    expect(didYouMean("sort-bar", ["sort-bars", "base-color"])).toEqual(["sort-bars"]);
+
+    const long = "q".repeat(1_000_000);
+    const r = checkVisualize("d3-bars", { [long]: 1, "sort-bar": true });
+    expect(r.warningKeys).toEqual([long, "sort-bar"]);
+    expect(r.warnings[1]).toMatch(/did you mean "sort-bars"/);
+
+    // Unexpected fields of an object option: hints for the first 25 only.
+    const fields = Object.fromEntries(Array.from({ length: 100_000 }, (_, i) => [`mapp${i}`, 1]));
+    const t = checkVisualize("tables", { heatmap: fields });
+    expect(t.warningKeys).toEqual(["heatmap"]);
+    expect(t.warnings[0]!.match(/did you mean map\?/g)).toHaveLength(25);
+  });
+
+  it("reports visualize warnings only for the caller's keys", async () => {
+    const r = await buildChart(
+      {} as never,
+      resolveTypeOrThrow("d3-bars"),
+      { data: { csv: "Country,Value\nA,1\nB,2" }, visualize: { "sort-bar": true } } as never,
+      {},
+    );
+    expect(r.warnings.filter((w) => w.startsWith("visualize."))).toEqual([
+      expect.stringMatching(
+        /^visualize\.sort-bar is not a known option for d3-bars — did you mean "sort-bars"/,
+      ),
+    ]);
   });
 });
