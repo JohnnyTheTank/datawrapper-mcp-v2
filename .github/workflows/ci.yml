@@ -23,6 +23,8 @@ jobs:
       - run: npm run lint
       - run: npm run typecheck
       - run: npm run build
+      - name: Claude Desktop extension (MCPB) builds, starts and validates
+        run: npm run build:mcpb
       - run: npm run coverage
       - name: Verify skills (SEP-2640 conformance)
         run: npx -y @modelcontextprotocol/inspector@2.17.0 --cli node dist/index.js --method skills/list --verify --require-digests

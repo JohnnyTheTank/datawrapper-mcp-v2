@@ -1,5 +1,12 @@
 # Changelog — Datawrapper MCP V2
 
+## Unreleased
+
+### Claude Desktop extension
+
+- Every release attaches `datawrapper-mcp.mcpb`, a Claude Desktop extension (MCP Bundle) of the local server. Opening it installs the server without Node.js or a config file. Claude Desktop asks for the API token and stores it in the system keychain. The house style, export folder, previews, confirmation mode and request timeout are fields in its settings dialog.
+- `DW_EXPORT_DIR` resolves a leading `~` to the home folder. Hosts that start the server without a shell passed `~/…` through unchanged. The extension saves exports to `~/Downloads/Datawrapper` by default instead of `./exports` in whatever folder Claude Desktop starts the server in.
+
 ## 2.8.0 — 2026-12-01
 
 ### HTTP server and tests

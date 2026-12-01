@@ -14,6 +14,7 @@ npm run coverage            # the same with a coverage report; fails below the t
 npm run e2e                 # live tests against Datawrapper (reads .env, cleans up after itself)
 npm run lint && npm run typecheck
 npm run build               # MCP App (single HTML file) + server
+npm run build:mcpb          # Claude Desktop extension → build/datawrapper-mcp.mcpb (after build)
 npx tsx scripts/gen-readme-tools.ts       # refresh the README tools section (CI fails if stale)
 npx tsx scripts/gen-readme-gallery.ts     # re-render the README gallery (uses API quota)
 npx vite --config app/harness/vite.config.ts   # chart-viewer dev harness (http://localhost:5199)
@@ -55,9 +56,13 @@ flowchart LR
 
 The option catalog in `src/catalog/` comes from Datawrapper's own `defaultMetadata` per chart type plus key usage in public charts ([`scripts/harvest-catalog.ts`](../scripts/harvest-catalog.ts)); styling, validation, `describe_chart_type` and the skill references are all generated from it.
 
+## Claude Desktop extension (MCPB)
+
+`npm run build:mcpb` ([`scripts/build-mcpb.ts`](../scripts/build-mcpb.ts)) puts the npm package as `npm pack` ships it and its production dependencies (from `package-lock.json`) into `build/mcpb/server/`, starts that copy over stdio the way Claude Desktop does (plain `node`, no token) to read its tool list and check the chart viewer, and writes `manifest.json` from `package.json` and `server.json` ([`scripts/mcpb-manifest.ts`](../scripts/mcpb-manifest.ts)). Every environment variable in `server.json` needs a settings field in `USER_CONFIG` there, or the build fails. Optional fields need a default: Claude Desktop passes `${user_config.x}` literally when a field has neither a value nor a default, and inserts defaults without resolving `${HOME}` in them. The [mcpb CLI](https://github.com/modelcontextprotocol/mcpb) runs through `npx` at a fixed version and validates and packs the bundle. CI builds the bundle on every push; a release attaches `datawrapper-mcp.mcpb` and its SHA-256 to the GitHub release. To try a build, open the file in Claude Desktop.
+
 ## Releasing
 
-Set the new version in `package.json` (`npm version X.Y.Z --no-git-tag-version`) and in both places in `server.json`, add a `## X.Y.Z — date` section to the [CHANGELOG](../CHANGELOG.md), commit and push, then publish a GitHub release `vX.Y.Z`. That release deploys the hosted server ([`deploy.yml`](../.github/workflows/deploy.yml)) and publishes to npm and then to the MCP Registry ([`release.yml`](../.github/workflows/release.yml)) — through GitHub's OIDC identity, without stored tokens. The workflow stops before publishing if the versions or the CHANGELOG do not match. `gh workflow run release.yml` (dry run by default) checks it all without publishing.
+Set the new version in `package.json` (`npm version X.Y.Z --no-git-tag-version`) and in both places in `server.json`, add a `## X.Y.Z — date` section to the [CHANGELOG](../CHANGELOG.md), commit and push, then publish a GitHub release `vX.Y.Z`. That release deploys the hosted server ([`deploy.yml`](../.github/workflows/deploy.yml)) publishes to npm and then to the MCP Registry, and attaches the Claude Desktop extension ([`release.yml`](../.github/workflows/release.yml)) — through GitHub's OIDC identity, without stored tokens. The workflow stops before publishing if the versions or the CHANGELOG do not match. `gh workflow run release.yml` (dry run by default) checks it all without publishing.
 
 ## Contributing
 
