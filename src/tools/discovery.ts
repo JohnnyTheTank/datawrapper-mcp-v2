@@ -1,6 +1,5 @@
 /** Read-only discovery tools: account, data analysis, chart types, themes, folders, charts. */
 import * as z from "zod/v4";
-import { APP_TOOL_META } from "../app/meta.js";
 import { OBSERVED_META, rankedOptions, visualizeJsonSchema } from "../catalog/options.js";
 import { CHART_TYPES, type ChartTypeInfo, resolveChartType } from "../catalog/registry.js";
 import { styleFieldDocs } from "../catalog/style-support.js";
@@ -382,7 +381,7 @@ export function registerDiscoveryTools({ server, client }: ToolEnv) {
     {
       title: "Get chart",
       description:
-        "Datawrapper: show one chart. `include` adds sections: 'metadata' (describe/visualize/axes, capped), 'data' (first rows as CSV), 'embed' (embed codes, published charts only). In clients that support MCP Apps the result opens in an interactive chart viewer.",
+        "Datawrapper: one chart's details as text (status, URLs, description, source, alt text). `include` adds sections: 'metadata' (describe/visualize/axes, capped), 'data' (first rows as CSV), 'embed' (embed codes, published charts only). The rendered chart with the interactive viewer comes from preview_chart.",
       inputSchema: z.object({
         chart_id: chartId,
         include: z.array(z.enum(["metadata", "data", "embed"])).optional(),
@@ -395,7 +394,6 @@ export function registerDiscoveryTools({ server, client }: ToolEnv) {
           .describe("Rows of data to include (default 25)."),
       }),
       annotations: READ_ONLY,
-      _meta: APP_TOOL_META,
     },
     safe(async ({ chart_id, include, max_rows }, ctx) => {
       const c = client();
