@@ -585,29 +585,93 @@ const idList = (raw: string | undefined) =>
     .map((s) => s.trim())
     .filter(Boolean);
 
-export async function startHttpServer(config: Config): Promise<void> {
-  const port = intEnv("PORT", 3000, 1);
-  const host = process.env.HOST ?? "127.0.0.1";
-  const publicUrl = new URL(
-    process.env.PUBLIC_URL ?? `http://${host === "0.0.0.0" ? "localhost" : host}:${port}`,
-  );
+/** Everything `startHttpServer` reads from the environment, without side effects (testable). */
+export interface HttpSettings {
+  port: number;
+  host: string;
+  publicUrl: URL;
+  /** HOST is a loopback address (only then are MCP_AUTH=none and an ephemeral secret allowed). */
+  loopback: boolean;
+  /** No OAUTH_SECRET on a loopback host: a random one was generated for this process. */
+  ephemeralSecret: boolean;
+  /** Key of the usage statistics' user hashes (STATS_SECRET, else derived from OAUTH_SECRET). */
+  statsKey?: string | Buffer;
+  minCountryUsers: number;
+  shutdownTimeoutMs: number;
+  /** Options for `createHttpApp`, apart from the parts with side effects (stats, stars, geo lookup). */
+  options: Omit<HttpOptions, "stats" | "stars" | "countryLookup">;
+}
+
+const handoverToken = (key: string | Buffer) =>
+  createHmac("sha256", key).update("datawrapper-mcp/stats/handover/v1").digest("hex");
+const derivedStatsKey = (secret: string) =>
+  createHmac("sha256", secret).update("datawrapper-mcp/stats/v1").digest();
+
+export function httpSettings(env: NodeJS.ProcessEnv = process.env): HttpSettings {
+  const port = intEnv("PORT", 3000, 1, env);
+  const host = env.HOST ?? "127.0.0.1";
+  // A wildcard address is not a URL anyone can open; an IPv6 literal needs brackets.
+  const urlHost = host === "0.0.0.0" || host === "::" ? "localhost" : host.includes(":") ? `[${host}]` : host;
+  const publicUrl = new URL(env.PUBLIC_URL ?? `http://${urlHost}:${port}`);
   const loopback = ["127.0.0.1", "localhost", "::1"].includes(host);
-  let oauthSecret = process.env.OAUTH_SECRET;
-  if (!oauthSecret && loopback) {
-    oauthSecret = randomBytes(32).toString("base64url");
-    console.error(
-      "[datawrapper-mcp] OAUTH_SECRET not set — using an ephemeral secret (local only; tokens are invalid after a restart).",
-    );
-  } else if (!oauthSecret) {
-    console.error(
-      "[datawrapper-mcp] OAUTH_SECRET not set — OAuth is disabled; clients must send a Datawrapper token as Bearer.",
-    );
-  }
-  const noAuth = process.env.MCP_AUTH === "none";
+  let oauthSecret = env.OAUTH_SECRET || undefined;
+  const ephemeralSecret = !oauthSecret && loopback;
+  if (ephemeralSecret) oauthSecret = randomBytes(32).toString("base64url");
+  const noAuth = env.MCP_AUTH === "none";
   if (noAuth && !loopback) {
     throw new Error("MCP_AUTH=none is only allowed when HOST is a loopback address.");
   }
-  if (noAuth)
+  // The same key in every process, so a user is recognised after a restart.
+  const statsKey: string | Buffer | undefined =
+    env.STATS_SECRET || (oauthSecret ? derivedStatsKey(oauthSecret) : undefined);
+  const previousSecrets = idList(env.OAUTH_SECRET_PREVIOUS);
+  return {
+    port,
+    host,
+    publicUrl,
+    loopback,
+    ephemeralSecret,
+    statsKey,
+    minCountryUsers: intEnv("STATS_MIN_COUNTRY_USERS", 5, 0, env),
+    shutdownTimeoutMs: intEnv("SHUTDOWN_TIMEOUT_SECONDS", 25, 0, env) * 1000,
+    options: {
+      noAuth,
+      publicUrl,
+      oauthSecret,
+      oauthSecretPrevious: previousSecrets,
+      allowRawTokens: env.ALLOW_RAW_TOKENS === "true",
+      trustProxyHops: intEnv("TRUST_PROXY_HOPS", 0, 0, env),
+      trustClientIpHeader: env.TRUST_CLIENT_IP_HEADER?.trim() || undefined,
+      allowedHosts: env.ALLOWED_HOSTS === undefined ? undefined : idList(env.ALLOWED_HOSTS),
+      rateLimitPerMinute: intEnv("RATE_LIMIT_PER_MINUTE", 240, 1, env),
+      legal: {
+        privacyUrl: env.PRIVACY_URL || undefined,
+        imprintUrl: env.IMPRINT_URL || undefined,
+      },
+      statsToken: env.STATS_TOKEN || undefined,
+      statsHandoverToken: statsKey ? handoverToken(statsKey) : undefined,
+      // During a rotation of OAUTH_SECRET the predecessor still signs with the earlier secret.
+      statsHandoverTokensPrevious: env.STATS_SECRET
+        ? []
+        : previousSecrets.map((s) => handoverToken(derivedStatsKey(s))),
+      statsExcludeUsers: idList(env.STATS_EXCLUDE_USERS),
+      statsAdminUsers: idList(env.STATS_ADMIN_USERS),
+    },
+  };
+}
+
+export async function startHttpServer(config: Config): Promise<void> {
+  const settings = httpSettings();
+  const { port, host, publicUrl, options } = settings;
+  if (settings.ephemeralSecret)
+    console.error(
+      "[datawrapper-mcp] OAUTH_SECRET not set — using an ephemeral secret (local only; tokens are invalid after a restart).",
+    );
+  else if (!options.oauthSecret)
+    console.error(
+      "[datawrapper-mcp] OAUTH_SECRET not set — OAuth is disabled; clients must send a Datawrapper token as Bearer.",
+    );
+  if (options.noAuth)
     console.error(
       "[datawrapper-mcp] MCP_AUTH=none — local single-user mode, using DATAWRAPPER_API_KEY for every request.",
     );
@@ -618,27 +682,11 @@ export async function startHttpServer(config: Config): Promise<void> {
   // A pre-2.5 STATS_FILE: take over its counts before the first write.
   if (process.env.STATS_FILE && !process.env.STATS_DIR && statsStore.durable)
     await importLegacyCounts(statsStore, process.env.STATS_FILE);
-  // The same key in every process, so a user is recognised after a restart.
-  const statsKey: string | Buffer | undefined =
-    process.env.STATS_SECRET ||
-    (oauthSecret ? createHmac("sha256", oauthSecret).update("datawrapper-mcp/stats/v1").digest() : undefined);
-  const handoverToken = (key: string | Buffer) =>
-    createHmac("sha256", key).update("datawrapper-mcp/stats/handover/v1").digest("hex");
-  const statsHandoverToken = statsKey ? handoverToken(statsKey) : undefined;
-  const previousSecrets = (process.env.OAUTH_SECRET_PREVIOUS ?? "")
-    .split(",")
-    .map((s) => s.trim())
-    .filter(Boolean);
-  // During a rotation of OAUTH_SECRET the predecessor still signs with the earlier secret.
-  const statsHandoverTokensPrevious = process.env.STATS_SECRET
-    ? []
-    : previousSecrets.map((s) =>
-        handoverToken(createHmac("sha256", s).update("datawrapper-mcp/stats/v1").digest()),
-      );
+  const statsHandoverToken = options.statsHandoverToken;
   const stats = new UsageStats({
     store: statsStore,
-    secret: statsKey,
-    minCountryUsers: intEnv("STATS_MIN_COUNTRY_USERS", 5),
+    secret: settings.statsKey,
+    minCountryUsers: settings.minCountryUsers,
   });
   stats.start();
   // Fetch the star count now so the first visitor already sees it.
@@ -647,31 +695,7 @@ export async function startHttpServer(config: Config): Promise<void> {
   const countryLookup = loadCountryLookup(
     process.env.GEOIP_DB || resolve(dirname(config.skillsDir), "geoip/dbip-country-lite.mmdb"),
   );
-  const { app } = createHttpApp(config, {
-    noAuth,
-    publicUrl,
-    oauthSecret,
-    oauthSecretPrevious: previousSecrets,
-    allowRawTokens: process.env.ALLOW_RAW_TOKENS === "true",
-    trustProxyHops: intEnv("TRUST_PROXY_HOPS", 0),
-    trustClientIpHeader: process.env.TRUST_CLIENT_IP_HEADER?.trim() || undefined,
-    allowedHosts: process.env.ALLOWED_HOSTS?.split(",")
-      .map((s) => s.trim())
-      .filter(Boolean),
-    rateLimitPerMinute: intEnv("RATE_LIMIT_PER_MINUTE", 240, 1),
-    legal: {
-      privacyUrl: process.env.PRIVACY_URL || undefined,
-      imprintUrl: process.env.IMPRINT_URL || undefined,
-    },
-    stats,
-    stars,
-    countryLookup,
-    statsToken: process.env.STATS_TOKEN || undefined,
-    statsHandoverToken,
-    statsHandoverTokensPrevious,
-    statsExcludeUsers: idList(process.env.STATS_EXCLUDE_USERS),
-    statsAdminUsers: idList(process.env.STATS_ADMIN_USERS),
-  });
+  const { app } = createHttpApp(config, { ...options, stats, stars, countryLookup });
   const server = serve({ fetch: app.fetch, port, hostname: host }, () => {
     console.error(
       `[datawrapper-mcp] ${config.version} listening on http://${host}:${port} — public URL ${publicUrl.href}mcp`,
@@ -684,7 +708,7 @@ export async function startHttpServer(config: Config): Promise<void> {
   };
   // Fly sends SIGTERM and kills after kill_timeout (30 s in fly.toml): drain for a little less.
   const shutdown = gracefulShutdown(server as DrainableServer, {
-    timeoutMs: intEnv("SHUTDOWN_TIMEOUT_SECONDS", 25) * 1000,
+    timeoutMs: settings.shutdownTimeoutMs,
     // Pass the counts on right away (the successor is already serving), and once more after the
     // last request has finished. With a shared store this only writes them.
     onDrain: () => void passOn(),
