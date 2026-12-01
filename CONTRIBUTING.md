@@ -34,8 +34,8 @@ Signed-off-by: Your Name <you@example.com>
 - New functionality and every bug fix come with automated tests in the same pull request. A bug fix
   includes a test that fails without the fix.
 - Unit and in-process integration tests live in `test/` and run against a fake Datawrapper API
-  (`test/helpers.ts`), so they need no token and use no API quota. `npm run coverage` shows the
-  statement coverage, which should not drop below 80%.
+  (`test/helpers.ts`), so they need no token and use no API quota. `npm run coverage` (run by CI)
+  fails when coverage drops below the thresholds in `vitest.config.ts` (85% statements, 80% branches).
 - Changes to what charts look like are also checked visually with a rendered preview: the API
   accepting a payload does not mean the chart looks right.
 

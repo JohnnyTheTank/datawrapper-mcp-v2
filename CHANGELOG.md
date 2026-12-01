@@ -1,5 +1,10 @@
 # Changelog — Datawrapper MCP V2
 
+## Unreleased
+
+- The HTTP server starts with `HOST=::1` (IPv6 loopback) without `PUBLIC_URL`. Before, it built the invalid URL `http://::1:3000` and exited on start. `HOST=::` now gets the public URL `http://localhost:<port>`, like `0.0.0.0`.
+- CI runs the tests with coverage and fails below 85% of statements or 80% of branches. New tests cover the HTTP start settings, publishing, unpublishing, exports, the read-only discovery tools, resources, prompts and completion.
+
 ## 2.7.0 — 2026-12-01
 
 ### Tooltip variables follow Datawrapper's rule

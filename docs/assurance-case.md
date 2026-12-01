@@ -90,10 +90,10 @@ The principles of Saltzer and Schroeder, and where they are applied:
 
 ## Evidence
 
-- **Tests:** about 590 unit and integration tests, including security tests for each fixed issue
+- **Tests:** about 640 unit and integration tests, including security tests for each fixed issue
   (`test/unit/security.test.ts`, `test/unit/robustness.test.ts`, `test/integration/hardening.test.ts`,
-  `test/integration/security-audit.test.ts`, …); statement coverage is
-  above 80% (`npm run coverage`).
+  `test/integration/security-audit.test.ts`, …); CI fails when coverage drops
+  below 85% of statements or 80% of branches (`npm run coverage`, thresholds in `vitest.config.ts`).
 - **Static analysis:** TypeScript strict mode and Biome on every change; GitHub CodeQL on every push,
   pull request and weekly; OpenSSF Scorecard for the repository setup.
 - **Reviews:** the [November 2026 security review](security-scan-2026-11.md) (33 findings, 16 fixed in

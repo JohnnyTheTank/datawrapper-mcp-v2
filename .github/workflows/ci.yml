@@ -23,7 +23,7 @@ jobs:
       - run: npm run lint
       - run: npm run typecheck
       - run: npm run build
-      - run: npm test
+      - run: npm run coverage
       - name: Verify skills (SEP-2640 conformance)
         run: npx -y @modelcontextprotocol/inspector@2.17.0 --cli node dist/index.js --method skills/list --verify --require-digests
       - name: Skill references are up to date

@@ -10,7 +10,7 @@ Node.js 22+.
 npm install
 npm run dev                 # stdio server from source
 npm test                    # unit + in-process integration tests
-npm run coverage            # the same with a coverage report (statements should stay ≥ 80%)
+npm run coverage            # the same with a coverage report; fails below the thresholds in vitest.config.ts (CI runs this)
 npm run e2e                 # live tests against Datawrapper (reads .env, cleans up after itself)
 npm run lint && npm run typecheck
 npm run build               # MCP App (single HTML file) + server
