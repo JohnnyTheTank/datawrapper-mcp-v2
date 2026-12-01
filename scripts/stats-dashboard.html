@@ -71,8 +71,14 @@
   .seg { display: inline-flex; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; background: var(--surface); }
   .seg button { border: 0; background: none; color: var(--ink-2); font: inherit; padding: 6px 12px; cursor: pointer; }
   .seg button[aria-pressed="true"] { background: var(--wash); color: var(--ink-1); font-weight: 600; }
+  .dates { display: inline-flex; align-items: center; gap: 6px; color: var(--ink-2); }
+  .dates input {
+    border: 1px solid var(--border); border-radius: 8px; background: var(--surface); color: var(--ink-1);
+    font: inherit; padding: 5px 8px; min-width: 0;
+  }
   .check { display: inline-flex; align-items: center; gap: 6px; color: var(--ink-2); cursor: pointer; user-select: none; }
   .check input { accent-color: var(--series); width: 15px; height: 15px; margin: 0; }
+  .dates input:focus-visible, .seg button:focus-visible { outline: 2px solid var(--series); outline-offset: 1px; }
   .primary {
     display: inline-flex; align-items: center; gap: 8px;
     border: 0; border-radius: 8px; padding: 7px 14px; font: inherit; font-weight: 600;
@@ -138,6 +144,9 @@
         <button type="button" data-range="90">90 days</button>
         <button type="button" data-range="0">All</button>
       </div>
+      <div class="dates" role="group" aria-label="Date range (UTC)">
+        <input type="date" id="from" aria-label="From"><span aria-hidden="true">–</span><input type="date" id="to" aria-label="To">
+      </div>
       <label class="check" title="Leave out the operator's own accounts (STATS_ADMIN_USERS)"><input type="checkbox" id="no-admins"> Exclude admins</label>
       <button type="button" class="primary" id="refresh"><span class="spinner"></span><span id="refresh-label">Fetch latest</span></button>
     </div>
@@ -146,8 +155,8 @@
   <div class="banner" id="error" role="alert" hidden></div>
 
   <section class="tiles" aria-label="Summary">
-    <div class="card tile"><div class="label">Users today (UTC)</div><div class="value" id="k-today">–</div><div class="note" id="k-today-note">&nbsp;</div></div>
-    <div class="card tile"><div class="label">Users this month</div><div class="value" id="k-month">–</div><div class="note" id="k-month-note">&nbsp;</div></div>
+    <div class="card tile"><div class="label" id="k-today-label">Users today (UTC)</div><div class="value" id="k-today">–</div><div class="note" id="k-today-note">&nbsp;</div></div>
+    <div class="card tile"><div class="label" id="k-month-label">Users this month</div><div class="value" id="k-month">–</div><div class="note" id="k-month-note">&nbsp;</div></div>
     <div class="card tile"><div class="label">Users per day</div><div class="value" id="k-avg">–</div><div class="note" id="k-avg-note">&nbsp;</div></div>
     <div class="card tile"><div class="label">Tool calls</div><div class="value" id="k-calls">–</div><div class="note" id="k-calls-note">&nbsp;</div></div>
     <div class="card tile"><div class="label">Requests</div><div class="value" id="k-req">–</div><div class="note" id="k-req-note">&nbsp;</div></div>
@@ -188,10 +197,18 @@ const SVGNS = "http://www.w3.org/2000/svg";
 const fmt = new Intl.NumberFormat("en");
 const $ = (id) => document.getElementById(id);
 let data = null;
-let range = 30;
-// A per-browser convenience; the page works without storage.
+// The range: a preset (days up to today, 0 = all) or, with preset null, the dates from/to (inclusive, UTC).
+let preset = 30;
+let custom = null;
+// Per-browser conveniences; the page works without storage.
 let noAdmins = false;
 try { noAdmins = localStorage.getItem("stats.noAdmins") === "1"; } catch {}
+try {
+  const saved = JSON.parse(localStorage.getItem("stats.range") ?? "null");
+  if (saved && typeof saved.preset === "number") preset = saved.preset;
+  else if (saved && /^\d{4}-\d{2}-\d{2}$/.test(saved.from) && /^\d{4}-\d{2}-\d{2}$/.test(saved.to)) { preset = null; custom = { from: saved.from, to: saved.to }; }
+} catch {}
+const saveRange = () => { try { localStorage.setItem("stats.range", JSON.stringify(preset === null ? custom : { preset })); } catch {} };
 
 async function api(path, init = {}) {
   const res = await fetch(path, { ...init, headers: { "x-dashboard-token": TOKEN } });
@@ -224,16 +241,28 @@ const addDays = (date, n) => new Date(Date.parse(`${date}T00:00:00Z`) + n * 8640
 const monthName = (month) => new Date(`${month}-01T00:00:00Z`).toLocaleDateString("en", { month: "long", year: "numeric", timeZone: "UTC" });
 const shortDate = (date) => new Date(`${date}T00:00:00Z`).toLocaleDateString("en", { month: "short", day: "numeric", timeZone: "UTC" });
 
-/** Days from the first collected day (or the range start) to today, missing days as zero. */
-function visibleDays() {
+/** The first day with data: the oldest collected one, or `since` (days before it were deleted). */
+const firstDay = () => [data.days[0]?.date, data.since].filter(Boolean).sort().at(-1) ?? utcToday();
+
+/** The selected range, limited to the days with data and today. */
+function currentRange() {
+  const today = utcToday(), first = firstDay();
+  let from, to;
+  if (preset === null) ({ from, to } = custom);
+  else { to = today; from = preset ? addDays(today, -(preset - 1)) : first; }
+  if (from > to) [from, to] = [to, from];
+  if (from < first) from = first;
+  if (to > today) to = today;
+  if (from > to) from = to;
+  return { from, to };
+}
+
+/** Every day of the range, missing days as zero. */
+function visibleDays({ from, to }) {
   const byDate = new Map(data.days.map((d) => [d.date, d]));
-  const first = data.days[0]?.date;
-  if (!first) return [];
-  const today = utcToday();
-  let start = range ? addDays(today, -(range - 1)) : first;
-  if (start < first) start = first;
+  if (!data.days.length) return [];
   const out = [];
-  for (let d = start; d <= today; d = addDays(d, 1)) {
+  for (let d = from; d <= to; d = addDays(d, 1)) {
     const day = byDate.get(d) ?? { date: d, users: 0, toolCalls: 0, requests: 0, segments: 0, tools: {}, clients: {}, countries: {} };
     // "Exclude admins": the same day without the operator's own accounts.
     out.push(noAdmins && day.excludingAdmins ? { ...day.excludingAdmins, date: day.date, segments: day.segments } : day);
@@ -254,15 +283,19 @@ function renderStatus() {
 
 function sum(days, f) { return days.reduce((n, d) => n + d[f], 0); }
 
-function renderTiles(days) {
-  const today = days.at(-1);
-  const restarts = days.filter((d) => d.segments > 1).length;
-  $("k-today").textContent = today && today.date === utcToday() ? fmt.format(today.users) : "–";
-  $("k-today-note").textContent = today?.segments > 1 ? `▲ ${today.segments - 1} restart(s) today` : " ";
-  const month = utcToday().slice(0, 7);
+function renderTiles(days, { to }) {
+  // The first two tiles show the range's last day and month (today and this month by default).
+  const last = days.at(-1);
+  const isToday = to === utcToday();
+  $("k-today-label").textContent = isToday ? "Users today (UTC)" : `Users on ${shortDate(to)}`;
+  $("k-today").textContent = last ? fmt.format(last.users) : "–";
+  $("k-today-note").textContent = last?.segments > 1 ? `▲ ${last.segments - 1} restart(s) ${isToday ? "today" : "that day"}` : " ";
+  const month = to.slice(0, 7);
+  $("k-month-label").textContent = month === utcToday().slice(0, 7) ? "Users this month" : `Users in ${monthName(month)}`;
   const m = (data.months ?? []).find((x) => x.month === month);
   $("k-month").textContent = m ? fmt.format(noAdmins ? m.excludingAdmins.users : m.users) : "–";
-  $("k-month-note").textContent = !m ? "counted from version 2.5 on" : m.segments > 1 ? `▲ ${m.segments - 1} restart(s) without handover` : `distinct in ${monthName(month)}`;
+  $("k-month-note").textContent = !m ? "no monthly count" : m.segments > 1 ? `▲ ${m.segments - 1} restart(s) without handover` : `distinct in ${monthName(month)}`;
+  const restarts = days.filter((d) => d.segments > 1).length;
   const n = days.length;
   $("k-avg").textContent = n ? fmt.format(Math.round((sum(days, "users") / n) * 10) / 10) : "–";
   $("k-avg-note").textContent = n ? `average over ${n} day${n === 1 ? "" : "s"}${restarts ? ` · ${restarts} with restarts` : ""}` : " ";
@@ -401,10 +434,11 @@ function renderTable(days) {
   if (!days.length) tb.innerHTML = '<tr><td colspan="5" class="empty">No data yet</td></tr>';
 }
 
-function renderMonths() {
+function renderMonths({ from, to }) {
   const tb = $("t-months");
   tb.replaceChildren();
-  const months = [...(data.months ?? [])].reverse();
+  // The months the range touches.
+  const months = (data.months ?? []).filter((m) => m.month >= from.slice(0, 7) && m.month <= to.slice(0, 7)).reverse();
   for (const m of months) {
     const tr = document.createElement("tr");
     for (const v of [`${monthName(m.month)}${m.segments > 1 ? " ▲" : ""}`, fmt.format(m.users), fmt.format(m.excludingAdmins.users)]) {
@@ -414,21 +448,33 @@ function renderMonths() {
     }
     tb.append(tr);
   }
-  if (!months.length) tb.innerHTML = '<tr><td colspan="3" class="empty">Counted from version 2.5 on</td></tr>';
+  if (!months.length) tb.innerHTML = '<tr><td colspan="3" class="empty">No data in this range</td></tr>';
+}
+
+function renderControls({ from, to }) {
+  for (const o of document.querySelectorAll("[data-range]")) o.setAttribute("aria-pressed", String(Number(o.dataset.range) === preset));
+  for (const [id, v] of [["from", from], ["to", to]]) {
+    const input = $(id);
+    input.min = firstDay();
+    input.max = utcToday();
+    input.value = v;
+  }
 }
 
 function render() {
   if (!data) return;
-  const days = visibleDays();
+  const range = currentRange();
+  const days = visibleDays(range);
+  renderControls(range);
   renderStatus();
-  renderTiles(days);
+  renderTiles(days, range);
   renderChart("chart-users", days, "users");
   renderChart("chart-calls", days, "toolCalls");
   renderRank("l-tools", days, "tools");
   renderRank("l-clients", days, "clients");
   renderRank("l-countries", days, "countries");
   renderTable(days);
-  renderMonths();
+  renderMonths(range);
 }
 
 async function load() {
@@ -462,8 +508,18 @@ $("refresh").addEventListener("click", async () => {
 
 for (const b of document.querySelectorAll("[data-range]"))
   b.addEventListener("click", () => {
-    range = Number(b.dataset.range);
-    for (const o of document.querySelectorAll("[data-range]")) o.setAttribute("aria-pressed", String(o === b));
+    preset = Number(b.dataset.range);
+    saveRange();
+    render();
+  });
+
+// Picking a date turns the range into a custom one; a half-typed date (empty value) is ignored.
+for (const id of ["from", "to"])
+  $(id).addEventListener("change", () => {
+    if (!data || !$("from").value || !$("to").value) return;
+    custom = { from: $("from").value, to: $("to").value };
+    preset = null;
+    saveRange();
     render();
   });
 
