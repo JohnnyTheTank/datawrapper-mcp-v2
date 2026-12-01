@@ -1,7 +1,30 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-const dns = vi.hoisted(() => ({ addrs: [{ address: "160.79.104.10", family: 4 }] }));
-vi.mock("node:dns/promises", () => ({ lookup: async () => dns.addrs }));
+const dns = vi.hoisted(() => ({
+  addrs: [{ address: "160.79.104.10", family: 4 }],
+  lookups: 0,
+  resolverOptions: [] as unknown[],
+}));
+vi.mock("node:dns/promises", () => {
+  const answer = async (family: number) => {
+    const found = dns.addrs.filter((a) => a.family === family).map((a) => a.address);
+    if (!found.length) throw Object.assign(new Error("no records"), { code: "ENODATA" });
+    return found;
+  };
+  return {
+    lookup: async () => {
+      dns.lookups++;
+      return dns.addrs;
+    },
+    Resolver: class {
+      constructor(options: unknown) {
+        dns.resolverOptions.push(options);
+      }
+      resolve4 = () => answer(4);
+      resolve6 = () => answer(6);
+    },
+  };
+});
 
 const {
   CIMD_FAILURE_TTL_MS,
@@ -132,6 +155,51 @@ describe("SSRF protection", () => {
     dns.addrs = [{ address: "1.1.1.1", family: 4 }];
     const ok = await new Promise((r) => safeLookup("ok.example", { all: true }, (e, a) => r([e, a])));
     expect(ok).toEqual([null, [{ address: "1.1.1.1", family: 4 }]]);
+  });
+
+  it("resolves on a c-ares resolver with one short try, not on getaddrinfo (threadpool)", async () => {
+    dns.addrs = [
+      { address: "2606:4700:4700::1111", family: 6 },
+      { address: "1.1.1.1", family: 4 },
+    ];
+    const both = await new Promise((r) => safeLookup("dual.example", { all: true }, (e, a) => r([e, a])));
+    expect(both).toEqual([
+      null,
+      [
+        { address: "1.1.1.1", family: 4 },
+        { address: "2606:4700:4700::1111", family: 6 },
+      ],
+    ]);
+    dns.addrs = [{ address: "2606:4700:4700::1111", family: 6 }];
+    const v6 = await new Promise((r) => safeLookup("v6.example", {}, (e, a, f) => r([e, a, f])));
+    expect(v6).toEqual([null, "2606:4700:4700::1111", 6]);
+    dns.addrs = [];
+    const none = await new Promise((r) => safeLookup("none.example", {}, (e) => r(e)));
+    expect((none as { code?: string }).code).toBe("ENODATA");
+    expect(dns.lookups).toBe(0);
+    expect(dns.resolverOptions).toEqual([{ timeout: expect.any(Number), tries: 1 }]);
+    expect((dns.resolverOptions[0] as { timeout: number }).timeout).toBeLessThan(5000);
+  });
+
+  it("shows the same error for a privately resolving host as for one that does not resolve", async () => {
+    // Stand-in for pinnedGet without a socket: it rejects with the error its lookup reports.
+    const lookupOnly = (url: URL) =>
+      new Promise<never>((_, reject) =>
+        safeLookup(url.hostname, { all: true }, (e) => reject(e ?? new Error("lookup passed"))),
+      );
+    const get = vi.spyOn(cimdTransport, "get").mockImplementation(lookupOnly);
+    const log = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    dns.addrs = [{ address: "fdaa:0:1::3", family: 6 }];
+    const internal = await resolveClient(keys, "https://db.internal/x").catch((e: Error) => e.message);
+    dns.addrs = [];
+    const missing = await resolveClient(keys, "https://nx.internal/x").catch((e: Error) => e.message);
+    expect(get).toHaveBeenCalledTimes(2);
+    expect(internal).toBe("client metadata document could not be fetched");
+    expect(missing).toBe(internal);
+    // The reason is in the log.
+    expect(log.mock.calls.some((c) => /db\.internal.*not publicly reachable/.test(String(c[0])))).toBe(true);
+    // The c-ares resolver reports an empty answer as ENODATA ("no records").
+    expect(log.mock.calls.some((c) => /nx\.internal.*no records/.test(String(c[0])))).toBe(true);
   });
 
   it("compares the redirect with the client's own domain", () => {

@@ -392,6 +392,25 @@ describe("tables: row and column styles", () => {
     });
     expect(warnings.join(" ")).toMatch(/row "Delta" not found/);
   });
+
+  it("matches row labels in linear time, also with long unclosed tags", async () => {
+    const started = performance.now();
+    const { metadata, warnings } = await build("tables", {
+      data: { csv: "Name,Value\n<b>Alpha</b>,10\nBeta,20\nGamma,30" },
+      style: {
+        table: {
+          rows: [
+            { row: "gam", bold: true },
+            ...Array.from({ length: 3 }, (_, i) => ({ row: `${"<".repeat(200_000)}${i}` })),
+          ],
+        },
+      },
+    });
+    expect(performance.now() - started).toBeLessThan(2000);
+    const rows = metadata.visualize!.rows as Record<string, Record<string, unknown>>;
+    expect(rows["row-2"]).toMatchObject({ style: { bold: true } });
+    expect(warnings.filter((w) => w.startsWith("style.table.rows:"))).toHaveLength(3);
+  });
 });
 
 describe("lines: ridgeline", () => {

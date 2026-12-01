@@ -7,20 +7,31 @@ interface Inflight<V> {
   waiters: number;
 }
 
+/**
+ * Optional size limit: `weigh` estimates a value's size, least recently used entries leave until
+ * the total fits `maxWeight`, and a value heavier than `maxWeight` on its own is not stored.
+ */
+export interface CacheBudget<V> {
+  maxWeight: number;
+  weigh: (value: V) => number;
+}
+
 /** Tiny TTL cache with LRU eviction and in-flight de-duplication. */
 export class TtlCache<V> {
-  private readonly store = new Map<string, { value: V; expires: number }>();
+  private readonly store = new Map<string, { value: V; expires: number; weight: number }>();
   private readonly inflight = new Map<string, Inflight<V>>();
+  private weight = 0;
   constructor(
     private readonly ttlMs: number,
     private readonly maxEntries = 200,
+    private readonly budget?: CacheBudget<V>,
   ) {}
 
   get(key: string): V | undefined {
     const hit = this.store.get(key);
     if (!hit) return undefined;
     if (hit.expires < Date.now()) {
-      this.store.delete(key);
+      this.delete(key);
       return undefined;
     }
     // Map keeps insertion order: re-inserting marks the entry as most recently used.
@@ -30,15 +41,27 @@ export class TtlCache<V> {
   }
 
   set(key: string, value: V): void {
-    if (!this.store.delete(key) && this.store.size >= this.maxEntries) {
-      const oldest = this.store.keys().next().value;
-      if (oldest !== undefined) this.store.delete(oldest);
-    }
-    this.store.set(key, { value, expires: Date.now() + this.ttlMs });
+    const weight = this.budget ? this.budget.weigh(value) : 0;
+    const existed = this.store.has(key);
+    this.delete(key);
+    // `!(a <= b)` also refuses a NaN weight.
+    if (this.budget && !(weight <= this.budget.maxWeight)) return;
+    if (!existed && this.store.size >= this.maxEntries) this.evictOldest();
+    while (this.budget && this.store.size && this.weight + weight > this.budget.maxWeight) this.evictOldest();
+    this.store.set(key, { value, expires: Date.now() + this.ttlMs, weight });
+    this.weight += weight;
   }
 
   delete(key: string): void {
+    const hit = this.store.get(key);
+    if (!hit) return;
     this.store.delete(key);
+    this.weight -= hit.weight;
+  }
+
+  private evictOldest(): void {
+    const oldest = this.store.keys().next().value;
+    if (oldest !== undefined) this.delete(oldest);
   }
 
   /**

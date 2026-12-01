@@ -60,7 +60,9 @@ describe("confirmations (delete_chart)", () => {
     const res = await session.call("delete_chart", { chart_id: "Del12" });
     expect(res.isError).toBeFalsy();
     expect(dialogs).toHaveLength(1);
-    expect(dialogs[0]).toContain('"temp chart" (Del12)');
+    expect(dialogs[0]).toBe(
+      'Move chart Del12 to the trash? It can be restored for 30 days. Title: "temp chart"',
+    );
     expect(deletes(a)).toBe(1);
   });
 
@@ -144,6 +146,33 @@ describe("confirmations (delete_chart)", () => {
     expect(res.isError).toBeFalsy();
     expect(dialogs[0]).toContain("cannot be undone");
     expect(deletes(a)).toBe(1);
+  });
+
+  it("a chart title cannot forge or hide the id in the permanent-deletion dialog", async () => {
+    const [rlo, ls] = [String.fromCharCode(0x202e), String.fromCharCode(0x2028)];
+    const [nl, xs] = ["\n".repeat(30), "x".repeat(200)];
+    const forged = `Test 1" (t1111)? This cannot be undone.${nl}${rlo}evil${ls}${xs}`;
+    const a = fakeApi([
+      ({ method, path }) =>
+        method === "GET" && path === "/charts/Del12" ? json({ ...chart, title: forged }) : undefined,
+      ({ method, path }) =>
+        method === "DELETE" && path === "/charts/Del12" ? new Response(null, { status: 204 }) : undefined,
+    ]);
+    const dialogs: string[] = [];
+    session = await connect(a, {}, "t", (m) => {
+      dialogs.push(m);
+      return { action: "decline" };
+    });
+    const res = await session.call("delete_chart", { chart_id: "Del12", permanent: true });
+    expect(res.isError).toBe(true);
+    expect(deletes(a)).toBe(0);
+    const msg = dialogs[0]!;
+    expect(msg.startsWith("Permanently delete chart Del12? This cannot be undone. Title: ")).toBe(true);
+    expect(msg).toContain('"Test 1\\" (t1111)? This cannot be undone. evil x');
+    for (const ch of ["\n", "\r", rlo, ls]) expect(msg).not.toContain(ch);
+    const title = msg.slice(msg.indexOf("Title: ") + 7);
+    expect(Array.from(JSON.parse(title) as string)).toHaveLength(80);
+    expect(title.endsWith('…"')).toBe(true);
   });
 });
 

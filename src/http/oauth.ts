@@ -167,6 +167,39 @@ async function checkDatawrapperToken(
   }
 }
 
+/** The parameters of a /token request (form or JSON body). Hono caches the body, so it can be read twice. */
+async function tokenForm(c: Context): Promise<Record<string, string>> {
+  const ct = c.req.header("content-type") ?? "";
+  const sent: unknown = ct.includes("application/json")
+    ? await c.req.json().catch(() => ({}))
+    : await c.req.parseBody();
+  // Text parameters only: anything else (null, numbers, nested values, uploaded files) is dropped.
+  const form: Record<string, string> = {};
+  if (sent && typeof sent === "object")
+    for (const [k, v] of Object.entries(sent)) if (typeof v === "string") form[k] = v;
+  return form;
+}
+
+/**
+ * The Datawrapper user id of a /token request whose authorization code or refresh token this
+ * server sealed and that has not expired; undefined for any other request. Only the rate limit
+ * uses it: the token endpoint still checks everything else.
+ */
+export async function tokenGrantUser(o: OAuthOptions, c: Context): Promise<string | undefined> {
+  try {
+    const form = await tokenForm(c);
+    const grant =
+      form.grant_type === "authorization_code"
+        ? await unseal<{ uid?: unknown }>(o.keys, "code", form.code ?? "")
+        : form.grant_type === "refresh_token"
+          ? await unseal<{ uid?: unknown }>(o.keys, "refresh", form.refresh_token ?? "")
+          : undefined;
+    return typeof grant?.uid === "number" ? String(grant.uid) : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 export function mountOAuth(app: Hono, o: OAuthOptions) {
   const iss = o.baseUrl.href.replace(/\/$/, "");
   const resource = o.resourceUrl.href;
@@ -338,14 +371,7 @@ export function mountOAuth(app: Hono, o: OAuthOptions) {
 
   // ------------------------------------------------------------------ token
   app.post("/token", async (c) => {
-    const ct = c.req.header("content-type") ?? "";
-    const sent: unknown = ct.includes("application/json")
-      ? await c.req.json().catch(() => ({}))
-      : await c.req.parseBody();
-    // Text parameters only: anything else (null, numbers, nested values, uploaded files) is dropped.
-    const form: Record<string, string> = {};
-    if (sent && typeof sent === "object")
-      for (const [k, v] of Object.entries(sent)) if (typeof v === "string") form[k] = v;
+    const form = await tokenForm(c);
     const grant = form.grant_type;
     // OAuth 2.1 wants public clients to send client_id here. It is checked when present; requests
     // without it are logged (client name only) to learn which clients would break if it were required.

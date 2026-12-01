@@ -3,6 +3,7 @@ import { buildAnnotations, toDatePosition } from "../../src/catalog/annotations.
 import { checkVisualize, optionsFor } from "../../src/catalog/options.js";
 import { CHART_TYPES, resolveChartType } from "../../src/catalog/registry.js";
 import { applyStyle } from "../../src/catalog/style.js";
+import { mapFields } from "../../src/charts/spec.js";
 import { canonicalizeNumbers, checkDataForType, recommendCharts } from "../../src/data/analyze.js";
 import { normalizeData } from "../../src/data/normalize.js";
 import { searchBasemaps } from "../../src/maps/basemaps.js";
@@ -208,6 +209,15 @@ describe("maps", () => {
     ];
     expect(searchBasemaps(more, "Bundesländer")[0]!.id).toBe("germany-states");
     expect(searchBasemaps(more, "Österreich Bundesländer")[0]!.id).toBe("austria-states");
+  });
+
+  it("glues a number to the previous word once, so number words cannot multiply the search", () => {
+    // Gluing every further number to the glued alternatives doubled them per number word (2^k).
+    expect(searchBasemaps(basemaps, `x${" 1".repeat(40)}`)).toEqual([]);
+    expect(searchBasemaps(basemaps, `NUTS 2${" 1".repeat(40)}`)).toEqual([]);
+    expect(searchBasemaps(basemaps, "Europe NUTS 2")[0]!.id).toBe("europe-nuts2-2024");
+    expect(mapFields.safeParse({ basemap: "x".repeat(201) }).success).toBe(false);
+    expect(mapFields.safeParse({ basemap: "Germany states" }).success).toBe(true);
   });
 
   it("fits a locator map view around markers", () => {

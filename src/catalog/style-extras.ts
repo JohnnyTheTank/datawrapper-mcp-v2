@@ -428,11 +428,28 @@ export const extraStyleFields = {
 
 /** Cell text without HTML tags and Markdown emphasis, for matching row labels. */
 function plain(cell: string): string {
-  return cell
-    .replace(/<[^>]*>/g, " ")
+  return stripTags(cell)
     .replace(/\*\*|__/g, "")
     .replace(/\s+/g, " ")
     .trim();
+}
+
+/**
+ * Replaces each `<…>` tag with a space, exactly like `cell.replace(/<[^>]*>/g, " ")`, in one
+ * linear pass: that regex rescans to the end of the string from every unclosed `<` (quadratic).
+ */
+function stripTags(cell: string): string {
+  let out = "";
+  let from = 0;
+  for (;;) {
+    const open = cell.indexOf("<", from);
+    if (open < 0) break;
+    const close = cell.indexOf(">", open + 1);
+    if (close < 0) break;
+    out += `${cell.slice(from, open)} `;
+    from = close + 1;
+  }
+  return out + cell.slice(from);
 }
 
 type ExtraStyle = { [K in keyof typeof extraStyleFields]?: z.infer<(typeof extraStyleFields)[K]> };
@@ -975,10 +992,14 @@ export function applyExtraStyle(
       if (t.rows?.length) {
         const rows = { ...((current.rows as Record<string, Record<string, unknown>>) ?? {}) };
         const labels = (data?.rows ?? []).map((r) => plain(r[0] ?? ""));
+        let lowerLabels: string[] | undefined;
         for (const r of t.rows) {
           let idx = typeof r.row === "number" ? r.row : labels.indexOf(plain(r.row));
-          if (idx < 0 && typeof r.row === "string")
-            idx = labels.findIndex((l) => l.toLowerCase().startsWith(plain(String(r.row)).toLowerCase()));
+          if (idx < 0 && typeof r.row === "string") {
+            const needle = plain(r.row).toLowerCase();
+            lowerLabels ??= labels.map((l) => l.toLowerCase());
+            idx = lowerLabels.findIndex((l) => l.startsWith(needle));
+          }
           if (idx < 0 || (data && idx >= labels.length)) {
             warnings.push(
               `style.table.rows: row ${JSON.stringify(r.row)} not found (first column: ${labels

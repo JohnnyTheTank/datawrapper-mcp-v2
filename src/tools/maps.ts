@@ -12,7 +12,7 @@ export function registerMapTools({ server, client }: ToolEnv) {
       description:
         "Datawrapper: search the 4,700+ basemaps for choropleth/symbol maps by place and level in any language ('Bundesländer', 'US counties', 'Bavaria districts 2024', 'world'). Returns basemap ids with their match keys and example values. Newest editions rank first.",
       inputSchema: z.object({
-        query: z.string().min(2),
+        query: z.string().min(2).max(200),
         limit: z.number().int().min(1).max(25).optional().describe("Default 8."),
         with_values: z
           .boolean()
