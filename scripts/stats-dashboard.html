@@ -224,13 +224,14 @@ function showError(e) {
   el.textContent = e.message;
   if (e.runUrl) {
     try {
-      const runUrl = new URL(String(e.runUrl), window.location.origin);
+      // No base URL: relative and protocol-relative values throw instead of resolving.
+      const runUrl = new URL(String(e.runUrl));
       if (runUrl.protocol === "http:" || runUrl.protocol === "https:") {
         const a = document.createElement("a");
         a.href = runUrl.href; a.target = "_blank"; a.rel = "noopener"; a.textContent = " Open workflow run";
         el.append(a);
       }
-    } catch (_) {
+    } catch {
       // Ignore invalid or unsafe URLs in error payloads.
     }
   }
