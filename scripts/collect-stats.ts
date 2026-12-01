@@ -6,6 +6,7 @@
  *   node scripts/collect-stats.ts collect [--file stats.json.enc]   (STATS_TOKEN, STATS_ENC_KEY)
  *   node scripts/collect-stats.ts show [--file stats.json.enc] [--days 30] [--json]   (STATS_ENC_KEY)
  *   node scripts/collect-stats.ts dashboard [--port 4321] [--no-open] [--file F]   (STATS_ENC_KEY, git, gh)
+ *   node scripts/collect-stats.ts prune --before YYYY-MM-DD [--file F]   (STATS_ENC_KEY)
  *
  * `dashboard` (npm run stats) serves scripts/stats-dashboard.html on 127.0.0.1. It reads the file
  * from origin/stats; its "Fetch latest" button starts stats.yml with the logged-in `gh`, waits for
@@ -23,6 +24,9 @@
  *
  * A server whose processes share a store (STATS_DIR) reports all of them at once (`merged: true`);
  * its reports replace each other in one segment named `merged`.
+ *
+ * `prune --before D` deletes the days before D and the months before D's month and keeps D as
+ * `since`: later collections drop what the server still reports from before it.
  *
  * `excludingAdmins` is the same count without the operator's own accounts (STATS_ADMIN_USERS);
  * days collected before 2.5 have no such split and count as "no admins".
@@ -61,6 +65,8 @@ export interface Store {
   days: Record<string, { segments: Record<string, Segment> }>;
   /** Distinct users per month (YYYY-MM), per server process like the days (2.5 and later). */
   months?: Record<string, { segments: Record<string, MonthStats> }>;
+  /** First kept day (YYYY-MM-DD): earlier days and months were deleted and are not collected again. */
+  since?: string;
 }
 interface Envelope {
   version: 1;
@@ -147,6 +153,29 @@ export interface StatsResponse {
 /** Reports of all processes replace each other; servers before 2.1.2 report no instance id. */
 const segmentId = (body: StatsResponse) => (body.merged ? "merged" : (body.instance ?? "unknown"));
 
+const DATE = /^\d{4}-\d{2}-\d{2}$/;
+
+/**
+ * Deletes the days before `store.since` and the months before its month; returns how many.
+ * The month of `since` stays: it may count users of days before it.
+ */
+export function prune(store: Store): number {
+  const since = store.since;
+  if (!since) return 0;
+  let removed = 0;
+  for (const date of Object.keys(store.days))
+    if (date < since) {
+      delete store.days[date];
+      removed++;
+    }
+  for (const month of Object.keys(store.months ?? {}))
+    if (month < since.slice(0, 7)) {
+      delete store.months![month];
+      removed++;
+    }
+  return removed;
+}
+
 /**
  * Puts a server's report into the store and returns how many days and months changed. Segments
  * of the processes in `includes` are dropped for the reported days and months: the report
@@ -171,7 +200,7 @@ export function merge(store: Store, body: StatsResponse, now: string): number {
     return sortKeys(segments);
   };
   for (const { date, ...stats } of body.days) {
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) continue;
+    if (!DATE.test(date) || (store.since && date < store.since)) continue;
     const day = (store.days[date] ??= { segments: {} });
     day.segments = put(
       day.segments,
@@ -180,14 +209,15 @@ export function merge(store: Store, body: StatsResponse, now: string): number {
     );
   }
   for (const { month, ...stats } of body.months ?? []) {
-    if (!/^\d{4}-\d{2}$/.test(month)) continue;
+    if (!/^\d{4}-\d{2}$/.test(month) || (store.since && month < store.since.slice(0, 7))) continue;
     const months = (store.months ??= {});
     const m = (months[month] ??= { segments: {} });
     m.segments = put(m.segments, stats, (prev) => JSON.stringify(prev) === JSON.stringify(stats));
     store.months = sortKeys(months);
   }
   store.days = sortKeys(store.days);
-  return changed;
+  // A collector before `since` existed may have put deleted days back.
+  return changed + prune(store);
 }
 
 async function collect(file: string) {
@@ -256,6 +286,7 @@ function show(file: string) {
   if (!existsSync(file))
     fail(`${file} not found (git fetch origin stats && git show origin/stats:stats.json.enc > ${file}).`);
   const store = decrypt(file, key());
+  prune(store);
   const days = Number(arg("days") ?? 30);
   const rows = Object.entries(store.days)
     .sort(([a], [b]) => b.localeCompare(a))
@@ -324,6 +355,7 @@ async function dashboardData(k: Buffer, localFile?: string) {
     ]);
   }
   const store = decryptText(text, k);
+  prune(store);
   const days = Object.entries(store.days)
     .sort(([a], [b]) => a.localeCompare(b))
     .map(([date, d]) => ({ date, ...total(d.segments) }));
@@ -338,7 +370,7 @@ async function dashboardData(k: Buffer, localFile?: string) {
         segments: parts.length,
       };
     });
-  return { changedAt: changedAt.trim(), lastRun: last, days, months };
+  return { changedAt: changedAt.trim(), lastRun: last, since: store.since, days, months };
 }
 
 /** Starts stats.yml, waits for the run and returns its URL. */
@@ -441,6 +473,24 @@ function dashboard(localFile?: string) {
   server.listen(Number(arg("port") ?? 4321), "127.0.0.1", ready);
 }
 
+function pruneFile(file: string) {
+  const before = arg("before");
+  if (!before || !DATE.test(before) || Number.isNaN(Date.parse(before)))
+    fail("Usage: node scripts/collect-stats.ts prune --before YYYY-MM-DD [--file F]");
+  if (!existsSync(file)) fail(`${file} not found.`);
+  const k = key();
+  const store = decrypt(file, k);
+  // Deleted data cannot come back: an earlier date than the current one changes nothing.
+  if (store.since && store.since >= before) {
+    console.log(`Already deleted before ${store.since}.`);
+    return;
+  }
+  store.since = before;
+  const removed = prune(store);
+  encrypt(file, k, store);
+  console.log(`Deleted ${removed} day(s) or month(s) before ${before}.`);
+}
+
 // Only when run as a script (the tests import `merge`).
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   try {
@@ -451,8 +501,9 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   if (cmd === "collect") await collect(file);
   else if (cmd === "show") show(file);
   else if (cmd === "dashboard") dashboard(arg("file"));
+  else if (cmd === "prune") pruneFile(file);
   else
     fail(
-      "Usage: node scripts/collect-stats.ts collect|show|dashboard [--file F] [--days N] [--json] [--port P]",
+      "Usage: node scripts/collect-stats.ts collect|show|dashboard|prune [--file F] [--days N] [--json] [--port P] [--before YYYY-MM-DD]",
     );
 }
