@@ -15,13 +15,14 @@ with the MCP specification and the Datawrapper API; changes to this roadmap are 
   findings from the Datawrapper blog (`research/blog/findings.md`): clearer guidance in the skills,
   more local checks before an API call, and chart features the API supports but the tools do not
   yet expose.
+- **Chart types of paid Datawrapper plans.** Support creating the chart types that exist only on
+  Datawrapper Business and Enterprise plans, such as dual-axis and waterfall charts. Until then, the
+  tools describe alternatives.
 - **Supply chain.** Keep releases published with provenance, actions pinned by SHA and dependencies
   current through Dependabot.
 
 ## Not planned
 
-- **Features that need a paid Datawrapper plan to create** (for example dual-axis and waterfall
-  charts): the tools describe alternatives instead.
 - **Storing users' Datawrapper tokens or chart data on the server.** The hosted server stays
   stateless: tokens exist only inside encrypted OAuth tokens held by the client.
 - **Running the hosted server on several instances.** In-memory rate limits and single-use OAuth
