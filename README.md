@@ -25,6 +25,7 @@
     <a href="https://modelcontextprotocol.io/specification/2026-07-28"><img src="https://img.shields.io/badge/MCP_spec-2026--07--28-6e40c9?logo=modelcontextprotocol" alt="MCP spec 2026-07-28"></a>
     <a href="https://github.com/JohnnyTheTank/datawrapper-mcp-v2/actions/workflows/ci.yml"><img src="https://github.com/JohnnyTheTank/datawrapper-mcp-v2/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
     <a href="LICENSE"><img src="https://img.shields.io/github/license/JohnnyTheTank/datawrapper-mcp-v2" alt="MIT license"></a>
+    <a href="https://www.bestpractices.dev/projects/17358"><img src="https://www.bestpractices.dev/projects/17358/badge" alt="OpenSSF Best Practices"></a>
   </p>
   <p>
     <a href="https://glama.ai/mcp/servers/JohnnyTheTank/datawrapper-mcp-v2"><img src="https://glama.ai/mcp/servers/JohnnyTheTank/datawrapper-mcp-v2/badges/score.svg" alt="Datawrapper MCP V2 server on Glama"></a>
@@ -386,7 +387,7 @@ Publishing needs a confirmation. In clients without a confirmation dialog, tell 
 
 ## 📚 More
 
-[Configuration](docs/configuration.md) · [Development & releasing](docs/development.md) · [Security](SECURITY.md) · [Changelog](CHANGELOG.md)
+[Configuration](docs/configuration.md) · [Development & releasing](docs/development.md) · [Contributing](CONTRIBUTING.md) · [Roadmap](ROADMAP.md) · [Security](SECURITY.md) · [Changelog](CHANGELOG.md)
 
 ## 📄 License
 
