@@ -4,7 +4,7 @@
  *    pointing at a JSON document. Fetched with SSRF protection and cached.
  *  - Dynamic Client Registration fallback: client_id is a signed token we issued.
  */
-import { lookup } from "node:dns/promises";
+import { Resolver } from "node:dns/promises";
 import { request } from "node:https";
 import { BlockList, isIP } from "node:net";
 import { TtlCache } from "../lib/cache.js";
@@ -113,15 +113,41 @@ type LookupCallback = (
 ) => void;
 
 /**
+ * Resolver for metadata hosts, which anyone can name in a client_id. It queries DNS from the event
+ * loop (c-ares) instead of getaddrinfo: a getaddrinfo call holds one of the few libuv threadpool
+ * slots for DNS until the system resolver gives up and cannot be cancelled, so lookups of hosts
+ * whose nameserver never answers would stall every other lookup in the process (the connections
+ * to the Datawrapper API included). One try with a short timeout bounds each query.
+ */
+const cimdResolver = new Resolver({ timeout: 3000, tries: 1 });
+
+/** A and AAAA records of a host (IPv4 first); fails only if neither query returns an address. */
+async function resolveHost(hostname: string): Promise<{ address: string; family: number }[]> {
+  const [v4, v6] = await Promise.allSettled([
+    cimdResolver.resolve4(hostname),
+    cimdResolver.resolve6(hostname),
+  ]);
+  const addrs = [
+    ...(v4.status === "fulfilled" ? v4.value.map((address) => ({ address, family: 4 })) : []),
+    ...(v6.status === "fulfilled" ? v6.value.map((address) => ({ address, family: 6 })) : []),
+  ];
+  if (!addrs.length && v4.status === "rejected") throw v4.reason;
+  return addrs;
+}
+
+/**
  * DNS lookup for metadata requests that refuses private addresses. The socket connects to the
  * address checked here, so a second (rebinding) DNS answer cannot redirect the request.
+ * Its refusals are plain Errors, not ClientErrors: like a failed DNS lookup they go to the log and
+ * the page shows the generic fetch error, so the page does not tell which names resolve to
+ * private addresses from the server's point of view.
  */
 export function safeLookup(hostname: string, options: { all?: boolean }, callback: LookupCallback): void {
-  lookup(hostname, { all: true })
+  resolveHost(hostname)
     .then((addrs) => {
-      if (!addrs.length) throw new ClientError("client_id host does not resolve");
+      if (!addrs.length) throw new Error("client_id host does not resolve");
       if (addrs.some((a) => isPrivateAddress(a.address)))
-        throw new ClientError("client_id host is not publicly reachable");
+        throw new Error("client_id host is not publicly reachable");
       if (options.all) callback(null, addrs);
       else callback(null, addrs[0]!.address, addrs[0]!.family);
     })

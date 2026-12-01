@@ -38,6 +38,7 @@ export const mapFields = z
   .object({
     basemap: z
       .string()
+      .max(200)
       .optional()
       .describe(
         "Basemap id (e.g. 'world-2019', 'germany-states', 'us-states') or a search phrase ('Bavaria districts'). See find_basemap.",
@@ -362,8 +363,7 @@ export const chartContentFields = {
     .max(100)
     .optional()
     .describe("Text labels, shaded ranges and reference lines."),
-  visualize: z
-    .record(z.string(), z.unknown())
+  visualize: maxKeys(z.record(z.string().max(200), z.unknown()), 500, "visualize options")
     .optional()
     .describe(
       "Raw metadata.visualize options (escape hatch). Validated against the chart type; see describe_chart_type and https://www.datawrapper.de/developer/visualization-properties. Applied after `style`.",

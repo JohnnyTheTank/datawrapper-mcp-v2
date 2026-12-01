@@ -123,8 +123,14 @@ function fixPolygon(rings: number[][], arcs: Pos[][], budget: Budget): number {
   return fixed;
 }
 
-function geometries(g: Geometry): Geometry[] {
-  return g.type === "GeometryCollection" ? (g.geometries ?? []).flatMap(geometries) : [g];
+/** The leaf geometries of `g`, collected into one array (no per-level copies). */
+function geometries(g: Geometry, out: Geometry[] = []): Geometry[] {
+  if (g.type === "GeometryCollection")
+    (g.geometries ?? []).forEach((c) => {
+      geometries(c, out);
+    });
+  else out.push(g);
+  return out;
 }
 
 export interface CustomBasemap {
@@ -196,8 +202,16 @@ export function prepareTopology(input: unknown, keyAttr: string, labelAttr?: str
   // The object with the most polygons holds the regions (others may be lines/labels).
   const polys = (name: string) =>
     geometries(t.objects[name]!).filter((g) => g.type === "Polygon" || g.type === "MultiPolygon");
-  const objectName = names.reduce((best, n) => (polys(n).length > polys(best).length ? n : best), names[0]!);
-  const regions = polys(objectName);
+  // Each object is scanned once (rescanning the best per name is quadratic); the first with the most wins.
+  let objectName = names[0]!;
+  let regions = polys(objectName);
+  for (const n of names.slice(1)) {
+    const p = polys(n);
+    if (p.length > regions.length) {
+      objectName = n;
+      regions = p;
+    }
+  }
   if (!regions.length) throw new TopoJsonError("The TopoJSON contains no Polygon or MultiPolygon regions.");
 
   const arcs = decodeArcs(t);

@@ -36,6 +36,21 @@ function checklist(c: Chart): string[] {
 }
 
 /**
+ * A chart title as a confirmation dialog shows it: one line (control, format and bidi characters
+ * removed, whitespace collapsed), at most 80 characters, quoted. Anyone who can edit a chart sets
+ * its title, so the dialog states the action and chart id before it.
+ */
+function dialogTitle(title: string | null | undefined): string {
+  const flat = (title ?? "")
+    .replace(/\p{Cf}/gu, "")
+    .replace(/[\s\p{Cc}]+/gu, " ")
+    .trim();
+  if (!flat) return "(untitled)";
+  const chars = Array.from(flat);
+  return JSON.stringify(chars.length > 80 ? `${chars.slice(0, 79).join("").trimEnd()}…` : flat);
+}
+
+/**
  * Write an export into the export directory. The name may contain subfolders but never leaves the
  * directory, also not through symlinks; existing files are replaced only with `overwrite`.
  */
@@ -525,12 +540,15 @@ export function registerPublishTools({ server, client, config }: ToolEnv) {
       const what = `"${chart.title || "(untitled)"}" (${chart_id}${chart.publicVersion ? ", published" : ""})`;
       // Irreversible: only a human answering the dialog counts, never a flag the model can set.
       const dialogOnly = !!permanent || config.requireElicitation;
+      // The dialog names action, id and consequence first; the sanitized title follows.
+      const dialogChart = `chart ${chart_id}${chart.publicVersion ? " (published)" : ""}`;
+      const titled = `Title: ${dialogTitle(chart.title)}`;
       const conf = confirmAction(
         server,
         ctx,
         permanent
-          ? `Permanently delete ${what}? This cannot be undone.`
-          : `Move ${what} to the trash? It can be restored for 30 days.`,
+          ? `Permanently delete ${dialogChart}? This cannot be undone. ${titled}`
+          : `Move ${dialogChart} to the trash? It can be restored for 30 days. ${titled}`,
         user_confirmed,
         dialogOnly,
       );

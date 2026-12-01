@@ -901,11 +901,9 @@ export async function buildChart(
   if (input.visualize) meta.visualize = mergePatches(meta.visualize, input.visualize);
   const check = checkVisualize(type.id, meta.visualize!);
   if (check.errors.length) throw new ChartInputError("Invalid visualize options.", check.errors);
-  warnings.push(
-    ...check.warnings.filter(
-      (w) => input.visualize && Object.keys(input.visualize).some((k) => w.includes(`visualize.${k}`)),
-    ),
-  );
+  // Only warnings about keys the caller passed; one set lookup per warning keeps this linear.
+  const ownKeys = new Set(Object.keys(input.visualize ?? {}));
+  warnings.push(...check.warnings.filter((_, i) => ownKeys.has(check.warningKeys[i]!)));
 
   let metadata: Record<string, unknown> = {};
   for (const [k, v] of Object.entries(meta)) if (Object.keys(v).length) metadata[k] = v;
@@ -1147,7 +1145,9 @@ function applyPatterns(
       `map.patterns: no values to hatch. Pass map.patterns.values or fill "${p.column}" for the regions to hatch.`,
     );
   if (present) {
-    const missing = wanted.filter((w) => !present!.includes(w));
+    // A Set keeps the lookup linear: `present` can hold one value per row of a large CSV.
+    const seen = new Set(present);
+    const missing = wanted.filter((w) => !seen.has(w));
     if (missing.length)
       warnings.push(
         `map.patterns: ${missing.map((x) => `"${x}"`).join(", ")} not found in "${p.column}" (values: ${present

@@ -6,6 +6,7 @@
 import type { ChartTypeInfo } from "../catalog/registry.js";
 import type { Style } from "../catalog/style.js";
 import type { NormalizedData } from "../data/normalize.js";
+import { placeholders } from "./variables.js";
 
 export interface CheckInput {
   style?: Style;
@@ -37,6 +38,28 @@ const values = (data: NormalizedData, col: string) => {
 const FLAG_CODE = /(?:^|\s):[a-z]{2}(?:-[a-z]+)?:(?=\s|$)/;
 const flagColumn = (data: NormalizedData) =>
   data.headers.find((_, i) => data.rows.some((r) => FLAG_CODE.test(r[i] ?? "")));
+
+/** Markdown spans in a table cell: **bold**, ^superscript^, ~~~. */
+const MARKDOWN_SPAN = /\*\*[^*]+\*\*|\^[^^]+\^|~~~/;
+/**
+ * Whether a table cell contains Markdown: the spans above, [links](url) or ![images](…).
+ * Links and images are found per "](" in linear time, with the same matches as
+ * `\[[^\]]+\]\([^)]+\)` and `!\[[^\]]*\]\(`: those regexes backtrack quadratically on a long
+ * cell such as a run of "[", and the checks run synchronously on the event loop.
+ */
+export function hasMarkdown(cell: string): boolean {
+  if (MARKDOWN_SPAN.test(cell)) return true;
+  const lastParen = cell.lastIndexOf(")");
+  for (let from = 0, p = cell.indexOf("]"); p !== -1; from = p + 1, p = cell.indexOf("]", from)) {
+    if (cell[p + 1] !== "(") continue;
+    const text = cell.slice(from, p); // everything since the previous "]"
+    if (text.includes("![")) return true; // ![alt](
+    const open = text.indexOf("[");
+    // [text](url): non-empty text, a url that does not start with ")" and a ")" after it
+    if (open !== -1 && open < text.length - 1 && cell[p + 2] !== ")" && lastParen > p + 2) return true;
+  }
+  return false;
+}
 
 export function runChecks(
   type: ChartTypeInfo,
@@ -208,7 +231,7 @@ export function runChecks(
   const tooltip = typeof style.tooltip === "object" ? style.tooltip : undefined;
   if (tooltip) {
     const tpl = `${tooltip.title ?? ""} ${tooltip.body ?? ""}`;
-    if ((tpl.match(/\{\{([^}]*)\}\}/g) ?? []).some((e) => /\+\s*["']|["']\s*\+/.test(e.slice(2, -2))))
+    if (placeholders(tpl).some((e) => /\+\s*["']|["']\s*\+/.test(e.slice(2, -2))))
       w.push("Tooltip: join text with CONCAT(a, b) instead of +.");
     if (/<a\s|<details/i.test(tpl) && !tooltip.sticky)
       w.push(
@@ -329,10 +352,7 @@ export function runChecks(
   // -------------------------------------------------------------- tables: markdown and flags
   if (type.id === "tables" && inline) {
     const cells = inline.rows.flat();
-    if (
-      !style.table?.markdown &&
-      cells.some((c) => /\*\*[^*]+\*\*|\[[^\]]+\]\([^)]+\)|!\[[^\]]*\]\(|\^[^^]+\^|~~~/.test(c))
-    )
+    if (!style.table?.markdown && cells.some(hasMarkdown))
       w.push(
         "Cells contain Markdown (**bold**, [links](…), ![images](…)); set style.table.markdown: true to render it.",
       );

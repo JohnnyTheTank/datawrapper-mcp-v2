@@ -7,6 +7,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { EncryptJWT, errors } from "jose";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { hasMarkdown } from "../../src/charts/checks.js";
 import { deriveKeys, seal, signClientId, unseal, verifyClientId } from "../../src/http/crypto.js";
 import { ipRateKey, RateLimiter } from "../../src/http/rate-limit.js";
 import { saveExport } from "../../src/tools/publish.js";
@@ -126,6 +127,52 @@ describe("rate-limit keys", () => {
     expect(ipRateKey("2001:db8:1:2::1.2.3.4")).toBe(k);
     expect(ipRateKey("203.0.113.7")).toBe("203.0.113.7");
     expect(ipRateKey("unknown")).toBe("unknown");
+  });
+});
+
+describe("table Markdown check", () => {
+  it("finds bold, links, images, superscripts and code fences", () => {
+    for (const c of [
+      "**bold**",
+      "^2^",
+      "~~~",
+      "see [link](https://example.com) here",
+      "[a[](x)",
+      "[[](x)",
+      "[a](()",
+      "![](",
+      "![alt](",
+      "!![x](",
+      "a ![b[c](d",
+      "x\n[a\nb](c\n)",
+    ])
+      expect(hasMarkdown(c), c).toBe(true);
+    for (const c of [
+      "plain",
+      "**",
+      "****",
+      "^^",
+      "~~",
+      "[a]",
+      "[](x)",
+      "[a]()",
+      "[a]()x)",
+      "[a](b",
+      "[a] (b)",
+      "[a]](b)",
+      "a](b)",
+      "[a](b[c](",
+      "!(a)[b]",
+    ])
+      expect(hasMarkdown(c), c).toBe(false);
+  });
+
+  it("stays linear on long cells without Markdown", () => {
+    const n = 1_000_000;
+    const start = performance.now();
+    for (const c of ["[".repeat(n), "![".repeat(n / 2), "[a](".repeat(n / 4), `**${"a".repeat(n)}`])
+      expect(hasMarkdown(c)).toBe(false);
+    expect(performance.now() - start).toBeLessThan(1000);
   });
 });
 

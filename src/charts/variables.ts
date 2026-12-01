@@ -129,26 +129,46 @@ class Resolver {
   }
 }
 
-const STRING = /"((?:[^"\\]|\\.)*)"|'((?:[^'\\]|\\.)*)'/g;
 const COMPARISON_BEFORE = /(==|!=|<=|>=|<|>|\bin|\bnot)$/;
 const COMPARISON_AFTER = /^(==|!=|<=|>=|<|>|in\b)/;
+/** Characters of context around a string literal that `valuePosition` needs. */
+const CONTEXT = 8;
+/** Unknown names reported per template or formula; the rest are left out. */
+const MAX_UNKNOWN = 5;
 
 /**
  * A quoted column name stands for the column's value where an expression expects a value: alone,
  * as a function's first argument, or in arithmetic. Text in comparisons, other arguments, array
- * literals and ternary branches stays text.
+ * literals and ternary branches stays text. `b`/`a`: the trimmed text right before/after the literal.
  */
-function valuePosition(code: string, before: string, after: string): boolean {
-  const b = before.trimEnd();
-  const a = after.trimStart();
-  if (COMPARISON_BEFORE.test(b) || COMPARISON_AFTER.test(a)) return false;
-  // Inside an array literal or index.
-  let depth = 0;
-  for (const ch of code) depth += ch === "[" ? 1 : ch === "]" ? -1 : 0;
-  if (depth > 0) return false;
-  const okBefore = b === "" || /[(*/%-]$/.test(b);
-  const okAfter = a === "" || /^[),*/%-]/.test(a);
-  return okBefore && okAfter;
+function valuePosition(inArray: boolean, b: string, a: string): boolean {
+  if (inArray || COMPARISON_BEFORE.test(b) || COMPARISON_AFTER.test(a)) return false;
+  return (b === "" || /[(*/%-]$/.test(b)) && (a === "" || /^[),*/%-]/.test(a));
+}
+
+/**
+ * Code and string literals ("…" / '…' with backslash escapes), in one pass: a regex for the
+ * literals rescans the rest of the expression from every quote of a run of escaped quotes.
+ */
+function tokenize(expr: string): { code: boolean; text: string; inner?: string }[] {
+  const parts: { code: boolean; text: string; inner?: string }[] = [];
+  let last = 0;
+  let i = 0;
+  while (i < expr.length) {
+    const q = expr[i];
+    if (q !== '"' && q !== "'") {
+      i++;
+      continue;
+    }
+    let j = i + 1;
+    while (j < expr.length && expr[j] !== q) j += expr[j] === "\\" ? 2 : 1;
+    if (j >= expr.length) break; // unclosed: the rest is code
+    parts.push({ code: true, text: expr.slice(last, i) });
+    parts.push({ code: false, text: expr.slice(i, j + 1), inner: expr.slice(i + 1, j) });
+    last = i = j + 1;
+  }
+  parts.push({ code: true, text: expr.slice(last) });
+  return parts;
 }
 
 /** Rewrites identifiers in code outside string literals. */
@@ -162,8 +182,9 @@ function rewriteIdentifiers(
 ): string {
   // Letters beyond ASCII too: `{{ Bevölkerung }}` is one (wrong) name, not "Bev" + "lkerung".
   return code.replace(/(?<![\p{L}\p{N}_.])[\p{L}_][\p{L}\p{N}_]*/gu, (id, offset: number) => {
-    const rest = code.slice(offset + id.length);
-    const call = /^\s*\(/.test(rest);
+    let k = offset + id.length;
+    while (code[k] === " " || code[k] === "\t" || code[k] === "\n") k++;
+    const call = code[k] === "(";
     if (KEYWORDS.has(id) || lambda.has(id)) return id;
     const base = id.replace(AGGREGATE, "");
     const suffix = id.slice(base.length);
@@ -175,6 +196,7 @@ function rewriteIdentifiers(
       fixes.push(`\`${id}\` → \`${candidates[0]}${suffix}\``);
       return candidates[0] + suffix;
     }
+    if (unknown.length >= MAX_UNKNOWN) return id;
     if (candidates.length > 1) {
       unknown.push(
         `${context}: "${id}" is not a column variable; it could mean ${candidates.map((v) => r.describe(v)).join(" or ")}.`,
@@ -209,47 +231,62 @@ function resolveExpression(
   unknown: string[],
   quotedNames: boolean,
 ): string {
-  const parts: { code: boolean; text: string; inner?: string }[] = [];
-  let last = 0;
-  for (const m of expr.matchAll(STRING)) {
-    parts.push({ code: true, text: expr.slice(last, m.index) });
-    parts.push({ code: false, text: m[0], inner: m[1] ?? m[2] ?? "" });
-    last = m.index! + m[0].length;
-  }
-  parts.push({ code: true, text: expr.slice(last) });
+  const parts = tokenize(expr);
   const codeOnly = parts
     .filter((p) => p.code)
     .map((p) => p.text)
     .join(" ");
   const lambda = lambdaNames(codeOnly);
+  // The trimmed text after each part (CONTEXT characters), built from the end in linear time.
+  const heads: string[] = new Array(parts.length + 1).fill("");
+  for (let i = parts.length - 1; i >= 0; i--) {
+    const t = parts[i]!.text.trimStart();
+    heads[i] = t ? `${t.slice(0, CONTEXT)}${heads[i + 1]}`.slice(0, CONTEXT) : heads[i + 1]!;
+  }
 
   let out = "";
+  let tail = ""; // the trimmed text before the current part (last CONTEXT characters)
+  let depth = 0; // open "[" in the code so far
   for (let i = 0; i < parts.length; i++) {
     const p = parts[i]!;
     if (p.code) {
       out += rewriteIdentifiers(p.text, r, context, fixes, unknown, lambda);
-      continue;
+      for (const ch of p.text) depth += ch === "[" ? 1 : ch === "]" ? -1 : 0;
+    } else {
+      const v = quotedNames ? r.variableOf(p.inner!) : undefined;
+      if (v !== undefined && valuePosition(depth > 0, tail, heads[i + 1]!)) {
+        fixes.push(`\`${p.text}\` → \`${v}\``);
+        out += v;
+      } else out += p.text;
     }
-    const v = quotedNames ? r.variableOf(p.inner!) : undefined;
-    const before = parts
-      .slice(0, i)
-      .map((q) => q.text)
-      .join("");
-    const after = parts
-      .slice(i + 1)
-      .map((q) => q.text)
-      .join("");
-    const codeBefore = parts
-      .slice(0, i)
-      .filter((q) => q.code)
-      .map((q) => q.text)
-      .join("");
-    if (v !== undefined && valuePosition(codeBefore, before, after)) {
-      fixes.push(`\`${p.text}\` → \`${v}\``);
-      out += v;
-    } else out += p.text;
+    const t = p.text.trimEnd();
+    if (t) tail = `${tail}${t.slice(-CONTEXT)}`.slice(-CONTEXT);
   }
   return out;
+}
+
+/**
+ * "{{ … }}" placeholders of a tooltip template as [start, end) ranges: from "{{" to the first "}",
+ * which must be followed by a second "}" — the matches of /\{\{([^}]*)\}\}/g, found in one pass.
+ * That regex rescanned the rest of the template from every "{{", quadratic in its length.
+ */
+function placeholderRanges(tpl: string): [number, number][] {
+  const out: [number, number][] = [];
+  let close = -1; // first "}" at or after i + 2 whenever close >= i + 2; only moves forward
+  for (let i = tpl.indexOf("{{"); i !== -1; ) {
+    if (close < i + 2) close = tpl.indexOf("}", i + 2);
+    if (close === -1) break;
+    if (tpl[close + 1] === "}") {
+      out.push([i, close + 2]);
+      i = tpl.indexOf("{{", close + 2);
+    } else i = tpl.indexOf("{{", i + 1);
+  }
+  return out;
+}
+
+/** The "{{ … }}" placeholders of a tooltip template (see placeholderRanges). */
+export function placeholders(tpl: string): string[] {
+  return placeholderRanges(tpl).map(([a, b]) => tpl.slice(a, b));
 }
 
 /**
@@ -265,9 +302,14 @@ export function resolveTemplate(
   const r = new Resolver(vars);
   const fixes: string[] = [];
   const unknown: string[] = [];
-  const text = template.replace(/\{\{([\s\S]*?)\}\}/g, (_, inner: string) => {
-    return `{{${resolveExpression(inner, r, context, fixes, unknown, true)}}}`;
-  });
+  let text = "";
+  let last = 0;
+  for (const [start, end] of placeholderRanges(template)) {
+    const inner = template.slice(start + 2, end - 2);
+    text += `${template.slice(last, start)}{{${resolveExpression(inner, r, context, fixes, unknown, true)}}}`;
+    last = end;
+  }
+  text += template.slice(last);
   return { text, fixes: [...new Set(fixes)], unknown: [...new Set(unknown)] };
 }
 

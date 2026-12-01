@@ -147,7 +147,8 @@ export class DataError extends Error {}
 const CORE_EN = /^[-+]?\(?\d{1,3}(,\d{3})+(\.\d+)?\)?$|^[-+]?\(?\d+(\.\d+)?\)?$|^[-+]?\.\d+$/;
 const CORE_DE = /^[-+]?\(?\d{1,3}(\.\d{3})+(,\d+)?\)?$|^[-+]?\(?\d+,\d+\)?$|^[-+]?\d+$/;
 const EMPTY = /^(|-|–|—|n\/?a|na|n\.\s?a\.|null|nan|\.\.|\.\.\.|k\.\s?a\.?|n\.\s?v\.?|n\/d|x)$/i;
-const FOOTNOTE = /\s*(\[\^?\w{1,4}\]|[*†‡§¹²³⁴⁵⁶⁷⁸⁹⁰]+)$/;
+const FOOTNOTE_BRACKET = /\[\^?\w{1,4}\]$/;
+const FOOTNOTE_MARK = /[*†‡§¹²³⁴⁵⁶⁷⁸⁹⁰]/;
 const APPROX = /^([<>≤≥~≈]|ca\.\s?)\s?/i;
 const CURRENCY = /^(US\$|[$€£¥₹]|CHF|EUR|USD|GBP)\s?/;
 const SUFFIX = /\s?(%|‰|[€$£¥₹]|Mio\.?|Mrd\.?|bn|[a-zA-Zµ°][a-zA-Zµ°²³]{0,5}(\/[a-zA-Z]{1,3})?)$/;
@@ -160,15 +161,29 @@ export interface NumberCell {
   approx?: string;
 }
 
+/**
+ * Start of a trailing footnote marker ("[1]", "[^a]", "*", "†", "¹²"), or undefined. Scans from
+ * the end: an unanchored regex ending in `$` backtracks quadratically on long cells.
+ */
+function footnoteStart(s: string): number | undefined {
+  // A bracket marker is at most 7 characters long ("[^abcd]").
+  const tail = s.slice(-7);
+  const bracket = tail.match(FOOTNOTE_BRACKET);
+  if (bracket) return s.length - tail.length + bracket.index!;
+  let i = s.length;
+  while (i > 0 && FOOTNOTE_MARK.test(s[i - 1]!)) i--;
+  return i < s.length ? i : undefined;
+}
+
 /** Split a cell like "~ $1 303,5 kg†" into its number core and the decoration around it. */
 export function splitNumberCell(raw: string): NumberCell | undefined {
   let s = raw.trim().replace(/−/g, "-");
   if (!/\d/.test(s)) return undefined;
   let footnote = false;
-  const fn = s.match(FOOTNOTE);
-  if (fn && /\d/.test(s.slice(0, fn.index))) {
+  const fn = footnoteStart(s);
+  if (fn !== undefined && /\d/.test(s.slice(0, fn))) {
     footnote = true;
-    s = s.slice(0, fn.index).trim();
+    s = s.slice(0, fn).trim();
   }
   let approx: string | undefined;
   const ap = s.match(APPROX);
@@ -594,9 +609,25 @@ export function isGoogleSheetUrl(url: string): boolean {
 
 const isHttpUrl = (url: string) => /^https?:\/\//i.test(url);
 
+/**
+ * Whether `head` occurs in `url` with `tail` after it on the same line — what /head.*tail/ tests,
+ * in linear time. That regex backtracks quadratically on a long URL that repeats `head`.
+ */
+function followedBy(url: string, head: string, tail: string): boolean {
+  return url.split(/[\n\r\u2028\u2029]/).some((line) => {
+    const at = line.indexOf(head);
+    return at >= 0 && line.includes(tail, at + head.length);
+  });
+}
+
 export function googleSheetCsvUrl(url: string): string | undefined {
   if (!/^https:\/\/docs\.google\.com\/spreadsheets\//.test(url)) return undefined;
-  if (/\/pub\?.*output=csv|\/export\?.*format=csv|tqx=out:csv/.test(url)) return url;
+  if (
+    followedBy(url, "/pub?", "output=csv") ||
+    followedBy(url, "/export?", "format=csv") ||
+    url.includes("tqx=out:csv")
+  )
+    return url;
   const id = url.match(/\/spreadsheets\/d\/([A-Za-z0-9_-]{20,})/)?.[1];
   if (!id || id === "e") return url;
   const gid = url.match(/[#?&]gid=(\d+)/)?.[1];
