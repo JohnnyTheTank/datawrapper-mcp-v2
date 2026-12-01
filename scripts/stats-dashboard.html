@@ -72,13 +72,14 @@
   .seg button { border: 0; background: none; color: var(--ink-2); font: inherit; padding: 6px 12px; cursor: pointer; }
   .seg button[aria-pressed="true"] { background: var(--wash); color: var(--ink-1); font-weight: 600; }
   .dates { display: inline-flex; align-items: center; gap: 6px; color: var(--ink-2); }
-  .dates input {
+  .dates input, .controls select {
     border: 1px solid var(--border); border-radius: 8px; background: var(--surface); color: var(--ink-1);
     font: inherit; padding: 5px 8px; min-width: 0;
   }
+  .controls select { padding: 6px 8px; max-width: 220px; }
   .check { display: inline-flex; align-items: center; gap: 6px; color: var(--ink-2); cursor: pointer; user-select: none; }
   .check input { accent-color: var(--series); width: 15px; height: 15px; margin: 0; }
-  .dates input:focus-visible, .seg button:focus-visible { outline: 2px solid var(--series); outline-offset: 1px; }
+  .dates input:focus-visible, .controls select:focus-visible, .seg button:focus-visible, .clients td button:focus-visible { outline: 2px solid var(--series); outline-offset: 1px; }
   .primary {
     display: inline-flex; align-items: center; gap: 8px;
     border: 0; border-radius: 8px; padding: 7px 14px; font: inherit; font-weight: 600;
@@ -109,7 +110,7 @@
   .tooltip b { display: block; margin-bottom: 2px; }
   .tooltip .row { display: flex; justify-content: space-between; gap: 16px; color: var(--ink-2); }
   .tooltip .row span:last-child { color: var(--ink-1); font-variant-numeric: tabular-nums; }
-  .lists { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-bottom: 16px; }
+  .lists { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr) minmax(0, 1fr); gap: 12px; margin-bottom: 16px; }
   .rank { list-style: none; margin: 0; padding: 0; }
   .rank li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 8px; margin-bottom: 8px; }
   .rank .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -121,8 +122,13 @@
   th, td { text-align: right; padding: 6px 8px; border-bottom: 1px solid var(--grid); }
   th { color: var(--ink-2); font-weight: 600; font-size: 12px; }
   th:first-child, td:first-child { text-align: left; }
-  td.restart, .tooltip .restart, .tooltip .restart span:last-child { color: var(--critical); }
   .table-wrap { overflow-x: auto; }
+  .clients th, .clients td { padding: 6px 4px; white-space: nowrap; }
+  .clients th:first-child, .clients td:first-child { width: 100%; max-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .clients tbody tr[data-client] { cursor: pointer; }
+  .clients tbody tr[data-client]:hover, .clients tr.selected { background: var(--wash); }
+  .clients tr.selected { font-weight: 600; }
+  .clients td:first-child button { border: 0; background: none; color: inherit; font: inherit; padding: 0; cursor: pointer; max-width: 100%; overflow: hidden; text-overflow: ellipsis; vertical-align: bottom; }
   .tables { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 12px; align-items: start; }
   @media (max-width: 860px) {
     .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -147,6 +153,7 @@
       <div class="dates" role="group" aria-label="Date range (UTC)">
         <input type="date" id="from" aria-label="From"><span aria-hidden="true">–</span><input type="date" id="to" aria-label="To">
       </div>
+      <select id="client" aria-label="MCP client"><option value="">All clients</option></select>
       <label class="check" title="Leave out the operator's own accounts (STATS_ADMIN_USERS)"><input type="checkbox" id="no-admins"> Exclude admins</label>
       <button type="button" class="primary" id="refresh"><span class="spinner"></span><span id="refresh-label">Fetch latest</span></button>
     </div>
@@ -163,13 +170,16 @@
   </section>
 
   <section class="charts">
-    <div class="card chart" id="chart-users"><h2>Users per day</h2><svg role="img" aria-label="Users per day"></svg><div class="tooltip" hidden></div><div class="foot">Distinct users per UTC day. ▲ = the server restarted without handing its counts over (a crash, or a version before 2.5): users active before and after are counted twice.</div></div>
-    <div class="card chart" id="chart-calls"><h2>Tool calls per day</h2><svg role="img" aria-label="Tool calls per day"></svg><div class="tooltip" hidden></div><div class="foot">All tools/call requests.</div></div>
+    <div class="card chart" id="chart-users"><h2>Users per day</h2><svg role="img" aria-label="Users per day"></svg><div class="tooltip" hidden></div><div class="foot">Distinct users per UTC day.</div></div>
+    <div class="card chart" id="chart-calls"><h2>Tool calls per day</h2><svg role="img" aria-label="Tool calls per day"></svg><div class="tooltip" hidden></div><div class="foot" id="calls-foot"></div></div>
   </section>
 
   <section class="lists">
     <div class="card"><h2>Tool calls by tool</h2><ul class="rank" id="l-tools"></ul></div>
-    <div class="card"><h2>Clients <span class="sub">(user-days)</span></h2><ul class="rank" id="l-clients"></ul></div>
+    <div class="card"><h2>Clients <span class="sub">(click to filter)</span></h2><div class="table-wrap"><table class="clients">
+      <thead><tr><th>Client</th><th>Tool calls</th><th title="Distinct users per day, added up over the range">User-days</th><th>Requests</th></tr></thead>
+      <tbody id="t-clients"></tbody>
+    </table></div></div>
     <div class="card"><h2>Countries <span class="sub">(user-days)</span></h2><ul class="rank" id="l-countries"></ul></div>
   </section>
 
@@ -177,12 +187,12 @@
     <div class="card">
       <h2>Per day</h2>
       <div class="table-wrap"><table>
-        <thead><tr><th>Date</th><th>Users</th><th>Tool calls</th><th>Requests</th><th>Restarts</th></tr></thead>
+        <thead><tr><th>Date</th><th>Users</th><th>Tool calls</th><th>Requests</th></tr></thead>
         <tbody id="t-days"></tbody>
       </table></div>
     </div>
     <div class="card">
-      <h2>Per month <span class="sub">(distinct users)</span></h2>
+      <h2>Per month <span class="sub" id="months-sub">(distinct users)</span></h2>
       <div class="table-wrap"><table>
         <thead><tr><th>Month</th><th>Users</th><th>Without admins</th></tr></thead>
         <tbody id="t-months"></tbody>
@@ -203,6 +213,8 @@ let custom = null;
 // Per-browser conveniences; the page works without storage.
 let noAdmins = false;
 try { noAdmins = localStorage.getItem("stats.noAdmins") === "1"; } catch {}
+let client = ""; // the selected MCP client, "" = all
+try { client = localStorage.getItem("stats.client") ?? ""; } catch {}
 try {
   const saved = JSON.parse(localStorage.getItem("stats.range") ?? "null");
   if (saved && typeof saved.preset === "number") preset = saved.preset;
@@ -265,17 +277,49 @@ function currentRange() {
   return { from, to };
 }
 
+/** Client names come from requests: only own entries count ("constructor" is a possible name). */
+const own = (o, k) => (o && Object.hasOwn(o, k) ? o[k] : undefined);
+
 /** Every day of the range, missing days as zero. */
 function visibleDays({ from, to }) {
   const byDate = new Map(data.days.map((d) => [d.date, d]));
   if (!data.days.length) return [];
   const out = [];
   for (let d = from; d <= to; d = addDays(d, 1)) {
-    const day = byDate.get(d) ?? { date: d, users: 0, toolCalls: 0, requests: 0, segments: 0, tools: {}, clients: {}, countries: {} };
+    const day = byDate.get(d) ?? { date: d, users: 0, toolCalls: 0, requests: 0, tools: {}, clients: {}, countries: {} };
     // "Exclude admins": the same day without the operator's own accounts.
-    out.push(noAdmins && day.excludingAdmins ? { ...day.excludingAdmins, date: day.date, segments: day.segments } : day);
+    out.push(noAdmins && day.excludingAdmins ? { ...day.excludingAdmins, date: day.date } : day);
   }
   return out;
+}
+
+/**
+ * A day as seen for one client. Servers before 2.8 counted requests and tool calls only in total:
+ * `coverage` is "none" or "partial" for such days, and counts nobody knows are null.
+ */
+function forClient(d) {
+  if (!client) return d;
+  const users = own(d.clients, client) ?? 0;
+  const counts = own(d.byClient, client);
+  const attributed = Object.values(d.byClient ?? {}).reduce((n, c) => n + c.requests, 0);
+  // A client without users that day made no requests, recorded or not.
+  const idle = !users && !counts;
+  const coverage = idle || attributed >= d.requests ? "full" : attributed ? "partial" : "none";
+  const value = (f) => (coverage === "none" ? null : (counts?.[f] ?? 0));
+  return {
+    date: d.date, coverage, users,
+    requests: value("requests"), toolCalls: value("toolCalls"),
+    tools: counts?.tools ?? {}, clients: d.clients, countries: {},
+  };
+}
+
+/** "3 days without per-client counts · 1 day only partly counted", or "". */
+function gaps(days) {
+  const text = (coverage, what) => {
+    const n = days.filter((d) => d.coverage === coverage).length;
+    return n ? `${n} day${n === 1 ? "" : "s"} ${what}` : "";
+  };
+  return [text("none", "without per-client counts"), text("partial", "only partly counted")].filter(Boolean).join(" · ");
 }
 
 function renderStatus() {
@@ -289,28 +333,33 @@ function renderStatus() {
   $("status").innerHTML = parts.join(" · ") || "No data yet";
 }
 
-function sum(days, f) { return days.reduce((n, d) => n + d[f], 0); }
+function sum(days, f) { return days.reduce((n, d) => n + (d[f] ?? 0), 0); }
+
+/** The sum as text; "–" when nothing is counted and some day's count is unknown. */
+function total(days, f) {
+  const n = sum(days, f);
+  return !n && days.some((d) => d.coverage === "none") ? "–" : fmt.format(n);
+}
 
 function renderTiles(days, { to }) {
   // The first two tiles show the range's last day and month (today and this month by default).
   const last = days.at(-1);
-  const isToday = to === utcToday();
-  $("k-today-label").textContent = isToday ? "Users today (UTC)" : `Users on ${shortDate(to)}`;
+  $("k-today-label").textContent = to === utcToday() ? "Users today (UTC)" : `Users on ${shortDate(to)}`;
   $("k-today").textContent = last ? fmt.format(last.users) : "–";
-  $("k-today-note").textContent = last?.segments > 1 ? `▲ ${last.segments - 1} restart(s) ${isToday ? "today" : "that day"}` : " ";
   const month = to.slice(0, 7);
   $("k-month-label").textContent = month === utcToday().slice(0, 7) ? "Users this month" : `Users in ${monthName(month)}`;
-  const m = (data.months ?? []).find((x) => x.month === month);
+  // Monthly users are not counted per client.
+  const m = client ? undefined : (data.months ?? []).find((x) => x.month === month);
   $("k-month").textContent = m ? fmt.format(noAdmins ? m.excludingAdmins.users : m.users) : "–";
-  $("k-month-note").textContent = !m ? "no monthly count" : m.segments > 1 ? `▲ ${m.segments - 1} restart(s) without handover` : `distinct in ${monthName(month)}`;
-  const restarts = days.filter((d) => d.segments > 1).length;
+  $("k-month-note").textContent = client ? "not counted per client" : m ? `distinct in ${monthName(month)}` : "no monthly count";
   const n = days.length;
   $("k-avg").textContent = n ? fmt.format(Math.round((sum(days, "users") / n) * 10) / 10) : "–";
-  $("k-avg-note").textContent = n ? `average over ${n} day${n === 1 ? "" : "s"}${restarts ? ` · ${restarts} with restarts` : ""}` : " ";
-  $("k-calls").textContent = fmt.format(sum(days, "toolCalls"));
-  $("k-calls-note").textContent = n ? `in ${n} day${n === 1 ? "" : "s"}` : " ";
-  $("k-req").textContent = fmt.format(sum(days, "requests"));
-  $("k-req-note").textContent = n ? `in ${n} day${n === 1 ? "" : "s"}` : " ";
+  $("k-avg-note").textContent = n ? `average over ${n} day${n === 1 ? "" : "s"}` : " ";
+  const period = gaps(days) || (n ? `in ${n} day${n === 1 ? "" : "s"}` : " ");
+  $("k-calls").textContent = total(days, "toolCalls");
+  $("k-calls-note").textContent = period;
+  $("k-req").textContent = total(days, "requests");
+  $("k-req-note").textContent = period;
 }
 
 function niceMax(v) {
@@ -337,7 +386,7 @@ function renderChart(id, days, field) {
   const iw = W - m.left - m.right, ih = H - m.top - m.bottom;
   svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
   if (!days.length) return;
-  const max = niceMax(Math.max(...days.map((d) => d[field])));
+  const max = niceMax(Math.max(...days.map((d) => d[field] ?? 0)));
   const y = (v) => m.top + ih - (v / max) * ih;
   for (let i = 0; i <= 4; i++) {
     const v = (max / 4) * i, yy = y(v);
@@ -352,7 +401,7 @@ function renderChart(id, days, field) {
   const bars = [];
   days.forEach((d, i) => {
     const x = m.left + i * step + gap / 2;
-    const v = d[field];
+    const v = d[field] ?? 0;
     const top = y(v), h = m.top + ih - top;
     if (h > 0) {
       // Rounded data end, square at the baseline.
@@ -360,10 +409,6 @@ function renderChart(id, days, field) {
       const p = `M${x},${top + h}V${top + rr}Q${x},${top} ${x + rr},${top}H${x + bw - rr}Q${x + bw},${top} ${x + bw},${top + rr}V${top + h}Z`;
       bars.push(el("path", { d: p, fill: "var(--series)" }, svg));
     } else bars.push(null);
-    if (d.segments > 1) {
-      const cx = x + bw / 2, by = m.top + ih + 9;
-      el("path", { d: `M${cx},${by - 4}L${cx + 4},${by + 3}L${cx - 4},${by + 3}Z`, fill: "var(--critical)" }, svg);
-    }
   });
   const labelIdx = days.length === 1 ? [0] : [0, Math.floor((days.length - 1) / 2), days.length - 1];
   for (const i of new Set(labelIdx)) {
@@ -385,8 +430,8 @@ function renderChart(id, days, field) {
     for (const [j, b] of bars.entries()) b?.setAttribute("fill", j === i ? "var(--series-hover)" : "var(--series)");
     tip.innerHTML = `<b>${shortDate(d.date)}${d.date === utcToday() ? " (today)" : ""}</b>` +
       [["Users", d.users], ["Tool calls", d.toolCalls], ["Requests", d.requests]]
-        .map(([k, v]) => `<div class="row"><span>${k}</span><span>${fmt.format(v)}</span></div>`).join("") +
-      (d.segments > 1 ? `<div class="row restart"><span>▲ Restarts</span><span>${d.segments - 1}</span></div>` : "");
+        .map(([k, v]) => `<div class="row"><span>${k}</span><span>${v === null ? "–" : fmt.format(v)}</span></div>`).join("") +
+      (d.coverage === "partial" ? '<div class="row"><span>Only partly counted per client</span></div>' : "");
     tip.hidden = false;
     const cardBox = card.getBoundingClientRect();
     const left = ev.clientX - cardBox.left + 12;
@@ -402,17 +447,23 @@ function renderChart(id, days, field) {
   hits.addEventListener("pointerleave", leave);
 }
 
-function renderRank(id, days, field, limit = 10) {
-  const totals = {};
-  for (const d of days) for (const [k, v] of Object.entries(d[field])) totals[k] = (totals[k] ?? 0) + v;
-  let rows = Object.entries(totals).filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]);
+function renderRank(id, days, field, empty = "No data in this range", limit = 10) {
+  const totals = new Map();
+  for (const d of days) for (const [k, v] of Object.entries(d[field])) totals.set(k, (totals.get(k) ?? 0) + v);
+  let rows = [...totals].filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]);
   if (rows.length > limit) {
     const rest = rows.slice(limit - 1).reduce((n, [, v]) => n + v, 0);
     rows = [...rows.slice(0, limit - 1), [`Other (${rows.length - limit + 1})`, rest]];
   }
   const ul = $(id);
   ul.replaceChildren();
-  if (!rows.length) { ul.innerHTML = '<li class="empty">No data in this range</li>'; return; }
+  if (!rows.length) {
+    const li = document.createElement("li");
+    li.className = "empty";
+    li.textContent = empty;
+    ul.append(li);
+    return;
+  }
   const max = Math.max(...rows.map(([, v]) => v));
   for (const [name, v] of rows) {
     const li = document.createElement("li");
@@ -425,31 +476,86 @@ function renderRank(id, days, field, limit = 10) {
   }
 }
 
+/** All clients of the range, whatever the filter; a click on a row selects or clears it. */
+function renderClients(days) {
+  const rows = new Map();
+  const row = (name) => {
+    if (!rows.has(name)) rows.set(name, { name, toolCalls: null, requests: null, users: 0 });
+    return rows.get(name);
+  };
+  for (const d of days) {
+    for (const [name, n] of Object.entries(d.clients)) row(name).users += n;
+    for (const [name, c] of Object.entries(d.byClient ?? {})) {
+      const r = row(name);
+      r.toolCalls = (r.toolCalls ?? 0) + c.toolCalls;
+      r.requests = (r.requests ?? 0) + c.requests;
+    }
+  }
+  const sorted = [...rows.values()].sort(
+    (a, b) => (b.toolCalls ?? -1) - (a.toolCalls ?? -1) || b.users - a.users || a.name.localeCompare(b.name),
+  );
+  // What was counted before the server split it by client, so the columns add up to the totals.
+  const rest = (f) => sum(days, f) - sorted.reduce((n, r) => n + (r[f] ?? 0), 0);
+  const unrecorded = { name: null, toolCalls: rest("toolCalls"), requests: rest("requests"), users: null };
+  if (unrecorded.requests > 0) sorted.push(unrecorded);
+  const tb = $("t-clients");
+  const focused = tb.contains(document.activeElement) ? document.activeElement.closest("tr").dataset.client : undefined;
+  tb.replaceChildren();
+  for (const r of sorted) {
+    const tr = document.createElement("tr");
+    const name = document.createElement("td");
+    tr.append(name);
+    for (const v of [r.toolCalls, r.users, r.requests]) {
+      const td = document.createElement("td");
+      td.textContent = v === null ? "–" : fmt.format(v);
+      tr.append(td);
+    }
+    tb.append(tr);
+    if (r.name === null) {
+      name.textContent = "not recorded";
+      name.title = "Counted by a server that did not split these numbers by client";
+      tr.className = "empty";
+      continue;
+    }
+    const button = document.createElement("button");
+    button.type = "button";
+    button.textContent = r.name;
+    button.setAttribute("aria-pressed", String(r.name === client));
+    name.title = r.name;
+    name.append(button);
+    tr.dataset.client = r.name;
+    if (r.name === client) tr.className = "selected";
+    tr.addEventListener("click", () => selectClient(r.name === client ? "" : r.name));
+    if (r.name === focused) button.focus();
+  }
+  if (!sorted.length) tb.innerHTML = '<tr><td colspan="4" class="empty">No data in this range</td></tr>';
+}
+
 function renderTable(days) {
   const tb = $("t-days");
   tb.replaceChildren();
   for (const d of [...days].reverse()) {
     const tr = document.createElement("tr");
-    const restarts = d.segments > 1 ? d.segments - 1 : 0;
-    for (const v of [d.date, fmt.format(d.users), fmt.format(d.toolCalls), fmt.format(d.requests), restarts ? `▲ ${restarts}` : "–"]) {
+    const count = (v) => (v === null ? "–" : fmt.format(v));
+    for (const v of [d.date, fmt.format(d.users), count(d.toolCalls), count(d.requests)]) {
       const td = document.createElement("td");
       td.textContent = v;
       tr.append(td);
     }
-    if (restarts) tr.lastChild.className = "restart";
     tb.append(tr);
   }
-  if (!days.length) tb.innerHTML = '<tr><td colspan="5" class="empty">No data yet</td></tr>';
+  if (!days.length) tb.innerHTML = '<tr><td colspan="4" class="empty">No data yet</td></tr>';
 }
 
 function renderMonths({ from, to }) {
   const tb = $("t-months");
   tb.replaceChildren();
+  $("months-sub").textContent = client ? "(distinct users, all clients)" : "(distinct users)";
   // The months the range touches.
   const months = (data.months ?? []).filter((m) => m.month >= from.slice(0, 7) && m.month <= to.slice(0, 7)).reverse();
   for (const m of months) {
     const tr = document.createElement("tr");
-    for (const v of [`${monthName(m.month)}${m.segments > 1 ? " ▲" : ""}`, fmt.format(m.users), fmt.format(m.excludingAdmins.users)]) {
+    for (const v of [monthName(m.month), fmt.format(m.users), fmt.format(m.excludingAdmins.users)]) {
       const td = document.createElement("td");
       td.textContent = v;
       tr.append(td);
@@ -459,7 +565,23 @@ function renderMonths({ from, to }) {
   if (!months.length) tb.innerHTML = '<tr><td colspan="3" class="empty">No data in this range</td></tr>';
 }
 
+/** Every client in the data; a selected one that is no longer in it is dropped. */
+function renderClientOptions() {
+  const names = new Set(data.days.flatMap((d) => [...Object.keys(d.clients), ...Object.keys(d.byClient ?? {})]));
+  if (client && !names.has(client)) client = "";
+  const sorted = [...names].sort((a, b) => a.localeCompare(b));
+  $("client").replaceChildren(new Option("All clients", ""), ...sorted.map((n) => new Option(n, n)));
+  $("client").value = client;
+}
+
+function selectClient(name) {
+  client = name;
+  try { localStorage.setItem("stats.client", client); } catch {}
+  render();
+}
+
 function renderControls({ from, to }) {
+  renderClientOptions();
   for (const o of document.querySelectorAll("[data-range]")) o.setAttribute("aria-pressed", String(Number(o.dataset.range) === preset));
   for (const [id, v] of [["from", from], ["to", to]]) {
     const input = $(id);
@@ -472,15 +594,20 @@ function renderControls({ from, to }) {
 function render() {
   if (!data) return;
   const range = currentRange();
-  const days = visibleDays(range);
-  renderControls(range);
+  renderControls(range); // first: it drops a selected client that is not in the data
+  const all = visibleDays(range);
+  const days = all.map(forClient);
   renderStatus();
   renderTiles(days, range);
   renderChart("chart-users", days, "users");
   renderChart("chart-calls", days, "toolCalls");
-  renderRank("l-tools", days, "tools");
-  renderRank("l-clients", days, "clients");
-  renderRank("l-countries", days, "countries");
+  const missing = gaps(days);
+  $("calls-foot").textContent = client
+    ? `tools/call requests of ${client}.${missing ? ` ${missing}.` : ""}`
+    : "All tools/call requests.";
+  renderRank("l-tools", days, "tools", days.some((d) => d.coverage === "none") ? "Not recorded per client in this range" : undefined);
+  renderClients(all);
+  renderRank("l-countries", days, "countries", client ? "Not counted per client" : undefined);
   renderTable(days);
   renderMonths(range);
 }
@@ -530,6 +657,8 @@ for (const id of ["from", "to"])
     saveRange();
     render();
   });
+
+$("client").addEventListener("change", (ev) => selectClient(ev.target.value));
 
 $("no-admins").checked = noAdmins;
 $("no-admins").addEventListener("change", (ev) => {

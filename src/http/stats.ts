@@ -1,7 +1,7 @@
 /**
  * Daily and monthly usage statistics: counts, never user ids.
  *
- * - Requests and tool calls are plain counters.
+ * - Requests and tool calls are plain counters, kept in total and per MCP client.
  * - Distinct users are counted through keyed hashes (HMAC-SHA256) of the user id. The key stays on
  *   the server. There is one hash per user and UTC day and a separate one per user and month; the
  *   two cannot be linked, so the data does not show on which days a month's user was active, and
@@ -24,6 +24,13 @@ import { createHmac, randomBytes, randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { MemoryStore, type StatsStore } from "./stats-store.js";
 
+/** The counters of one MCP client. */
+export interface ClientCounts {
+  requests: number;
+  toolCalls: number;
+  tools: Record<string, number>;
+}
+
 export interface DayStats {
   /** Authenticated MCP HTTP requests (including initialize, list and notification requests). */
   requests: number;
@@ -37,6 +44,8 @@ export interface DayStats {
   clients: Record<string, number>;
   /** Distinct users per ISO country code ("unknown" when no country is known). */
   countries: Record<string, number>;
+  /** Requests and tool calls per MCP client name; counts made before 2.8 are in the totals only. */
+  byClient: Record<string, ClientCounts>;
 }
 
 /** A day's counts for everyone, and the same without the admins. */
@@ -91,6 +100,8 @@ interface Counters {
   requests: number;
   toolCalls: number;
   tools: Record<string, number>;
+  /** Missing in segments written before 2.8. */
+  byClient?: Record<string, ClientCounts>;
 }
 /** One user of a day: clients, country, admin flag. */
 interface UserRecord {
@@ -151,23 +162,46 @@ const empty = (): DayStats => ({
   tools: {},
   clients: {},
   countries: {},
+  byClient: {},
 });
-const noCounts = (): Counters => ({ requests: 0, toolCalls: 0, tools: {} });
+const noClientCounts = (): ClientCounts => ({ requests: 0, toolCalls: 0, tools: {} });
+const noCounts = (): Counters => ({ ...noClientCounts(), byClient: {} });
 const utcDay = (d: Date) => d.toISOString().slice(0, 10);
 
-/** Names come from requests (tool and client names): only own entries count, "__proto__" is no name. */
-function bump(map: Record<string, number>, key: string, by = 1) {
+/**
+ * Names come from requests (tool and client names): only own entries count, "__proto__" is no name,
+ * and names beyond the cap share "other".
+ */
+function slot(map: object, key: string): string {
   const fits = key !== "__proto__" && (Object.hasOwn(map, key) || Object.keys(map).length < MAX_KEYS);
-  const k = fits ? key : "other";
+  return fits ? key : "other";
+}
+
+function bump(map: Record<string, number>, key: string, by = 1) {
+  const k = slot(map, key);
   map[k] = (Object.hasOwn(map, k) ? map[k]! : 0) + by;
 }
 
+/** The counters of one client in `map`, created when first needed. */
+function clientCounts(map: Record<string, ClientCounts>, client: string): ClientCounts {
+  const k = slot(map, client);
+  if (!Object.hasOwn(map, k)) map[k] = noClientCounts();
+  return map[k]!;
+}
+
+/** Adds one set of counters (a day, a segment or a client) to another. */
+function addCounts(target: ClientCounts, src: Partial<ClientCounts> | undefined) {
+  target.requests += src?.requests ?? 0;
+  target.toolCalls += src?.toolCalls ?? 0;
+  for (const [name, n] of Object.entries(src?.tools ?? {})) bump(target.tools, name, n);
+}
+
 function addInto(target: DayStats, src: DayStats): DayStats {
-  target.requests += src.requests;
-  target.toolCalls += src.toolCalls;
+  addCounts(target, src);
   target.users += src.users;
-  for (const f of ["tools", "clients", "countries"] as const)
+  for (const f of ["clients", "countries"] as const)
     for (const [k, v] of Object.entries(src[f] ?? {})) bump(target[f], k, v);
+  for (const [k, c] of Object.entries(src.byClient ?? {})) addCounts(clientCounts(target.byClient, k), c);
   return target;
 }
 
@@ -192,9 +226,9 @@ function mergeDay(segments: DaySegment[]): { all: DayStats; excludingAdmins: Day
       [regular, [s.regular]],
     ] as const)
       for (const c of parts) {
-        target.requests += c?.requests ?? 0;
-        target.toolCalls += c?.toolCalls ?? 0;
-        for (const [name, n] of Object.entries(c?.tools ?? {})) bump(target.tools, name, n);
+        addCounts(target, c);
+        for (const [k, v] of Object.entries(c?.byClient ?? {}))
+          addCounts(clientCounts(target.byClient, k), v);
       }
     for (const [id, u] of Object.entries(s.users ?? {})) {
       const m = users.get(id) ?? { clients: new Set<string>(), country: "unknown", admin: false };
@@ -353,10 +387,15 @@ export class UsageStats {
     this.rollover();
     const day = this.day;
     const counts = e.admin ? day.admin : day.regular;
-    counts.requests++;
+    const client = (e.client ?? "unknown").replace(/[^\p{L}\p{N} ._()-]/gu, "").slice(0, 40) || "unknown";
+    const targets = [counts, clientCounts((counts.byClient ??= {}), client)];
+    for (const t of targets) t.requests++;
     for (const name of e.tools ?? []) {
-      counts.toolCalls++;
-      bump(counts.tools, /^[a-z][a-z0-9_]{0,63}$/.test(name) ? name : "other");
+      const tool = /^[a-z][a-z0-9_]{0,63}$/.test(name) ? name : "other";
+      for (const t of targets) {
+        t.toolCalls++;
+        bump(t.tools, tool);
+      }
     }
     const id = this.id("day", day.date, e.userKey);
     const user =
@@ -365,7 +404,6 @@ export class UsageStats {
         ? { clients: new Set<string>(), country: "unknown", admin: false }
         : undefined);
     if (user) {
-      const client = (e.client ?? "unknown").replace(/[^\p{L}\p{N} ._()-]/gu, "").slice(0, 40) || "unknown";
       if (user.clients.size < 10) user.clients.add(client);
       if (e.country && /^[A-Z]{2}$/.test(e.country)) user.country = e.country;
       if (e.admin) user.admin = true;

@@ -99,6 +99,31 @@ describe("UsageStats", () => {
     expect(tools.other).toBeGreaterThan(1);
   });
 
+  it("counts requests and tool calls per client", async () => {
+    const s = new UsageStats({ log: quiet });
+    s.record({ userKey: "dw:1", client: "Claude", tools: ["create_chart", "<script>"] });
+    s.record({ userKey: "dw:1", client: "Cursor", tools: ["create_chart"] });
+    s.record({ userKey: "dw:2", client: "Claude" });
+    s.record({ userKey: "dw:3" });
+    expect((await s.report())[0]!.stats.byClient).toEqual({
+      Claude: { requests: 2, toolCalls: 2, tools: { create_chart: 1, other: 1 } },
+      Cursor: { requests: 1, toolCalls: 1, tools: { create_chart: 1 } },
+      unknown: { requests: 1, toolCalls: 0, tools: {} },
+    });
+  });
+
+  it("caps the clients and takes no client name for an inherited property", async () => {
+    const s = new UsageStats({ log: quiet });
+    for (const client of ["constructor", "__proto__", ...Array.from({ length: 150 }, (_, i) => `c${i}`)])
+      s.record({ userKey: client, client, tools: ["whoami"] });
+    const { byClient, toolCalls } = (await s.report())[0]!.stats;
+    expect(Object.keys(byClient).length).toBeLessThanOrEqual(101);
+    expect(byClient.constructor).toEqual({ requests: 1, toolCalls: 1, tools: { whoami: 1 } });
+    expect(Object.hasOwn(byClient, "__proto__")).toBe(false);
+    expect(Object.values(byClient).reduce((n, c) => n + c.toolCalls, 0)).toBe(toolCalls);
+    expect(({} as Record<string, unknown>).requests).toBeUndefined();
+  });
+
   it("reports admins in the totals and leaves them out of excludingAdmins", async () => {
     const s = new UsageStats({ minCountryUsers: 1, log: quiet });
     s.record({ userKey: "dw:1", client: "Claude", country: "DE", tools: ["whoami"], admin: true });
@@ -120,6 +145,11 @@ describe("UsageStats", () => {
       tools: { create_chart: 1 },
       clients: { Cursor: 1 },
       countries: { US: 1 },
+      byClient: { Cursor: { requests: 2, toolCalls: 1, tools: { create_chart: 1 } } },
+    });
+    expect(stats.byClient).toEqual({
+      Claude: { requests: 1, toolCalls: 1, tools: { whoami: 1 } },
+      Cursor: { requests: 2, toolCalls: 1, tools: { create_chart: 1 } },
     });
     expect(await s.reportMonths()).toEqual([
       { month: s.startedAt.slice(0, 7), users: 2, excludingAdmins: { users: 1 } },

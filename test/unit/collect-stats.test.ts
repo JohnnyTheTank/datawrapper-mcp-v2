@@ -1,6 +1,6 @@
 /** Deleting old usage stats from the collected file (`prune --before`). */
 import { describe, expect, it } from "vitest";
-import { merge, prune, type StatsResponse, type Store } from "../../scripts/collect-stats.js";
+import { merge, prune, type StatsResponse, type Store, total } from "../../scripts/collect-stats.js";
 
 const day = (date: string, users: number) => ({
   date,
@@ -64,5 +64,29 @@ describe("merge after prune", () => {
     // Nothing new from the server, but the old days are dropped, so the file is written.
     expect(merge(store, report("a"), "2026-12-01T11:00:00Z")).toBe(3);
     expect(Object.keys(store.days)).toEqual(["2026-12-01"]);
+  });
+});
+
+describe("total", () => {
+  it("adds up the counts per client over segments, with and without them", () => {
+    const client = (toolCalls: number) => ({
+      requests: toolCalls * 2,
+      toolCalls,
+      tools: { whoami: toolCalls },
+    });
+    const byClient = (n: number) => ({ Claude: client(n), constructor: client(1) });
+    const counted = { ...day("2026-12-01", 2), clients: { constructor: 1 }, byClient: byClient(2) };
+    const t = total({
+      old: { fetchedAt: "", stats: day("2026-12-01", 1) }, // a server before the split
+      a: { fetchedAt: "", stats: counted },
+      b: { fetchedAt: "", stats: { ...counted, excludingAdmins: { ...counted, byClient: byClient(5) } } },
+    });
+    expect(t.toolCalls).toBe(5);
+    expect(t.clients).toEqual({ constructor: 2 });
+    expect(t.byClient).toEqual({
+      Claude: { requests: 8, toolCalls: 4, tools: { whoami: 4 } },
+      constructor: { requests: 4, toolCalls: 2, tools: { whoami: 2 } },
+    });
+    expect(t.excludingAdmins.byClient.Claude).toEqual({ requests: 14, toolCalls: 7, tools: { whoami: 7 } });
   });
 });
