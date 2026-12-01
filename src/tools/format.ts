@@ -2,6 +2,7 @@
 
 import { getChartType } from "../catalog/registry.js";
 import { chartUrls } from "../charts/service.js";
+import { surprisingVariables } from "../charts/variables.js";
 import type { Chart } from "../dw/types.js";
 import type { ChartSummary } from "./output.js";
 
@@ -57,4 +58,16 @@ export function chartStructured(c: Chart, extra: Record<string, unknown> = {}) {
     } satisfies ChartSummary,
     ...extra,
   };
+}
+
+/**
+ * Columns whose tooltip/formula variable is not simply the lower-cased name ("Einwohner je km²" →
+ * `einwohner_je_km`), as bullet lines; undefined when there are none.
+ */
+export function variableLines(variables: Record<string, string> | undefined): string | undefined {
+  const odd = variables ? surprisingVariables(new Map(Object.entries(variables))) : [];
+  if (!odd.length) return undefined;
+  const shown = odd.slice(0, 15).map(([name, v]) => `- "${name}" → \`${v}\``);
+  if (odd.length > 15) shown.push(`- … ${odd.length - 15} more (structuredContent.column_variables)`);
+  return shown.join("\n");
 }

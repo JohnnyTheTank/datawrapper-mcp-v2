@@ -207,7 +207,7 @@ export const styleSchema = z
       ])
       .optional()
       .describe(
-        "Custom tooltip templates (maps, scatter). {{ column }} placeholders use column names lower-cased with non-alphanumerics replaced by '_'. Supports FORMAT(x, '0.0'), ROUND(), IF() and HTML.",
+        "Custom tooltip templates (maps, scatter). {{ var }}: column name lower-cased, spaces → '_', other non-[a-z0-9_] removed (see column_variables); quoted names work. Supports FORMAT(x, '0.0'), ROUND(), IF() and HTML.",
       ),
     dark_mode: z
       .enum(["auto", "auto_keep_colors", "light"])

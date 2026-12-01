@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { applyStyle } from "../../src/catalog/style.js";
 import { contrast, fullHex, isNeon, runChecks } from "../../src/charts/checks.js";
 import { buildChart, resolveTypeOrThrow } from "../../src/charts/service.js";
+import { placeholders, resolveTemplate, tooltipVariables } from "../../src/charts/variables.js";
 import { githubRawUrl, normalizeData } from "../../src/data/normalize.js";
 
 const series = normalizeData({ csv: "Year,A,B\n2020,5,4\n2021,6,5\n2022,7,6" });
@@ -154,21 +155,27 @@ describe("checks", () => {
   it("F-011: accepts lambdas and array functions in tooltips", () => {
     const body =
       "{{ JOIN(MAP(f(d) = CONCAT(d[1], ': ', d[0]), SORT([[value, 'a'], [other, 'b']], false, f(d) = d[0])), '<br>') }}";
-    const out = check("d3-maps-choropleth", "Region,Value,Other\nA,1,2", { style: { tooltip: { body } } });
-    expect(out).not.toMatch(/is not a column key/);
-    expect(
-      check("d3-maps-choropleth", "Region,Value\nA,1", { style: { tooltip: { body: "{{ nope }}" } } }),
-    ).toMatch(/"nope" is not a column key/);
+    const vars = tooltipVariables(["Region", "Value", "Other"]);
+    const ok = resolveTemplate(body, vars);
+    expect(ok.unknown).toEqual([]);
+    expect(ok.text).toBe(body);
+    expect(resolveTemplate("{{ nope }}", vars).unknown.join()).toMatch(/"nope" is not a column variable/);
   });
 
   it("finds tooltip placeholders in one pass", () => {
     const csv = "x,y\n1,2\n3,4";
     const flood = check("d3-scatter-plot", csv, { style: { tooltip: { body: "{".repeat(200_000) } } });
     expect(flood).not.toMatch(/Tooltip:/);
-    const tooltip = { title: "{{ a {{ b }}", body: "{{ c } {{ d }} {{{ e }}}" };
-    const out = check("d3-scatter-plot", csv, { style: { tooltip } });
-    for (const id of ["a", "b", "d", "e"]) expect(out).toMatch(`"${id}" is not a column key`);
-    expect(out).not.toMatch(/"c" is not a column key/);
+    expect(placeholders("{{ a {{ b }} {{ c } {{ d }} {{{ e }}}")).toEqual([
+      "{{ a {{ b }}",
+      "{{ d }}",
+      "{{{ e }}",
+    ]);
+    const vars = tooltipVariables(["x", "y"]);
+    expect(resolveTemplate("{".repeat(200_000), vars).unknown).toEqual([]);
+    const out = resolveTemplate("{{ a {{ b }} {{ c } {{ d }} {{{ e }}}", vars).unknown.join("\n");
+    for (const id of ["a", "b", "d", "e"]) expect(out).toMatch(`"${id}" is not a column variable`);
+    expect(out).not.toMatch(/"c" is not a column variable/);
   });
 
   it("C-03: a Total column inside a stacked chart", () => {

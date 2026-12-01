@@ -95,7 +95,7 @@ Without `map.basemap` the world map is used. Symbols are placed by **coordinates
 
 ## Tooltips
 
-Template variables are column names lower-cased with non-alphanumerics replaced by `_`: column "Unemployment rate (%)" → `{{ unemployment_rate_ }}`. See tooltips-and-number-formats for functions.
+Template variables are column names lower-cased, spaces → `_`, other characters outside `a-z 0-9 _` removed: column "Unemployment rate (%)" → `{{ unemployment_rate }}`, "Einwohner je km²" → `{{ einwohner_je_km }}`. `create_chart` returns them (`column_variables`), and a quoted column name (`{{ "Einwohner je km²" }}`) is translated. See tooltips-and-number-formats for functions.
 
 ## Troubleshooting
 

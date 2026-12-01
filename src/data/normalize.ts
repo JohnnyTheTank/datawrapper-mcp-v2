@@ -729,17 +729,22 @@ export function normalizeData(input: DataInput): NormalizedData {
   return finish(headers, rows);
 }
 
-/** Summarise a profile for compact tool output. */
-export function describeColumns(columns: ColumnProfile[]): string {
+/**
+ * Summarise a profile for compact tool output. `variables` (column → tooltip/formula variable) adds
+ * the variable where it is not simply the lower-cased name.
+ */
+export function describeColumns(columns: ColumnProfile[], variables?: Map<string, string>): string {
   return columns
     .map((c) => {
+      const v = variables?.get(c.name);
+      const variable = v !== undefined && v !== c.name.toLowerCase() ? `, variable \`${v}\`` : "";
       const extra =
         c.type === "number"
           ? ` range ${fmt(c.min)}…${fmt(c.max)}${c.hasPercent ? ", %" : ""}${c.numberStyle === "de" ? ", German number format" : ""}`
           : c.type === "date"
             ? ` ${c.datePrecision ?? ""}`
             : ` ${c.distinct} distinct`;
-      return `- "${c.name}" (${c.type}${extra}${c.empty ? `, ${c.empty} empty` : ""}) e.g. ${c.samples
+      return `- "${c.name}" (${c.type}${extra}${c.empty ? `, ${c.empty} empty` : ""}${variable}) e.g. ${c.samples
         .slice(0, 3)
         .map((s) => JSON.stringify(s))
         .join(", ")}`;

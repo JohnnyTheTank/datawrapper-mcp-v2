@@ -298,7 +298,7 @@ export const KEY_DOCS: Record<string, KeyDoc> = {
   },
   tooltip: {
     description:
-      "Custom tooltip: {enabled, sticky, title: template, body: template, fields: {}}. Templates use {{ column_name }} with column names lower-cased and non-alphanumerics replaced by '_'. Supports FORMAT(), ROUND(), CONCAT(), IF(cond, a, b) or cond ? a : b, and HTML. Links and <details> need sticky: true.",
+      "Custom tooltip: {enabled, sticky, title: template, body: template, fields: {}}. Templates use {{ variable }}: the column name lower-cased, spaces → '_', other characters outside a-z/0-9/_ removed ('Einwohner je km²' → einwohner_je_km). Supports FORMAT(), ROUND(), CONCAT(), IF(cond, a, b) or cond ? a : b, and HTML. Links and <details> need sticky: true.",
     example: { enabled: true, title: "{{ country }}", body: "Unemployment: {{ FORMAT(rate, '0.0') }}%" },
   },
   // ---- maps

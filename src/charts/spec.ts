@@ -405,7 +405,7 @@ export const chartContentFields = {
           .string()
           .min(1)
           .describe(
-            "Datawrapper formula over other columns (lower-cased, non-alphanumerics → '_'), e.g. 'population / area', 'ROUND(share * 100, 1)', 'IF(change > 0, \"up\", \"down\")'. Aggregates: col__sum, col__mean, col__median, col__min, col__max.",
+            "Datawrapper formula over other columns (variables as in style.tooltip), e.g. 'population / area', 'ROUND(share * 100, 1)', 'IF(change > 0, \"up\", \"down\")'. Aggregates: col__sum, col__mean, col__median, col__min, col__max.",
           ),
       }),
     )

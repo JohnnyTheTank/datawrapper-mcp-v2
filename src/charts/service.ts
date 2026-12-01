@@ -6,6 +6,7 @@ import { type AnnotationInput, buildAnnotations } from "../catalog/annotations.j
 import { checkVisualize, optionsFor } from "../catalog/options.js";
 import { type ChartTypeInfo, getChartType, resolveChartType } from "../catalog/registry.js";
 import { applyStyle, type Style } from "../catalog/style.js";
+import { styleFieldsFor } from "../catalog/style-support.js";
 import {
   type CanonicalResult,
   canonicalizeNumbers,
@@ -48,6 +49,7 @@ import {
 } from "../metadata/merge.js";
 import { runChecks } from "./checks.js";
 import type { MapInput } from "./spec.js";
+import { formulaVariables, resolveFormula, resolveTemplate, tooltipVariables } from "./variables.js";
 
 export class ChartInputError extends Error {
   constructor(
@@ -95,6 +97,8 @@ export interface BuildResult {
   warnings: string[];
   notes: string[];
   data?: NormalizedData;
+  /** Column name → variable for tooltip templates and formulas (types with tooltips, computed columns). */
+  variables?: Record<string, string>;
 }
 
 export function editorUrl(id: string, step = "visualize"): string {
@@ -512,7 +516,42 @@ export async function buildChart(
   }
 
   // ---------------------------------------------------------------- data settings
-  applyDataSettings(input, effectiveData, opts.current, meta, warnings);
+  applyDataSettings(input, effectiveData, opts.current, meta, warnings, notes);
+
+  // ---------------------------------------------------------------- column variables
+  // Tooltip templates and formulas address columns by Datawrapper's variable names; rewrite near
+  // misses before upload (tooltips are not part of the PNG preview, so a wrong name goes unseen).
+  let variables: Record<string, string> | undefined;
+  if (effectiveData?.kind === "inline") {
+    const computed = [
+      ...((opts.current?.describe?.["computed-columns"] as { name?: string }[] | undefined) ?? []),
+      ...(input.computed_columns ?? []),
+    ]
+      .map((c) => c.name ?? "")
+      .filter((n) => n && !effectiveData.headers.includes(n));
+    const vars = tooltipVariables([...effectiveData.headers, ...computed]);
+    const tooltip = input.style?.tooltip;
+    if (tooltip && typeof tooltip === "object") {
+      const next = { ...tooltip };
+      for (const field of ["title", "body"] as const) {
+        const tpl = tooltip[field];
+        if (!tpl) continue;
+        const r = resolveTemplate(tpl, vars, `Tooltip ${field}`);
+        next[field] = r.text;
+        if (r.fixes.length) notes.push(`Tooltip ${field}: rewrote ${r.fixes.join(", ")}.`);
+        warnings.push(...r.unknown);
+      }
+      input = { ...input, style: { ...input.style, tooltip: next } };
+    }
+    // Reported when the call touches what they serve: new data on a type with tooltips, a tooltip
+    // template or computed columns.
+    if (
+      input.computed_columns?.length ||
+      (tooltip && typeof tooltip === "object") ||
+      (data && styleFieldsFor(type.id).includes("tooltip"))
+    )
+      variables = Object.fromEntries(vars);
+  }
 
   // ---------------------------------------------------------------- axes & data checks
   if (input.axes) Object.assign(meta.axes!, input.axes);
@@ -870,7 +909,16 @@ export async function buildChart(
   for (const [k, v] of Object.entries(meta)) if (Object.keys(v).length) metadata[k] = v;
   if (input.metadata) metadata = mergePatches(metadata, input.metadata);
 
-  return { metadata, upload, externalData, customBasemap, warnings: dedupe(warnings), notes, data };
+  return {
+    metadata,
+    upload,
+    externalData,
+    customBasemap,
+    warnings: dedupe(warnings),
+    notes,
+    data,
+    variables,
+  };
 }
 
 /** Ticks on whole years (every 1, 2, 5, 10, … years) — at most 11, from the first to the last year. */
@@ -899,6 +947,7 @@ function applyDataSettings(
   current: ChartMetadata | undefined,
   meta: Record<string, Record<string, unknown>>,
   warnings: string[],
+  notes: string[],
 ) {
   const known = effectiveData?.kind === "inline" ? new Set(effectiveData.headers) : undefined;
   const computedNames = new Set(
@@ -937,37 +986,21 @@ function applyDataSettings(
     const cur = (
       (current?.describe?.["computed-columns"] as { name: string; formula: string }[]) ?? []
     ).filter((c) => !input.computed_columns!.some((n) => n.name === c.name));
-    for (const c of input.computed_columns) {
+    const vars = known ? formulaVariables([...known, ...computedNames]) : undefined;
+    const resolved = input.computed_columns.map((c) => {
       if (known?.has(c.name))
         throw new ChartInputError(
           `computed_columns: "${c.name}" already is a data column; pick another name.`,
         );
-      const refs = c.formula.match(/[A-Za-z_][A-Za-z0-9_]*/g) ?? [];
-      if (known) {
-        const keys = new Set([...known].map(columnKey));
-        for (const ref of refs) {
-          const base = ref.replace(/__(sum|mean|median|min|max)$/, "");
-          if (/^[A-Z]+$/.test(ref) || ["true", "false", "null", "and", "or", "not", "in"].includes(ref))
-            continue;
-          if (!keys.has(base) && !computedNames.has(base))
-            warnings.push(
-              `computed_columns "${c.name}": "${ref}" is not a column key. Keys are lower-cased with non-alphanumerics replaced by "_": ${[
-                ...keys,
-              ]
-                .slice(0, 8)
-                .join(", ")}.`,
-            );
-        }
-      }
-    }
-    meta.describe!["computed-columns"] = [...cur, ...input.computed_columns];
+      if (!vars) return c;
+      const r = resolveFormula(c.formula, vars, `computed_columns "${c.name}"`);
+      if (r.fixes.length) notes.push(`computed_columns "${c.name}": ${r.fixes.join(", ")}.`);
+      warnings.push(...r.unknown);
+      return { ...c, formula: r.text };
+    });
+    meta.describe!["computed-columns"] = [...cur, ...resolved];
   }
   if (input.custom_fields) meta.custom = { ...(meta.custom ?? {}), ...input.custom_fields };
-}
-
-/** Datawrapper's column key in formulas and tooltips: lower-cased, non-alphanumerics → "_". */
-export function columnKey(name: string): string {
-  return name.toLowerCase().replace(/[^a-z0-9_]/g, "_");
 }
 
 const SYMBOL_ONLY = ["symbols", "group_symbols"] as const;
@@ -1642,6 +1675,7 @@ export interface CreateResult {
   warnings: string[];
   notes: string[];
   failedStep?: string;
+  variables?: Record<string, string>;
 }
 
 export async function createChart(
@@ -1686,11 +1720,12 @@ export async function createChart(
       chart,
       warnings,
       notes,
+      variables: built.variables,
       failedStep: `Chart ${chart.id} was created, but uploading the data failed: ${(e as Error).message}. Fix the data and call update_chart with chart_id "${chart.id}" — do not create a new chart.`,
     };
   }
   const fresh = await client.getChart(chart.id, signal).catch(() => chart);
-  return { chart: fresh, warnings, notes };
+  return { chart: fresh, warnings, notes, variables: built.variables };
 }
 
 /** Asks Datawrapper to fetch external data now; a failure is reported, not fatal (it retries on its schedule). */
@@ -1728,6 +1763,7 @@ export interface UpdateResult {
   warnings: string[];
   notes: string[];
   failedStep?: string;
+  variables?: Record<string, string>;
 }
 
 /** Make a merge patch replace `old` with `next`: every field only `old` has becomes null (deep). */
@@ -1830,6 +1866,7 @@ export async function updateChart(
       dryRun: true,
       warnings: built.warnings,
       notes: built.notes,
+      variables: built.variables,
     };
   }
   let chart = current;
@@ -1853,9 +1890,18 @@ export async function updateChart(
       dryRun: false,
       warnings: built.warnings,
       notes: built.notes,
+      variables: built.variables,
       failedStep: `Settings were saved, but uploading the new data failed: ${(e as Error).message}`,
     };
   }
   if (dataChanged || !chart.metadata) chart = await client.getChart(current.id, signal).catch(() => chart);
-  return { chart, changes, dataChanged, dryRun: false, warnings: built.warnings, notes: built.notes };
+  return {
+    chart,
+    changes,
+    dataChanged,
+    dryRun: false,
+    warnings: built.warnings,
+    notes: built.notes,
+    variables: built.variables,
+  };
 }

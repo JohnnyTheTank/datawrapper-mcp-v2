@@ -51,13 +51,16 @@ const preview = z
 const embedCode = z.object({ id: z.string(), title: text, code: z.string() }).partial();
 const anyObject = z.record(z.string(), z.unknown());
 
+/** Column name → variable in tooltip templates and computed-column formulas. */
+const columnVariables = anyObject.optional();
 const chartResult = { chart: chartSummary.optional(), message, warnings, preview };
 
 /** Output shapes by tool name. A tool without an entry has no output schema. */
 export const OUTPUT_SHAPES = {
-  create_chart: chartResult,
+  create_chart: { ...chartResult, column_variables: columnVariables },
   update_chart: {
     ...chartResult,
+    column_variables: columnVariables,
     changes: z
       .union([
         z.number(),
