@@ -31,6 +31,7 @@
     <a href="https://glama.ai/mcp/connectors/io.github.JohnnyTheTank/datawrapper-mcp-v2"><img src="https://glama.ai/mcp/connectors/io.github.JohnnyTheTank/datawrapper-mcp-v2/badges/score.svg" alt="Datawrapper MCP V2 connector on Glama"></a>
     <a href="https://mcptry.com/servers/io.github.JohnnyTheTank/datawrapper-mcp-v2"><img src="https://mcptry.com/badge/io.github.JohnnyTheTank/datawrapper-mcp-v2" alt="Datawrapper MCP V2 on mcptry"></a>
     <a href="https://mcprush.com/to/datawrapper-mcp-v2?ref=badge"><img src="https://mcprush.com/badge/datawrapper-mcp-v2/score.svg" alt="Datawrapper MCP V2 on mcprush"></a>
+    <a href="https://hostedmcp.org/servers/johnnythetank/datawrapper-mcp-v2/checks"><img src="https://api.hostedmcp.org/v1/badge/server/johnnythetank/datawrapper-mcp-v2.svg" alt="Datawrapper MCP V2 on HostedMCP"></a>
   </p>
   <p>
     <b>Hosted MCP server — nothing to install:</b><br>
