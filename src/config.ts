@@ -1,6 +1,7 @@
 /** Runtime configuration from environment variables. */
 import { readFileSync } from "node:fs";
-import { dirname, resolve } from "node:path";
+import { homedir } from "node:os";
+import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 export type PreviewPolicy = "auto" | "always" | "never";
@@ -59,6 +60,18 @@ function toolSchemaVariant(raw: string | undefined): ToolSchemaVariant {
   return DEFAULT_TOOL_SCHEMA;
 }
 
+/**
+ * A path with a leading `~` resolved to the home directory. Hosts that start the server without a
+ * shell (Claude Desktop, the MCPB bundle's default export folder) pass `~/…` through unexpanded.
+ */
+export function expandHome(path: string | undefined): string | undefined {
+  const value = path?.trim();
+  if (!value) return undefined;
+  if (value === "~") return homedir();
+  if (value.startsWith("~/") || value.startsWith("~\\")) return join(homedir(), value.slice(2));
+  return value;
+}
+
 function packageRoot(): string {
   // Works from src/ (tsx) and dist/ (bundled).
   let dir = dirname(fileURLToPath(import.meta.url));
@@ -87,7 +100,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     baseUrl: env.DATAWRAPPER_API_URL || undefined,
     instructions: env.DW_MCP_INSTRUCTIONS || undefined,
     preview: (["auto", "always", "never"].includes(preview) ? preview : "auto") as PreviewPolicy,
-    exportDir: env.DW_EXPORT_DIR || undefined,
+    exportDir: expandHome(env.DW_EXPORT_DIR),
     requireElicitation: env.DW_REQUIRE_ELICITATION === "true",
     version,
     skillsDir: resolve(root, "skills"),

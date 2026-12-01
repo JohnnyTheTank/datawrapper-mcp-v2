@@ -308,7 +308,11 @@ In clients that support [MCP Apps](https://github.com/modelcontextprotocol/ext-a
 
 ## 💻 Run locally
 
-Keep the token on your machine, save exports to disk (`export_chart` with `save_to`) or add house rules (`DW_MCP_INSTRUCTIONS`). Needs Node.js 22+; every client starts the same command with your token in `DATAWRAPPER_API_KEY`:
+Keep the token on your machine, save exports to disk (`export_chart` with `save_to`) or add house rules (`DW_MCP_INSTRUCTIONS`).
+
+**Claude Desktop:** download [`datawrapper-mcp.mcpb`](https://github.com/JohnnyTheTank/datawrapper-mcp-v2/releases/latest/download/datawrapper-mcp.mcpb) and open it (or drop it on *Settings → Extensions*). Claude Desktop asks for your token, keeps it in the system keychain and brings its own Node.js. Exports go to `~/Downloads/Datawrapper` unless you pick another folder.
+
+**Other clients** need Node.js 22+ and start the same command with your token in `DATAWRAPPER_API_KEY`:
 
 ```json
 {
@@ -326,7 +330,7 @@ Keep the token on your machine, save exports to disk (`export_chart` with `save_
 <summary><b>Setup per client</b></summary>
 
 - **Claude Code:** `claude mcp add datawrapper --env DATAWRAPPER_API_KEY=your-token -- npx -y datawrapper-mcp`
-- **Claude Desktop:** Settings → Developer → **Edit Config**, add the JSON above to `claude_desktop_config.json`, restart.
+- **Claude Desktop:** the extension above, or Settings → Developer → **Edit Config**, add the JSON above to `claude_desktop_config.json`, restart.
 - **Cursor:** add the JSON above to `~/.cursor/mcp.json`.
 - **VS Code:** add to `.vscode/mcp.json` — VS Code asks for the token and stores it securely:
 

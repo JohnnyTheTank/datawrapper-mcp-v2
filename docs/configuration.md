@@ -15,7 +15,7 @@ Settings for [running the server locally](../README.md#-run-locally) and for [se
 | `DW_MCP_INSTRUCTIONS`    | —                      | House style added to the server instructions, e.g. *“Always use theme X, byline Data Team”* |
 | `DW_PREVIEW`             | `auto`                 | PNG preview after create/update/publish: `auto` (= `always`) or `never`                     |
 | `DW_REQUIRE_ELICITATION` | `false`                | `true` = publish/unpublish/delete, comments, bulk copies (> 5 charts) and external data URLs only through the client's confirmation dialog |
-| `DW_EXPORT_DIR`          | `./exports`            | Where `export_chart(save_to)` writes files (stdio only)                                     |
+| `DW_EXPORT_DIR`          | `./exports`            | Where `export_chart(save_to)` writes files (stdio only); a leading `~` is the home folder. The Claude Desktop extension uses `~/Downloads/Datawrapper` |
 | `DW_REQUEST_TIMEOUT_MS`  | `30000`                | Timeout per Datawrapper API request (synchronous exports: three times as long)              |
 | `DW_TOOL_SCHEMA`         | `compact`              | What the tool list shows for `update_chart`: `compact` names the fields of `style`, `map` and `annotations` with their values and points to `create_chart`; `full` repeats their nested schemas (about 35,000 characters more in every client's context). Arguments are validated the same way in both |
 | `PUBLIC_URL`             | `http://HOST:PORT`     | Public base URL of the HTTP server (OAuth issuer and resource)                              |
