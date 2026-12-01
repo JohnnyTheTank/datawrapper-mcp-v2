@@ -57,7 +57,7 @@ The fields of `style` (create_chart, update_chart) that this type supports; othe
 | `color_scale.min` | number |  |
 | `color_scale.max` | number |  |
 | `color_scale.center` | number | Midpoint for diverging scales. |
-| `tooltip` | boolean \| {title, body, sticky} | Custom tooltip templates (maps, scatter). {{ variable }}: the column name lower-cased, spaces → '_', other characters outside a-z/0-9/_ removed ('Einwohner je km²' → einwohner_je_km); a quoted column name ({{ "Einwohner je km²" }}) is translated, and create_chart/analyze_data return the variables. Supports FORMAT(x, '0.0'), ROUND(), IF() and HTML. |
+| `tooltip` | boolean \| {title, body, sticky} | Custom tooltip templates (maps, scatter). {{ var }}: column name lower-cased, spaces → '_', other non-[a-z0-9_] removed (results list them); a quoted column name works too. Supports FORMAT(x, '0.0'), ROUND(), IF() and HTML. |
 | `tooltip.title` | string |  |
 | `tooltip.body` | string |  |
 | `tooltip.sticky` | boolean |  |
