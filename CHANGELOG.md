@@ -1,6 +1,6 @@
 # Changelog — Datawrapper MCP V2
 
-## Unreleased
+## 2.9.0 — 2026-12-01
 
 ### Claude Desktop extension
 
