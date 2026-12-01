@@ -10,6 +10,7 @@ Node.js 22+.
 npm install
 npm run dev                 # stdio server from source
 npm test                    # unit + in-process integration tests
+npm run coverage            # the same with a coverage report (statements should stay ≥ 80%)
 npm run e2e                 # live tests against Datawrapper (reads .env, cleans up after itself)
 npm run lint && npm run typecheck
 npm run build               # MCP App (single HTML file) + server
@@ -60,4 +61,4 @@ Set the new version in `package.json` (`npm version X.Y.Z --no-git-tag-version`)
 
 ## Contributing
 
-Contributions are welcome — please run `npm run lint && npm test` before opening a pull request. Security issues go through [SECURITY.md](../SECURITY.md), not public issues.
+Contributions are welcome — see [CONTRIBUTING.md](../CONTRIBUTING.md) for the process, the Developer Certificate of Origin sign-off, tests and coding standards. Security issues go through [SECURITY.md](../SECURITY.md), not public issues.

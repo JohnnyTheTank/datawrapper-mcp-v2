@@ -53,6 +53,24 @@ Out of scope:
 Settings that affect security (`OAUTH_SECRET` and its rotation, `ALLOW_RAW_TOKENS`, `ALLOWED_HOSTS`,
 rate limits) are described in [docs/configuration.md](docs/configuration.md).
 
+Why these measures are enough — threat model, trust boundaries, design principles and the weaknesses
+they counter — is argued in the [assurance case](docs/assurance-case.md).
+
+## Verifying releases
+
+The npm package is published by GitHub Actions ([`release.yml`](.github/workflows/release.yml))
+through npm Trusted Publishing, with a signed [SLSA provenance](https://slsa.dev/provenance/v1)
+attestation that ties each version to the commit and workflow run that built it. To verify the
+registry signatures and provenance of an installed copy:
+
+```bash
+npm install datawrapper-mcp
+npm audit signatures
+```
+
+The provenance is also shown on the package's npm page ("Built and signed on GitHub Actions"). Each
+release corresponds to a Git tag `vX.Y.Z` and a GitHub release with the same version.
+
 ## Security reviews
 
 - November 2026: whole-repository scan with Claude Security, 33 findings, 16 fixes merged in 2.7.0 —
