@@ -18,11 +18,14 @@ on:
         required: true
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   collect:
     runs-on: ubuntu-latest
+    # Pushes the encrypted snapshot to the `stats` branch; nothing else in this workflow writes.
+    permissions:
+      contents: write
     # One writer on the stats branch at a time (hourly run vs. pre-deploy run).
     concurrency:
       group: stats-branch
