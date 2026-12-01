@@ -27,7 +27,6 @@ const LOCALES = new Set(
 const EXTENDED_CHARSET = /^(bg|cs|el|hr|hu|lt|lv|mk|pl|ro|ru|sk|sl|sr|uk|vi|tr)-/;
 const USD_LOCALES = /^(en-US|es-US|en-PR)$/;
 
-const columnKey = (name: string) => name.toLowerCase().replace(/[^a-z0-9_]/g, "_");
 const num = (v: string | undefined) => Number.parseFloat(v ?? "");
 const values = (data: NormalizedData, col: string) => {
   const i = data.headers.indexOf(col);
@@ -205,35 +204,12 @@ export function runChecks(
   }
 
   // -------------------------------------------------------------- tooltip templates
+  // Variables are checked and rewritten in buildChart (src/charts/variables.ts).
   const tooltip = typeof style.tooltip === "object" ? style.tooltip : undefined;
-  if (tooltip && inline) {
-    const keys = new Set(inline.headers.map(columnKey));
+  if (tooltip) {
     const tpl = `${tooltip.title ?? ""} ${tooltip.body ?? ""}`;
-    for (const expr of tpl.match(/\{\{([^}]*)\}\}/g) ?? []) {
-      const inner = expr.slice(2, -2).replace(/"[^"]*"|'[^']*'/g, "");
-      // Lambdas in array functions: MAP(f(d) = d[0] * 2, list) — f and its parameters are no columns.
-      const lambda = new Set<string>();
-      for (const m of inner.matchAll(/\b([a-z])\(([a-z_, ]+)\)\s*=(?!=)/g)) {
-        lambda.add(m[1]!);
-        for (const prm of m[2]!.split(",")) lambda.add(prm.trim());
-      }
-      for (const id of inner.match(/[A-Za-z_][A-Za-z0-9_]*/g) ?? []) {
-        if (lambda.has(id) && !keys.has(id)) continue;
-        if (
-          /^[A-Z][A-Z_]+$/.test(id) ||
-          ["true", "false", "null", "and", "or", "not", "in", "symbols", "first", "length"].includes(id)
-        )
-          continue;
-        if (/[A-Z]/.test(id) && keys.has(id.toLowerCase()))
-          w.push(
-            `Tooltip: "{{ ${id} }}" must be lower case ("${id.toLowerCase()}"); upper-case column keys do not render.`,
-          );
-        else if (!keys.has(id))
-          w.push(`Tooltip: "${id}" is not a column key. Keys: ${[...keys].slice(0, 10).join(", ")}.`);
-      }
-      if (/\+\s*["']|["']\s*\+/.test(expr.slice(2, -2)))
-        w.push("Tooltip: join text with CONCAT(a, b) instead of +.");
-    }
+    if ((tpl.match(/\{\{([^}]*)\}\}/g) ?? []).some((e) => /\+\s*["']|["']\s*\+/.test(e.slice(2, -2))))
+      w.push("Tooltip: join text with CONCAT(a, b) instead of +.");
     if (/<a\s|<details/i.test(tpl) && !tooltip.sticky)
       w.push(
         "Tooltip: links and <details> need sticky: true (readers must click the tooltip to keep it open).",

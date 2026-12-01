@@ -4,6 +4,7 @@ import { OBSERVED_META, rankedOptions, visualizeJsonSchema } from "../catalog/op
 import { CHART_TYPES, type ChartTypeInfo, resolveChartType } from "../catalog/registry.js";
 import { styleFieldDocs } from "../catalog/style-support.js";
 import { loadChartData, PLAN_ONLY_TYPES, resolveTypeOrThrow } from "../charts/service.js";
+import { tooltipVariables } from "../charts/variables.js";
 import { recommendCharts } from "../data/analyze.js";
 import { dataInputSchema, describeColumns, normalizeData } from "../data/normalize.js";
 import type { Chart, Folder } from "../dw/types.js";
@@ -116,6 +117,7 @@ export function registerDiscoveryTools({ server, client }: ToolEnv) {
           "External data sources are fetched by Datawrapper; pass the data inline (csv/rows/columns) to analyze it.",
         );
       const recs = recommendCharts(norm);
+      const variables = tooltipVariables(norm.headers);
       const g = goal?.toLowerCase() ?? "";
       if (/time|trend|over the years|entwicklung|verlauf/.test(g))
         recs.sort((a, b) => Number(b.type.includes("line")) - Number(a.type.includes("line")));
@@ -124,7 +126,7 @@ export function registerDiscoveryTools({ server, client }: ToolEnv) {
       return text(
         [
           `**${norm.rowCount} rows × ${norm.headers.length} columns**`,
-          describeColumns(norm.columns),
+          describeColumns(norm.columns, variables),
           "",
           "**Recommended charts**",
           ...recs.map(
@@ -133,7 +135,13 @@ export function registerDiscoveryTools({ server, client }: ToolEnv) {
           ),
           norm.warnings.length ? `\nWarnings:\n${bullet(norm.warnings)}` : "",
         ].join("\n"),
-        { structuredContent: { rows: norm.rowCount, columns: norm.columns, recommendations: recs } },
+        {
+          structuredContent: {
+            rows: norm.rowCount,
+            columns: norm.columns.map((c) => ({ ...c, variable: variables.get(c.name) })),
+            recommendations: recs,
+          },
+        },
       );
     }),
   );

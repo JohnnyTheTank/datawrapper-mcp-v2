@@ -268,9 +268,14 @@ describe("buildChart: data handling and chart defaults", () => {
     );
     const w = await build("d3-bars", {
       data: { csv: "Country,Population\nA,10" },
-      computed_columns: [{ name: "X", formula: "Population * 2" }],
+      computed_columns: [{ name: "X", formula: "Population * 2 + populaton" }],
     });
-    expect(w.warnings.join()).toMatch(/"Population" is not a column key/);
+    // Upper case clearly means one column and is rewritten; a typo gets a suggestion.
+    expect((w.metadata.describe as Record<string, unknown>)["computed-columns"]).toEqual([
+      { name: "X", formula: "population * 2 + populaton" },
+    ]);
+    expect(w.notes.join()).toMatch(/`Population` → `population`/);
+    expect(w.warnings.join()).toMatch(/"populaton" is not a column variable\. Did you mean population/);
   });
 
   it("colors scatter plots by the color column with a category map (verified live)", async () => {
@@ -613,14 +618,12 @@ describe("pitfall checks from the docs", () => {
     );
   });
 
-  it("checks tooltip templates against the column keys", async () => {
+  it("checks tooltip templates (variables: test/unit/variables.test.ts)", async () => {
     const w = await check("d3-scatter-plot", "Country Name,GDP,Life\nA,1,2", {
       style: {
-        tooltip: { title: "{{ Country_Name }}", body: "{{ gdp + ' $' }} <a href='x'>more</a> {{ pop }}" },
+        tooltip: { title: "{{ country_name }}", body: "{{ gdp + ' $' }} <a href='x'>more</a>" },
       },
     });
-    expect(w).toMatch(/must be lower case \("country_name"\)/);
-    expect(w).toMatch(/"pop" is not a column key/);
     expect(w).toMatch(/CONCAT/);
     expect(w).toMatch(/sticky: true/);
   });

@@ -55,7 +55,7 @@ The fields of `style` (create_chart, update_chart) that this type supports; othe
 | `stack_to_100` | boolean | Area charts: stack to 100%. Stacked bars: show percentages. |
 | `plot_height` | number \| {ratio} | Plot height in px (lines, areas, columns, scatter, small-multiple panels; maps: maximum height), or {ratio} to keep the aspect ratio. Bars, dot plots and tables grow with their rows. |
 | `plot_height.ratio` | number | Height as a share of the width, e.g. 0.5. |
-| `tooltip` | boolean \| {title, body, sticky} | Custom tooltip templates (maps, scatter). {{ column }} placeholders use column names lower-cased with non-alphanumerics replaced by '_'. Supports FORMAT(x, '0.0'), ROUND(), IF() and HTML. |
+| `tooltip` | boolean \| {title, body, sticky} | Custom tooltip templates (maps, scatter). {{ variable }}: the column name lower-cased, spaces → '_', other characters outside a-z/0-9/_ removed ('Einwohner je km²' → einwohner_je_km); a quoted column name ({{ "Einwohner je km²" }}) is translated, and create_chart/analyze_data return the variables. Supports FORMAT(x, '0.0'), ROUND(), IF() and HTML. |
 | `tooltip.title` | string |  |
 | `tooltip.body` | string |  |
 | `tooltip.sticky` | boolean |  |

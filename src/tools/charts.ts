@@ -10,7 +10,7 @@ import { DatawrapperApiError } from "../dw/client.js";
 import type { Chart, LoginStep } from "../dw/types.js";
 import { plural } from "../lib/text.js";
 import { formatDiff } from "../metadata/merge.js";
-import { chartHeader, chartStructured } from "./format.js";
+import { chartHeader, chartStructured, variableLines } from "./format.js";
 import { type ToolInputOptions, toolInput } from "./schema.js";
 import {
   BULK_COPY_CONFIRM_ABOVE,
@@ -188,9 +188,13 @@ export function registerChartTools({ server, client, config }: ToolEnv) {
         section("Problem", res.failedStep),
         section("Warnings", res.warnings.length ? bullet(res.warnings) : undefined),
         section("Notes", res.notes.length ? bullet(res.notes) : undefined),
+        section("Tooltip/formula variables", variableLines(res.variables)),
         `\n${quotaNote("create")} Next: review the preview, refine with update_chart (chart_id "${res.chart.id}"), then publish_chart once the user approves. Human editing: ${urls.editor_url}`,
       ];
-      const structured = chartStructured(res.chart, { warnings: res.warnings });
+      const structured = chartStructured(res.chart, {
+        warnings: res.warnings,
+        ...(res.variables ? { column_variables: res.variables } : {}),
+      });
       if (res.failedStep)
         return {
           content: [{ type: "text", text: lines.filter(Boolean).join("\n") }],
@@ -285,11 +289,16 @@ export function registerChartTools({ server, client, config }: ToolEnv) {
         section("Problem", res.failedStep),
         section("Warnings", res.warnings.length ? bullet(res.warnings) : undefined),
         section("Notes", res.notes.length ? bullet(res.notes) : undefined),
+        section("Tooltip/formula variables", variableLines(res.variables)),
         res.chart.publicVersion
           ? "\nThe published version is unchanged until you call publish_chart again (with the user's approval)."
           : "",
       ];
-      const structured = chartStructured(res.chart, { changes: res.changes.length, warnings: res.warnings });
+      const structured = chartStructured(res.chart, {
+        changes: res.changes.length,
+        warnings: res.warnings,
+        ...(res.variables ? { column_variables: res.variables } : {}),
+      });
       if (res.failedStep)
         return {
           content: [{ type: "text", text: lines.filter(Boolean).join("\n") }],

@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### Tooltip variables follow Datawrapper's rule
+
+- Tooltip templates and computed-column formulas address columns by variables. The server described them as "lower-cased, non-alphanumerics → '_'", but Datawrapper removes those characters instead: "Einwohner je km²" is `einwohner_je_km`, not `einwohner_je_km_`. The rule is now the one in Datawrapper's chart code, including `_1` suffixes for columns whose variables collide.
+- `create_chart` and `update_chart` rewrite variables that clearly mean one column before upload (old `_` rule, upper case, umlauts) and say so under Notes. A quoted column name where a value goes (`{{ "Einwohner je km²" }}`, `FORMAT("Einwohner je km²", "0.0")`) becomes the variable. Other unknown names are warnings with a suggestion. Before, a wrong variable went unnoticed: tooltips are not part of the PNG preview.
+- `create_chart`, `update_chart` and `analyze_data` return the variable of every column (`column_variables`, `columns[].variable`).
+
 ### One chart viewer per "show me a chart"
 
 - `get_chart` no longer opens the chart viewer; it is the text view of a chart (details, metadata, data, embed codes). Asked to show a chart, agents called `get_chart` and `preview_chart` together, and MCP Apps clients opened two viewers: one with the preview and one with only "Press Refresh". The viewer that loaded last made the other inert, which could be the one with the image.

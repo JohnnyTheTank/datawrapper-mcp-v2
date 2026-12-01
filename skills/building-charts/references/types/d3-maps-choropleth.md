@@ -60,7 +60,7 @@ The fields of `style` (create_chart, update_chart) that this type supports; othe
 | `color_scale.min` | number |  |
 | `color_scale.max` | number |  |
 | `color_scale.center` | number | Midpoint for diverging scales. |
-| `tooltip` | boolean \| {title, body, sticky} | Custom tooltip templates (maps, scatter). {{ column }} placeholders use column names lower-cased with non-alphanumerics replaced by '_'. Supports FORMAT(x, '0.0'), ROUND(), IF() and HTML. |
+| `tooltip` | boolean \| {title, body, sticky} | Custom tooltip templates (maps, scatter). {{ variable }}: the column name lower-cased, spaces → '_', other characters outside a-z/0-9/_ removed ('Einwohner je km²' → einwohner_je_km); a quoted column name ({{ "Einwohner je km²" }}) is translated, and create_chart/analyze_data return the variables. Supports FORMAT(x, '0.0'), ROUND(), IF() and HTML. |
 | `tooltip.title` | string |  |
 | `tooltip.body` | string |  |
 | `tooltip.sticky` | boolean |  |
@@ -90,7 +90,7 @@ Defaults are Datawrapper's own; "Values" lists valid or commonly used values. Pr
 | `miniMap` | object | `{"enabled":false,"type":"region","offsetX":1,"offsetY":1,"position"…` |  | Inset map (choropleth/symbol: {enabled, type: 'globe'\|'region', position, size, innerBorders}; locator map: {enabled, opt: 'globe', position, size} — region/boundary insets are editor-only and cannot be set via the API). Prefer map.mini_map. |
 | `patterns` | object | `{"enabled":false,"map":{},"order":[],"opacity":50,"colorType":"auto…` |  | Pattern overlay from axes.pattern: {enabled, map: {'<value>': {type, label}}, order, opacity (default 50), colorType}. |
 | `text-annotations` | array | `[]` |  | Text labels placed on the chart. Prefer the create/update `annotations` helper — it fills required defaults. Arrays are replaced as a whole on PATCH. |
-| `tooltip` | object | `{"enabled":true,"sticky":true,"title":"%REGION_NAME%","body":"%REGI…` |  | Custom tooltip: {enabled, sticky, title: template, body: template, fields: {}}. Templates use {{ column_name }} with column names lower-cased and non-alphanumerics replaced by '_'. Supports FORMAT(), ROUND(), CONCAT(), IF(cond, a, b) or cond ? a : b, and HTML. Links and <details> need sticky: true. |
+| `tooltip` | object | `{"enabled":true,"sticky":true,"title":"%REGION_NAME%","body":"%REGI…` |  | Custom tooltip: {enabled, sticky, title: template, body: template, fields: {}}. Templates use {{ variable }}: the column name lower-cased, spaces → '_', other characters outside a-z/0-9/_ removed ('Einwohner je km²' → einwohner_je_km). Supports FORMAT(), ROUND(), CONCAT(), IF(cond, a, b) or cond ? a : b, and HTML. Links and <details> need sticky: true. |
 | `zoomable` | boolean | `false` |  | Let readers zoom the map. |
 | `range-annotations` | array |  |  | Highlighted x/y ranges or reference lines. Prefer the `annotations` helper. Range annotations carry no text — pair them with a text annotation. |
 | `overlays` |  |  |  | Bar/column overlays: [{id, type: 'value' (one column, e.g. a target) \| 'range' (from/to columns, e.g. a confidence interval), from: '<column>', to: '<column>' (range only; value overlays use `to`), title, color, opacity (0–1), pattern: 'solid'\|'diagonal-up'\|'diagonal-down', labelDirectly, showInColorKey}]. Prefer style.overlays. |

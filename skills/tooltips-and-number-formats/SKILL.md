@@ -58,8 +58,10 @@ Custom templates work on **maps** and **scatter plots** (`style.tooltip`). Lines
 }}
 ```
 
-- Variables: column names **lower-cased, non-alphanumeric characters replaced by `_`** — "GDP per capita ($)" → `{{ gdp_per_capita___ }}`. Simplest: give columns simple names.
-- Variables must be lower case — `{{ Country }}` does not render. The server checks every `{{ }}` against your columns.
+- Variables: the column name **lower-cased, whitespace → `_`, every other character outside `a-z 0-9 _` removed** (umlauts, `²`, `%`, `$`, brackets), `-` → `_`, repeated `_` merged, `_` trimmed at both ends — "GDP per capita ($)" → `{{ gdp_per_capita }}`, "Einwohner je km²" → `{{ einwohner_je_km }}`, "Bevölkerung" → `{{ bevlkerung }}`. A leading digit gets a `_` prefix ("2024" → `_2024`). Two columns with the same variable: the second becomes `…_1`.
+- `create_chart`/`update_chart` (and `analyze_data`) return the variables (`column_variables`; the text lists the ones that are not just the lower-cased name).
+- A quoted column name stands for its value where a value goes — alone or as a function's first argument: `{{ "Einwohner je km²" }}`, `{{ FORMAT("Einwohner je km²", "0.0") }}`. The server rewrites it to the variable; text in comparisons and other arguments stays text.
+- Upper case (`{{ Country }}`), the old `_` rule (`einwohner_je_km_`) and umlauts (`bevölkerung`) are rewritten to the column's variable before upload (listed under Notes); a name that matches no column comes back as a warning with a suggestion.
 - Functions: `FORMAT(x, '0,0.0')`, `ROUND(x, 1)`, `ABS()`, `IF(cond, a, b)`, ternary `cond ? a : b`, `CONCAT(a, b)` (not `+`), `UPPER()`, `LOWER()`, `PROPER()`, `TITLE()`, `YEAR(date)`, `MONTH(date)`, `SUM/MIN/MAX/MEAN/MEDIAN` over arrays, `REPLACE(text, a, b)`, `!x` for empty checks.
 - Optional columns: `{{ notes ? CONCAT('<br><i>', notes, '</i>') : '' }}`.
 - Lists and mini tables: array literals `[[votes_a, 'A'], [votes_b, 'B']]` with `SORT(list, ascending, f(d) = d[0])`, `MAP(f(d) = CONCAT(d[1], ': ', d[0]), list)`, `FILTER(f(d) = d[0] > 0, list)`, `SLICE(list, 0, 3)` and `JOIN(list, '<br>')` — e.g. the three largest parties in order: `{{ JOIN(MAP(f(d) = CONCAT('<b>', d[1], '</b> ', d[0], ' %'), SLICE(SORT([[cdu, 'CDU'], [spd, 'SPD'], [gruene, 'Grüne']], false, f(d) = d[0]), 0, 3)), '<br>') }}`. Not rendered in the PNG preview; check in the editor or the published chart.
