@@ -831,7 +831,9 @@ export async function buildChart(
   // unless the column already has a format: on updates the chart's own one stays.
   if (type.id === "tables" && data?.kind === "inline") {
     const columns = keyed(meta.visualize!.columns as Record<string, Record<string, unknown>>);
-    const current = keyed(opts.current?.visualize?.columns as Record<string, Record<string, unknown>> | undefined);
+    const current = keyed(
+      opts.current?.visualize?.columns as Record<string, Record<string, unknown>> | undefined,
+    );
     data.columns.forEach((c, i) => {
       if (c.type !== "number" || columns[c.name]?.format || current[c.name]?.format) return;
       const decimals = Math.min(
