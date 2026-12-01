@@ -52,3 +52,8 @@ Out of scope:
 
 Settings that affect security (`OAUTH_SECRET` and its rotation, `ALLOW_RAW_TOKENS`, `ALLOWED_HOSTS`,
 rate limits) are described in [docs/configuration.md](docs/configuration.md).
+
+## Security reviews
+
+- November 2026: whole-repository scan with Claude Security, 33 findings, 16 fixes merged in 2.7.0 —
+  [report](docs/security-scan-2026-11.md).

@@ -313,6 +313,25 @@ describe("buildChart: data handling and chart defaults", () => {
     expect(r.metadata.data).toMatchObject({ transpose: false });
   });
 
+  it("keeps a table column's number format when only the data is replaced", async () => {
+    const data = { csv: "Step,Tokens,Cost\nA,0.17,1.5\nB,6.24,61.8" };
+    const columnsOf = (r: Awaited<ReturnType<typeof build>>) =>
+      (r.metadata.visualize as { columns: Record<string, Record<string, unknown>> }).columns;
+    const created = await build("tables", { data });
+    expect(columnsOf(created)).toMatchObject({
+      Tokens: { format: "0,0.00" },
+      Cost: { format: "0,0.0" },
+    });
+    const updated = await build(
+      "tables",
+      { data },
+      { current: { visualize: { columns: { Tokens: { format: "0,0.0", showAsBar: true } } } } },
+    );
+    const columns = columnsOf(updated);
+    expect(columns.Tokens?.format).toBeUndefined();
+    expect(columns.Cost).toMatchObject({ format: "0,0.0" });
+  });
+
   it("drops editor cell edits and formats of removed columns when the data is replaced", async () => {
     const r = await build(
       "d3-bars",

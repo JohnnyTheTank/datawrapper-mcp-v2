@@ -827,11 +827,15 @@ export async function buildChart(
   const durations = data?.kind === "inline" ? data.columns.filter((c) => c.duration).map((c) => c.name) : [];
   if (durations.length) applyDurationFormats(type, durations, input, meta, data!);
 
-  // Tables default every number column to '0,0' (integers). Keep the data's precision instead.
+  // Tables default every number column to '0,0' (integers). Keep the data's precision instead,
+  // unless the column already has a format: on updates the chart's own one stays.
   if (type.id === "tables" && data?.kind === "inline") {
     const columns = keyed(meta.visualize!.columns as Record<string, Record<string, unknown>>);
+    const current = keyed(
+      opts.current?.visualize?.columns as Record<string, Record<string, unknown>> | undefined,
+    );
     data.columns.forEach((c, i) => {
-      if (c.type !== "number" || columns[c.name]?.format) return;
+      if (c.type !== "number" || columns[c.name]?.format || current[c.name]?.format) return;
       const decimals = Math.min(
         3,
         Math.max(0, ...data!.rows.map((r) => (r[i] ?? "").split(/[.,]/)[1]?.replace(/\D/g, "").length ?? 0)),
