@@ -41,6 +41,11 @@ import { createServer, type IncomingMessage, type ServerResponse } from "node:ht
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
+interface ClientCounts {
+  requests: number;
+  toolCalls: number;
+  tools: Record<string, number>;
+}
 interface DayStats {
   requests: number;
   toolCalls: number;
@@ -48,6 +53,8 @@ interface DayStats {
   tools: Record<string, number>;
   clients: Record<string, number>;
   countries: Record<string, number>;
+  /** Counters per MCP client; missing in reports of servers before 2.8. */
+  byClient?: Record<string, ClientCounts>;
 }
 /** A day as the server reports it: everyone, and the same without the admins (2.5 and later). */
 type DayReport = DayStats & { excludingAdmins?: DayStats };
@@ -255,23 +262,37 @@ async function collect(file: string) {
   console.log(`Updated ${changed} day(s) or month(s) from instance ${segmentId(body).slice(0, 8)}.`);
 }
 
-type DayTotal = DayStats & { excludingAdmins: DayStats; segments: number };
+type TotalStats = DayStats & { byClient: Record<string, ClientCounts> };
+type DayTotal = TotalStats & { excludingAdmins: TotalStats; segments: number };
+
+/** Names come from requests: a client called "constructor" must not find an inherited entry. */
+function addNames(target: Record<string, number>, src: Record<string, number>) {
+  for (const [name, n] of Object.entries(src))
+    target[name] = (Object.hasOwn(target, name) ? target[name]! : 0) + n;
+}
 
 export function total(segments: Record<string, Segment>): DayTotal {
-  const zero = (): DayStats => ({
+  const zero = (): TotalStats => ({
     requests: 0,
     toolCalls: 0,
     users: 0,
     tools: {},
     clients: {},
     countries: {},
+    byClient: {},
   });
-  const add = (t: DayStats, s: DayStats) => {
+  const add = (t: TotalStats, s: DayStats) => {
     t.requests += s.requests;
     t.toolCalls += s.toolCalls;
     t.users += s.users;
-    for (const f of ["tools", "clients", "countries"] as const)
-      for (const [name, n] of Object.entries(s[f])) t[f][name] = (t[f][name] ?? 0) + n;
+    for (const f of ["tools", "clients", "countries"] as const) addNames(t[f], s[f]);
+    for (const [name, c] of Object.entries(s.byClient ?? {})) {
+      if (!Object.hasOwn(t.byClient, name)) t.byClient[name] = { requests: 0, toolCalls: 0, tools: {} };
+      const sum = t.byClient[name]!;
+      sum.requests += c.requests;
+      sum.toolCalls += c.toolCalls;
+      addNames(sum.tools, c.tools);
+    }
   };
   const t: DayTotal = { ...zero(), excludingAdmins: zero(), segments: 0 };
   for (const { stats: s } of Object.values(segments)) {
@@ -302,10 +323,10 @@ function show(file: string) {
       .slice(0, 3)
       .map(([k, v]) => `${k} ${v}`)
       .join(", ");
-  console.log("date        users  calls  requests  restarts  top countries");
+  console.log("date        users  calls  requests  top countries");
   for (const r of rows)
     console.log(
-      `${r.date}  ${String(r.users).padStart(5)}  ${String(r.toolCalls).padStart(5)}  ${String(r.requests).padStart(8)}  ${String(r.segments - 1).padStart(8)}  ${top(r.countries)}`,
+      `${r.date}  ${String(r.users).padStart(5)}  ${String(r.toolCalls).padStart(5)}  ${String(r.requests).padStart(8)}  ${top(r.countries)}`,
     );
 }
 
@@ -367,7 +388,6 @@ async function dashboardData(k: Buffer, localFile?: string) {
         month,
         users: parts.reduce((n, p) => n + p.users, 0),
         excludingAdmins: { users: parts.reduce((n, p) => n + p.excludingAdmins.users, 0) },
-        segments: parts.length,
       };
     });
   return { changedAt: changedAt.trim(), lastRun: last, since: store.since, days, months };

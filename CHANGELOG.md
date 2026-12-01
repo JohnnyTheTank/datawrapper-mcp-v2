@@ -5,6 +5,12 @@
 - The HTTP server starts with `HOST=::1` (IPv6 loopback) without `PUBLIC_URL`. Before, it built the invalid URL `http://::1:3000` and exited on start. `HOST=::` now gets the public URL `http://localhost:<port>`, like `0.0.0.0`.
 - CI runs the tests with coverage and fails below 85% of statements or 80% of branches. New tests cover the HTTP start settings, publishing, unpublishing, exports, the read-only discovery tools, resources, prompts and completion.
 
+### Usage statistics per MCP client
+
+- The server counts requests and tool calls (per tool) also per MCP client; `GET /stats` returns them as `byClient`. Countries and monthly users are not split by client.
+- The usage dashboard (`npm run stats`) has a client filter. Its client list shows tool calls, user-days and requests per client. Days counted before this version have per-client user numbers only.
+- The dashboard and `collect-stats.ts show` no longer show restarts.
+
 ## 2.7.0 — 2026-12-01
 
 ### Tooltip variables follow Datawrapper's rule
