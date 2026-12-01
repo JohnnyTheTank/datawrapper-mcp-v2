@@ -27,12 +27,17 @@ describe("MCP App (chart viewer)", () => {
   it("links chart tools to the viewer", async () => {
     session = await connect(fakeApi([]));
     const { tools } = await session.client.listTools();
-    for (const name of ["create_chart", "update_chart", "preview_chart", "get_chart", "publish_chart"]) {
-      const t = tools.find((x) => x.name === name)!;
-      expect((t._meta as { ui?: { resourceUri?: string } })?.ui?.resourceUri, name).toBe(
+    const viewerOf = (name: string) => {
+      const meta = tools.find((x) => x.name === name)?._meta as Record<string, unknown> | undefined;
+      return [(meta?.ui as { resourceUri?: string } | undefined)?.resourceUri, meta?.["ui/resourceUri"]];
+    };
+    for (const name of ["create_chart", "update_chart", "preview_chart", "publish_chart"])
+      expect(viewerOf(name), name).toEqual([
         "ui://datawrapper/chart-viewer.html",
-      );
-    }
+        "ui://datawrapper/chart-viewer.html",
+      ]);
+    // get_chart is the text view: "show me chart X" with preview_chart + get_chart opened two viewers.
+    expect(viewerOf("get_chart")).toEqual([undefined, undefined]);
   });
 
   it("exposes resources and prompts", async () => {

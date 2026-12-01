@@ -43,6 +43,7 @@ Workflow
 2. create_chart in ONE call with data + title + source + alt_text + style + annotations. It validates first and returns a PNG preview — look at it and fix issues with update_chart (same chart_id; never create duplicates).
 3. Choropleth maps: find_basemap → create_chart with map.basemap (regions are matched and normalized automatically; match_regions shows problems).
 4. Publish only when the user asks (publish_chart needs their confirmation). Other embed variants (script, AMP, oEmbed) and dark/plain versions: get_embed_code. Deleting goes to the trash (restore_charts).
+5. Showing a chart: preview_chart alone (get_chart: text view for inspection).
 
 Data: one column per series (wide). Long data (Year, Country, Value) → data.pivot; units, currency, footnote markers and thousands separators in cells are cleaned automatically. Symbol maps need lat/lon columns.
 Leave theme and language unset unless the user asks: the team's or workspace's defaults (usually its custom theme) apply. New charts go to the user's primary team (see whoami).

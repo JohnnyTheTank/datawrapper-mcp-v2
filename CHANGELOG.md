@@ -1,5 +1,12 @@
 # Changelog — Datawrapper MCP V2
 
+## Unreleased
+
+### One chart viewer per "show me a chart"
+
+- `get_chart` no longer opens the chart viewer; it is the text view of a chart (details, metadata, data, embed codes). Asked to show a chart, agents called `get_chart` and `preview_chart` together, and MCP Apps clients opened two viewers: one with the preview and one with only "Press Refresh". The viewer that loaded last made the other inert, which could be the one with the image.
+- The server instructions name `preview_chart` as the tool to show a chart. New eval task `show-chart`: before the change no run of Haiku or Sonnet (with and without tool search, 12 runs) showed the chart with `preview_chart` alone. After it, every run starts with `preview_chart`. The `get_chart` calls that remain come after the preview and only because the eval's fake API answers with a 1×1 PNG.
+
 ## 2.6.0 — 2026-11-30
 
 ### Unknown fields are reported

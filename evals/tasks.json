@@ -950,6 +950,43 @@
         "creates": 0,
         "max_tool_calls": 4
       }
+    },
+    {
+      "id": "show-chart",
+      "prompt": "Show me chart line1.",
+      "seed": {
+        "charts": ["line1"]
+      },
+      "checks": [
+        {
+          "label": "shows it with preview_chart",
+          "kind": "count",
+          "path": "calls",
+          "where": {
+            "tool": "preview_chart",
+            "isError": false
+          },
+          "min": 1
+        },
+        {
+          "label": "no get_chart beside the preview (a second chart viewer)",
+          "kind": "count",
+          "path": "calls",
+          "where": {
+            "tool": "get_chart"
+          },
+          "value": 0
+        },
+        {
+          "label": "chart unchanged",
+          "kind": "custom",
+          "name": "same-as-seed",
+          "path": "chart"
+        }
+      ],
+      "budget": {
+        "creates": 0
+      }
     }
   ]
 }

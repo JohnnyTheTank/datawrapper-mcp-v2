@@ -482,7 +482,7 @@ describe("eval scoring of run directories", () => {
 describe("eval task files", () => {
   it("are valid and resolve their seed charts", () => {
     const tasks = loadTasks(SUITES.tasks!);
-    expect(tasks).toHaveLength(21);
+    expect(tasks).toHaveLength(22);
     const update = tasks.filter((t) => t.id.startsWith("update-") && t.id !== "update-not-duplicate");
     expect(update.map((t) => t.id)).toEqual([
       "update-series-color",
@@ -497,7 +497,7 @@ describe("eval task files", () => {
     }
     expect(loadTasks(SUITES.skills!)).toHaveLength(7);
     // Both suites have "lines-lockdown"; together it counts once.
-    expect(loadTasks(SUITES.all!)).toHaveLength(27);
+    expect(loadTasks(SUITES.all!)).toHaveLength(28);
   });
 
   it("every seeded chart passes the unchanged checks before the agent starts", () => {
