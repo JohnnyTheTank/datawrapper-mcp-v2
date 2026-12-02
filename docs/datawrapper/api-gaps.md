@@ -1,0 +1,130 @@
+# API gaps
+
+Things the Datawrapper API (v3) cannot read or change although it should — mostly features the
+editor has. Format: [README](README.md#entry-format).
+
+### API-001 Webhooks cannot be configured through the API
+
+- **Area:** publish · **Status:** open · **Evidence:** docs · **Last verified:** 2026-11-29 (v1.2.0)
+- **Wanted:** Endpoints to list, create and delete the workspace's webhooks ("chart published", …).
+- **Today:** Webhooks exist only in the workspace settings of the app. `POST /v3/charts/{id}/publish` can only skip them (`callWebhooks: false`).
+- **Server handling:** `publish_chart(notify_webhooks)`; the skill documents chart interaction events instead (`skills/accessibility-and-publishing/SKILL.md`).
+- **Reported:** no
+- **Sources:** CHANGELOG 1.2.0 · PLAN-008
+
+### API-002 Region insets of locator maps are editor-only
+
+- **Area:** locator-map · **Status:** open · **Evidence:** live · **Last verified:** 2026-11-29 (v1.4.0)
+- **Wanted:** Setting the region inset (city or state outline) of locator maps through `metadata.visualize`.
+- **Today:** The editor builds the region inset when publishing from the editor; through the API only the globe inset works (`miniMap: {enabled, opt: "globe", …}`). Choropleth and symbol maps take `type: "region"` through the API.
+- **Server handling:** `map.mini_map` offers the globe; the option docs and the locator skill say the region inset is editor-only (`src/catalog/knowledge.ts`, `skills/locator-maps/SKILL.md`).
+- **Reported:** no
+- **Sources:** CHANGELOG 1.4.0, 2.5.3
+
+### API-003 Symbol maps cannot be geocoded through the API
+
+- **Area:** maps · **Status:** open · **Evidence:** live · **Last verified:** 2026-11-29 (v1.3.0)
+- **Wanted:** Symbol maps from place names, addresses or region codes, as the editor's upload step offers.
+- **Today:** The editor geocodes names before it stores the chart. Through the API, rows without latitude/longitude draw no symbols.
+- **Server handling:** `create_chart` refuses symbol maps without lat/lon columns before any request (`src/charts/service.ts`).
+- **Reported:** no
+- **Sources:** CHANGELOG 1.3.0 · `research/blog/findings.md` ("Not taken up": `better-data-upload-symbol-maps`)
+
+### API-004 Chart search has no type filter
+
+- **Area:** api · **Status:** open · **Evidence:** live · **Last verified:** 2026-11-29 (v1.2.0)
+- **Wanted:** `GET /v3/charts?type=d3-bars`.
+- **Today:** `GET /v3/charts` filters by search text, folder, team, workspace, user, published and deleted state, not by chart type.
+- **Server handling:** `search_charts(type)` scans up to 5 pages of 100 charts and filters locally, `next_offset` resumes (`src/tools/discovery.ts`).
+- **Reported:** no
+- **Sources:** CHANGELOG 1.2.0 · `test/integration/api-v12.test.ts`
+
+### API-005 Administrative boundaries for locator maps are not available
+
+- **Area:** locator-map · **Status:** open · **Evidence:** workaround · **Last verified:** 2026-11-29 (v1.4.0)
+- **Wanted:** An endpoint that returns the outline of an administrative region by name or id, as the editor's boundary search does.
+- **Today:** The editor finds boundaries in its own vector tiles; there is no API for them.
+- **Server handling:** `boundary` markers look the shape up in OpenStreetMap (Nominatim, the same OSM relations), one request per 1.1 s for the whole server, at most 30 per call, cached (`src/maps/boundaries.ts`).
+- **Reported:** no
+- **Sources:** CHANGELOG 1.4.0, 2.5.2
+
+### API-006 No endpoint for the locator-map icon library
+
+- **Area:** locator-map · **Status:** open · **Evidence:** live · **Last verified:** 2026-11-30 (blog round 1)
+- **Wanted:** A list of the editor's icons with id and SVG path, or markers that may name an icon by id alone.
+- **Today:** Markers must carry the SVG path of the icon; an id alone breaks the export (BUG-002).
+- **Server handling:** 31 icons with paths shipped in `src/maps/icons.json`; listed in `describe_chart_type("locator-map")`.
+- **Reported:** no
+- **Sources:** `research/blog/findings.md` (F-014) · CHANGELOG 1.0.0
+
+### API-007 Locator markers of other users' published maps cannot be read
+
+- **Area:** locator-map · **Status:** open · **Evidence:** live · **Last verified:** 2026-11-30 (blog round 1)
+- **Wanted:** Read access to the marker JSON of published maps (as the published chart uses it), to learn keys such as vignettes or icon backgrounds from real maps.
+- **Today:** Charts of others are not readable through the API, and the published HTML is compiled.
+- **Server handling:** None. New marker keys are only added after a map made in the editor of this project's account is read back (`research/blog/findings.md`, F-016).
+- **Reported:** no
+- **Sources:** `research/blog/findings.md` (F-016)
+
+### API-008 No validation of `metadata.visualize`
+
+- **Area:** api · **Status:** open · **Evidence:** live · **Last verified:** 2026-11-30 (v2.6.0)
+- **Wanted:** A 400 for unknown keys or invalid values, or a validation endpoint (dry run) that checks a payload against the chart type.
+- **Today:** Every value is stored; mistakes show only as a chart that ignores them (BUG-016) or an export that fails (BUG-001, BUG-003).
+- **Server handling:** Local schema validation with "did you mean" suggestions (`src/tools/schema.ts`), option checks against the harvested defaults (`src/catalog/options.ts`), local checks before any quota is spent (`src/charts/checks.ts`).
+- **Reported:** no
+- **Sources:** CHANGELOG 1.3.0, 2.6.0
+
+### API-009 Google Sheets data refreshes only in the editor
+
+- **Area:** data · **Status:** open · **Evidence:** docs · **Last verified:** 2026-11-29 (v1.3.0)
+- **Wanted:** Refreshing a chart linked to a Google Sheet through the API (as `POST /v3/charts/{id}/data/refresh` does for external URLs).
+- **Today:** Datawrapper re-reads the sheet when the chart is opened in the editor; published charts change on republish only. Live updates need the sheet's CSV URL as external data.
+- **Server handling:** `data.google_sheet` says so in its description; Google Sheets links are rewritten to their CSV export for `external_url` (`src/data/normalize.ts`).
+- **Reported:** no
+- **Sources:** CHANGELOG 1.3.0
+
+### API-010 Tooltips and other interactive states cannot be rendered
+
+- **Area:** export · **Status:** open · **Evidence:** inferred · **Last verified:** 2026-12-01 (v2.7.0)
+- **Wanted:** An export of a tooltip for a given row (or a check endpoint that evaluates tooltip templates and reports unknown variables).
+- **Today:** Exports show the static chart only. A tooltip template with a wrong variable or a syntax error goes unnoticed until a reader hovers.
+- **Server handling:** Templates and formulas are checked and rewritten locally (`src/charts/variables.ts`, `src/charts/checks.ts`).
+- **Reported:** no
+- **Sources:** CHANGELOG 2.5.0, 2.7.0
+
+### API-011 No way to read the remaining quota or the account's plan features
+
+- **Area:** account · **Status:** unconfirmed · **Evidence:** inferred · **Last verified:** never
+- **Wanted:** The used and remaining monthly quota (creates, publishes, exports) and the plan's features (chart types, export formats) in `GET /v3/me` or a separate endpoint.
+- **Today:** This project knows of no such field. Plan-only chart types are simply missing from `/v3/visualizations`; SVG/PDF fail with 401/403 (BUG-011); the quota shows only when it is used up.
+- **Server handling:** Quota numbers are hard-coded (`quotaNote` in `src/tools/util.ts`); plan-only types are a fixed list (`src/charts/service.ts`).
+- **Reported:** no
+- **Sources:** CHANGELOG 1.2.0, 2.3.0
+
+### API-012 Static images of a publish are not listed
+
+- **Area:** publish · **Status:** open · **Evidence:** live · **Last verified:** 2026-11-29 (v1.3.0)
+- **Wanted:** The chart (or the publish answer) lists the image files the publish created.
+- **Today:** Every publish creates `full.png`, `plain.png` and `plain_s.png` on the CDN, but the API does not name them; whether they exist (or which custom formats exist, PLAN-005) is only found by requesting them.
+- **Server handling:** `get_embed_code` sends a HEAD request per file (`publicFileExists` in `src/dw/client.ts`).
+- **Reported:** no
+- **Sources:** CHANGELOG 1.3.0, 2.3.0
+
+### API-013 Keys for several locator-map features are unknown
+
+- **Area:** locator-map · **Status:** unconfirmed · **Evidence:** blog · **Last verified:** never
+- **Wanted:** Documented keys (or read access, API-007) for vignettes, areas below map features, marker toggles, KML import, the PDF border and the embed's `vis.patch()`.
+- **Today:** The blog shows these features; no key was found in `defaultMetadata` or in readable chart metadata.
+- **Server handling:** None until a reference map made in the editor exists.
+- **Reported:** no
+- **Sources:** `research/blog/findings.md` (F-016)
+
+### API-014 Data upload takes text only
+
+- **Area:** data · **Status:** unconfirmed · **Evidence:** blog · **Last verified:** never
+- **Wanted:** Uploading Excel or ODS files with sheet selection, as the editor's upload step does.
+- **Today:** `PUT /v3/charts/{id}/data` takes CSV/TSV text (or JSON for locator maps). Whether other formats are accepted: not checked.
+- **Server handling:** Data goes in as CSV, rows or columns (`src/data/normalize.ts`).
+- **Reported:** no
+- **Sources:** `research/blog/findings.md` ("Not taken up": `new-upload-step`)

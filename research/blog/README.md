@@ -38,3 +38,8 @@ with a priority after it was verified against today's Datawrapper — first for 
 snapshot in `src/catalog`, `GET` on existing charts), then live. Live tests are batched to save
 API quota: one reused test chart per chart type, all candidate options in one PATCH, metadata
 read back, one preview export per batch.
+
+A finding that shows Datawrapper behaving differently than an article says (`changed`), a plan
+limit (`plan-gated`) or a failure (HTTP 500, nothing rendered) also gets an entry in
+[`docs/datawrapper/`](../../docs/datawrapper/README.md), the project's list of Datawrapper bugs,
+documentation gaps, plan limits and API gaps.

@@ -51,3 +51,6 @@ Signed-off-by: Your Name <you@example.com>
 - Never log or return a Datawrapper token.
 - Documentation is part of the change: update the README, `docs/` and the CHANGELOG where behavior changes,
   and regenerate generated sections (`npx tsx scripts/gen-readme-tools.ts`, `npx tsx scripts/gen-skill-references.ts`).
+- Found or worked around something Datawrapper itself does (a bug, wrong or missing docs, a plan limit,
+  an API gap, an editor/API difference)? Add or update its entry in [docs/datawrapper/](docs/datawrapper/README.md)
+  in the same change.

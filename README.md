@@ -391,7 +391,7 @@ Publishing needs a confirmation. In clients without a confirmation dialog, tell 
 
 ## 📚 More
 
-[Configuration](docs/configuration.md) · [Development & releasing](docs/development.md) · [Contributing](CONTRIBUTING.md) · [Roadmap](ROADMAP.md) · [Security](SECURITY.md) · [Changelog](CHANGELOG.md)
+[Configuration](docs/configuration.md) · [Development & releasing](docs/development.md) · [Datawrapper notes](docs/datawrapper/README.md) · [Contributing](CONTRIBUTING.md) · [Roadmap](ROADMAP.md) · [Security](SECURITY.md) · [Changelog](CHANGELOG.md)
 
 ## 📄 License
 
