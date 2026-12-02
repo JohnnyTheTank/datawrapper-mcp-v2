@@ -95,8 +95,8 @@ misleading errors. Format: [README](README.md#entry-format).
 
 ### BUG-010 Copying a chart can reset its theme
 
-- **Area:** api · **Status:** open · **Evidence:** workaround · **Last verified:** never
-- **Observed:** A copy made with `POST /v3/charts/{id}/copy` can carry another theme than the original when it lands in the personal folders.
+- **Area:** api · **Status:** cannot reproduce · **Evidence:** workaround, live · **Last verified:** 2026-12-02 (live batch)
+- **Observed:** A copy made with `POST /v3/charts/{id}/copy` can carry another theme than the original when it lands in the personal folders. Live 2026-12-02: a personal chart with the theme `datawrapper-high-contrast` was copied with the same theme. Not testable: copying a team chart with a custom theme into the personal folders, the case the workaround was written for (the account has no team and no custom theme, PLAN-006).
 - **Expected:** A copy keeps the original's theme.
 - **Reproduce:** Copy a chart of a team with a custom theme into the personal charts; compare `theme` of original and copy.
 - **Server handling:** `copy_chart` compares the themes and PATCHes the original theme back (`src/tools/charts.ts`).
@@ -105,8 +105,8 @@ misleading errors. Format: [README](README.md#entry-format).
 
 ### BUG-011 SVG and PDF export on a free plan answer 401/403 like a bad token
 
-- **Area:** export · **Status:** open · **Evidence:** live · **Last verified:** 2026-11-29 (v1.1.0)
-- **Observed:** `GET /v3/charts/{id}/export/svg` and `/pdf` (and their async forms) answer 401 or 403 on a free plan although the token works for every other call.
+- **Area:** export · **Status:** open · **Evidence:** live · **Last verified:** 2026-12-02 (live batch)
+- **Observed:** `GET /v3/charts/{id}/export/svg` and `/pdf` (and their async forms) answer 401 or 403 (2026-12-02: 401 `Unauthorized` for both sync exports) on a free plan although the token works for every other call.
 - **Expected:** An answer that names the plan limit (e.g. 402 or a 403 message "requires a paid plan").
 - **Reproduce:** With a free-plan token, export any chart as SVG.
 - **Server handling:** `hintFor` in `src/dw/client.ts` turns 401/403 on these paths into a plan-limit hint. See PLAN-003.
@@ -125,11 +125,11 @@ misleading errors. Format: [README](README.md#entry-format).
 
 ### BUG-013 Exactly north–south arrows bend to the opposite side
 
-- **Area:** locator-map · **Status:** open · **Evidence:** workaround · **Last verified:** never
-- **Observed:** A curved arrow marker whose tail and tip share the same longitude bends to the other side than the sign of `curve.angle` gives for every other direction.
+- **Area:** locator-map · **Status:** cannot reproduce · **Evidence:** workaround, live · **Last verified:** 2026-12-02 (live batch)
+- **Observed:** A curved arrow marker whose tail and tip share the same longitude bends to the other side than the sign of `curve.angle` gives for every other direction. Live 2026-12-02 without the server's offset (`curve.angle` 126 and −126, northbound and southbound): exact north–south arrows bent to the same side as arrows 0.05° east or west of them — right of the travel direction for a positive angle, left for a negative one.
 - **Expected:** The side rule is the same for all directions.
 - **Reproduce:** Two arrow markers with the same `curve.angle`, one from (10, 50) to (10, 52), one from (10, 50) to (10.01, 52); compare.
-- **Server handling:** The tip is moved by 1e-6° east when both longitudes are equal (`buildArrow` in `src/maps/markers.ts`).
+- **Server handling:** The tip is moved by 1e-6° east when both longitudes are equal (`buildArrow` in `src/maps/markers.ts`); harmless, can stay or go.
 - **Reported:** no
 - **Sources:** `src/maps/markers.ts`
 
@@ -146,7 +146,7 @@ misleading errors. Format: [README](README.md#entry-format).
 ### BUG-015 `<sup>` and `<sub>` in chart texts break SVG and PDF export
 
 - **Area:** export · **Status:** unconfirmed · **Evidence:** docs · **Last verified:** never
-- **Observed:** Datawrapper's docs warn that `<sup>`/`<sub>` in titles, descriptions or notes break SVG/PDF exports. Not checked here: SVG/PDF need a paid plan (PLAN-003).
+- **Observed:** Datawrapper's docs warn that `<sup>`/`<sub>` in titles, descriptions or notes break SVG/PDF exports. Not checked here: SVG/PDF need a paid plan (PLAN-003; still refused with 401 on 2026-12-02).
 - **Expected:** Superscripts export like the other inline HTML Datawrapper allows.
 - **Reproduce:** Title with `m<sup>2</sup>`; export SVG.
 - **Server handling:** A warning suggests Unicode superscripts (`src/charts/checks.ts`); the skill says the same.
