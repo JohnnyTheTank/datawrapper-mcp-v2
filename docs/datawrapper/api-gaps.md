@@ -70,7 +70,7 @@ editor has. Format: [README](README.md#entry-format).
 
 - **Area:** api · **Status:** open · **Evidence:** live · **Last verified:** 2026-12-02 (River scan)
 - **Wanted:** A 400 for unknown keys or invalid values, or a validation endpoint (dry run) that checks a payload against the chart type.
-- **Today:** Every value is stored; mistakes show only as a chart that ignores them (BUG-016) or an export that fails (BUG-001, BUG-003). This holds for whole metadata sections too: four River charts (2026-12-02) carry a `metadata.language` section, apparently written by an API client; one says `en-GB` while the chart's `language` is `nb-NO`. Wrong value types are stored as well, e.g. `force-grid: "true"` (a string) on a split-bar chart.
+- **Today:** Every value is stored; mistakes show only as a chart that ignores them (BUG-016) or an export that fails (BUG-001, BUG-003). This holds for whole metadata sections too: four River charts (2026-12-02) carry a `metadata.language` section, apparently written by an API client; one says `en-GB` while the chart's `language` is `nb-NO`. Another, published 2026-12-02, has a `metadata.intro` string next to `describe.intro`. Wrong value types are stored as well, e.g. `force-grid: "true"` (a string) on a split-bar chart.
 - **Server handling:** Local schema validation with "did you mean" suggestions (`src/tools/schema.ts`), option checks against the harvested defaults (`src/catalog/options.ts`), local checks before any quota is spent (`src/charts/checks.ts`).
 - **Reported:** no
 - **Sources:** CHANGELOG 1.3.0, 2.6.0
