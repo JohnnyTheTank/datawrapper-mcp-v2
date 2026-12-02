@@ -44,6 +44,10 @@ npx tsx scripts/eval/score.ts evals/results/<run> --detail  # score again, with 
 
 An agent that has only a shell can use the same fake API through [`scripts/eval-tool.ts`](../scripts/eval-tool.ts).
 
+## Datawrapper notes
+
+[`docs/datawrapper/`](datawrapper/README.md) records what this project learned about Datawrapper itself: bugs, missing or wrong documentation, features a free account cannot test, API gaps, editor/API differences and quirks — one numbered entry each, with how to reproduce it, what the server does about it and whether it was reported. Add or update an entry whenever a change works around Datawrapper behaviour or a live test shows something new; `test/unit/datawrapper-notes.test.ts` checks the format, the ids and that the referenced files still exist. Entries with the status `unconfirmed` are the list for the next batch of live tests.
+
 ## Architecture
 
 ```mermaid

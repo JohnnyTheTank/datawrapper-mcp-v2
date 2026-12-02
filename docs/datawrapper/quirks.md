@@ -1,0 +1,269 @@
+# Quirks
+
+Behaviour that is probably intended but surprising, and limits that are easy to miss. **Reported**
+is `n/a` for documented or clearly intended limits and `no` where Datawrapper might want to change
+it. Format: [README](README.md#entry-format).
+
+### QUIRK-001 Number format `0%` appends a sign and does not multiply
+
+- **Area:** data · **Status:** open · **Evidence:** live · **Last verified:** 2026-11-29 (v1.3.0)
+- **Observed:** `0%` turns 7 into "7%", not "700%" as in numeral.js. Shares between 0 and 1 need `number-divisor: -2` (× 100) as well.
+- **Server handling:** `number_format` and the skills describe it this way (`src/catalog/style.ts`).
+- **Reported:** n/a
+- **Sources:** CHANGELOG 1.3.0
+
+### QUIRK-002 A column is numeric when 90 % of its cells parse; the rest is dropped
+
+- **Area:** data · **Status:** open · **Evidence:** docs · **Last verified:** 2026-11-29 (v1.3.0)
+- **Observed:** Cells that do not parse as numbers ("n/a", "28.4†", "1,303[1]") in an otherwise numeric column are emptied without a message. Below 90 % the whole column becomes text.
+- **Server handling:** Cells are cleaned (units, footnote markers, thousands separators) and the remaining non-numbers are reported before upload (`src/data/normalize.ts`).
+- **Reported:** n/a
+- **Sources:** CHANGELOG 1.3.0
+
+### QUIRK-003 `PATCH /v3/charts/{id}` is a JSON merge patch
+
+- **Area:** api · **Status:** open · **Evidence:** live · **Last verified:** 2026-11-29 (v1.0.1)
+- **Observed:** Objects merge, arrays replace, `null` deletes a key (RFC 7396). Adding one annotation means sending the whole list.
+- **Server handling:** Patches are merged locally and annotations are read-modify-write (`src/metadata/merge.ts`).
+- **Reported:** n/a
+- **Sources:** `CLAUDE.md` · CHANGELOG 1.0.1
+
+### QUIRK-004 Codes with leading zeros become numbers
+
+- **Area:** data · **Status:** open · **Evidence:** live · **Last verified:** 2026-11-29 (v1.4.0)
+- **Observed:** FIPS, ZIP or AGS codes such as `01001` are typed as numbers and shown as `1001`; as map keys they then do not match (BUG-012).
+- **Server handling:** Code columns are typed as text (`column-format`) (`src/charts/service.ts`).
+- **Reported:** n/a
+- **Sources:** CHANGELOG 1.4.0
+
+### QUIRK-005 Column charts hide the grid with `false`, not `"hide"`
+
+- **Area:** columns · **Status:** open · **Evidence:** live · **Last verified:** 2026-11-29 (v1.3.0)
+- **Observed:** The default of `grid-lines` is `"show"`, but `"hide"` is ignored; only `false` hides the grid.
+- **Server handling:** `style.grid: "off"` writes `false` (`src/catalog/style.ts`).
+- **Reported:** no
+- **Sources:** CHANGELOG 1.3.0 · BUG-016
+
+### QUIRK-006 Range and arrow plots sort by `diff`, not `difference`
+
+- **Area:** bars · **Status:** open · **Evidence:** live · **Last verified:** 2026-11-29 (v1.1.0)
+- **Observed:** `sort-range.by` takes `start`, `end`, `diff`, `change`; `"difference"` is stored and ignored.
+- **Server handling:** `sort_by: "difference"` is mapped to `diff`, other values warn (`src/catalog/style.ts`).
+- **Reported:** n/a
+- **Sources:** CHANGELOG 1.1.0 · BUG-016
+
+### QUIRK-007 Dot plots ignore `highlighted-values`
+
+- **Area:** bars · **Status:** open · **Evidence:** live · **Last verified:** 2026-11-29 (v1.3.0)
+- **Observed:** Dot plots highlight columns with `highlighted-series` (other dots turn grey, highlighted dots get value labels). `highlighted-values` (rows) does nothing.
+- **Server handling:** `style.highlight` sets `highlighted-series` and warns for row names (`src/catalog/style.ts`).
+- **Reported:** no
+- **Sources:** CHANGELOG 1.3.0 · BUG-016
+
+### QUIRK-008 Unknown locator-map styles render as the light style
+
+- **Area:** locator-map · **Status:** open · **Evidence:** live · **Last verified:** 2026-11-29 (v1.3.0)
+- **Observed:** `dw-black` is accepted as a locator-map style and renders like the light style.
+- **Server handling:** `map.style` takes the four known styles only (`src/charts/spec.ts`); `dw-black` was removed.
+- **Reported:** no
+- **Sources:** CHANGELOG 1.3.0 · BUG-016
+
+### QUIRK-009 Multiple line charts ignore per-line symbols
+
+- **Area:** lines · **Status:** open · **Evidence:** live · **Last verified:** 2026-11-29 (v1.1.0)
+- **Observed:** On `multiple-lines` (small multiples) symbols set per line in `lines[column].symbols` are ignored; the chart-wide symbol setting applies.
+- **Server handling:** `line_symbols` uses the chart-wide setting there (`src/catalog/style.ts`).
+- **Reported:** no
+- **Sources:** CHANGELOG 1.1.0
+
+### QUIRK-010 Bar charts have no negative color
+
+- **Area:** bars · **Status:** open · **Evidence:** live · **Last verified:** 2026-11-29 (v1.3.0)
+- **Observed:** Column charts color negative values with `negativeColor`; bar charts have no such option.
+- **Server handling:** `style.negative_color` on bars warns and suggests a direction column with `color_by` (`src/catalog/style.ts`).
+- **Reported:** no
+- **Sources:** CHANGELOG 2.5.3
+
+### QUIRK-011 Color scales need palette, gradient and colors together
+
+- **Area:** maps · **Status:** open · **Evidence:** workaround · **Last verified:** never
+- **Observed:** A `colorscale` with custom `colors` but without matching `gradient` and `palette` falls back to the theme gradient.
+- **Server handling:** `style.color_scale.colors` writes all three (`src/catalog/style.ts`).
+- **Reported:** no
+- **Sources:** `src/catalog/style.ts`
+
+### QUIRK-012 Locator arrow `curve.angle` is the apex angle, not a bend
+
+- **Area:** locator-map · **Status:** open · **Evidence:** live · **Last verified:** 2026-11-29 (v1.2.0)
+- **Observed:** `curve.angle` is the angle at the Bézier control point: ±180 is straight, smaller magnitudes bend more (90 ≈ strong), below about 60 the arrow loops off the map, and 0 is straight too. The sign picks the side (see BUG-013 for north–south arrows).
+- **Server handling:** `curve` from −1 to 1 maps onto ±180…±90; the fitted view includes the bulge (`curveAngle` in `src/maps/markers.ts`).
+- **Reported:** n/a
+- **Sources:** CHANGELOG 1.2.0 · DOC-004
+
+### QUIRK-013 Table rows move to the top or bottom only with `moveRow: true`
+
+- **Area:** tables · **Status:** open · **Evidence:** live · **Last verified:** 2026-11-29 (v1.4.0)
+- **Observed:** `rows["row-<n>"].moveTo: "top"` alone does nothing; `moveRow: true` is needed too.
+- **Server handling:** `style.table.rows[].pin` sets both (`src/catalog/style-extras.ts`).
+- **Reported:** n/a
+- **Sources:** CHANGELOG 1.4.0
+
+### QUIRK-014 Tables show every number column as an integer by default
+
+- **Area:** tables · **Status:** open · **Evidence:** workaround · **Last verified:** 2026-11-29 (v1.0.0)
+- **Observed:** New tables format number columns as `0,0`, so decimals in the data are rounded away.
+- **Server handling:** Columns with decimals get a format that keeps their precision (`src/charts/service.ts`).
+- **Reported:** n/a
+- **Sources:** CHANGELOG 1.0.0 · `CLAUDE.md`
+
+### QUIRK-015 Pies group the smallest slices beyond 5 into "Other"
+
+- **Area:** pies · **Status:** open · **Evidence:** live · **Last verified:** 2026-11-29 (v1.1.0)
+- **Observed:** `group.num_slices` defaults to 5; further slices become "Other" without a message in the API.
+- **Server handling:** A note names `visualize.group.num_slices` when a pie has more slices (`src/charts/service.ts`).
+- **Reported:** n/a
+- **Sources:** CHANGELOG 1.1.0
+
+### QUIRK-016 Election donuts group and sort parties by default
+
+- **Area:** pies · **Status:** open · **Evidence:** live · **Last verified:** 2026-11-29 (v1.3.0)
+- **Observed:** The parliament chart (`election-donut-chart`) groups parties beyond 5 into "Other" and sorts by size unless told otherwise, which breaks the seating order.
+- **Server handling:** New election donuts get `group.num_slices` = number of rows and `sort-values: false` (`src/charts/service.ts`).
+- **Reported:** no
+- **Sources:** CHANGELOG 1.3.0
+
+### QUIRK-017 Column charts stop drawing above 300 periods or 100 categories
+
+- **Area:** columns · **Status:** open · **Evidence:** docs · **Last verified:** 2026-11-29 (v1.3.0)
+- **Observed:** Column charts with more than 300 time periods or 100 categories are not drawn. Line charts get slow above about 1,000 points.
+- **Server handling:** Warnings before upload (`src/charts/checks.ts`).
+- **Reported:** n/a
+- **Sources:** CHANGELOG 1.3.0
+
+### QUIRK-018 Custom basemaps with counter-clockwise outer rings render as a filled globe
+
+- **Area:** maps · **Status:** open · **Evidence:** live · **Last verified:** 2026-11-29 (v1.2.0)
+- **Observed:** Datawrapper draws custom TopoJSON with d3-geo (spherical): an outer ring that runs counter-clockwise means "everything except this area", so the whole map is filled.
+- **Server handling:** Rings are rewound by their spherical area before upload (`src/maps/topojson.ts`).
+- **Reported:** n/a
+- **Sources:** CHANGELOG 1.2.0
+
+### QUIRK-019 Custom basemaps must be in longitude/latitude and below 2 MB
+
+- **Area:** maps · **Status:** open · **Evidence:** live, docs · **Last verified:** 2026-11-29 (v1.3.0)
+- **Observed:** Projected coordinates (metres) render nothing. Uploads are limited to 2 MB; below 500 KB is recommended.
+- **Server handling:** Projected files and files over 2 MB are refused with a mapshaper command; above 500 KB warns (`src/maps/topojson.ts`).
+- **Reported:** n/a
+- **Sources:** CHANGELOG 1.3.0
+
+### QUIRK-020 Only four hatch patterns are drawn on choropleths
+
+- **Area:** maps · **Status:** open · **Evidence:** live · **Last verified:** 2026-11-29 (v1.4.0)
+- **Observed:** Region patterns draw `diagonal-up`, `diagonal-down`, `horizontal` and `vertical`; other values draw nothing.
+- **Server handling:** `map.patterns` offers these four (`src/charts/service.ts`).
+- **Reported:** n/a
+- **Sources:** CHANGELOG 1.4.0
+
+### QUIRK-021 Hidden columns can no longer color cells or carry overlays
+
+- **Area:** tables · **Status:** open · **Evidence:** live · **Last verified:** 2026-11-30 (v2.5.0)
+- **Observed:** A column hidden through `column-format` (`ignore`) is gone for the chart: it cannot color table cells by category (`customColorBy`) and cannot be used by bar overlays. To color by a column without showing it, it must stay in the data and be hidden with `showOnDesktop/showOnMobile: false`.
+- **Server handling:** `table.cell_colors[].hide_by` hides the category column the second way (`src/catalog/style-extras.ts`).
+- **Reported:** n/a
+- **Sources:** `research/blog/findings.md` (F-004, round 1 "Learned") · CHANGELOG 2.5.0
+
+### QUIRK-022 Scatter `grid: "off"` also removes the axis labels
+
+- **Area:** scatter · **Status:** open · **Evidence:** live · **Last verified:** 2026-11-30 (blog round 3)
+- **Observed:** Turning the scatter grid off also hides the tick labels; the `labels` setting keeps the labels without grid lines.
+- **Server handling:** `style.grid` offers `"labels"` for scatter plots (`src/catalog/style.ts`).
+- **Reported:** n/a
+- **Sources:** `research/blog/findings.md` (round 3)
+
+### QUIRK-023 Text annotations outside the data range are clipped
+
+- **Area:** annotations · **Status:** open · **Evidence:** live · **Last verified:** 2026-11-30 (blog round 3)
+- **Observed:** A text annotation placed beyond the axis range is cut off unless the range (`x_range`) leaves room for it.
+- **Server handling:** None yet; neither a check nor the annotation skill mentions it.
+- **Reported:** n/a
+- **Sources:** `research/blog/findings.md` (round 3)
+
+### QUIRK-024 Two-digit years are not parsed as dates
+
+- **Area:** data · **Status:** open · **Evidence:** workaround · **Last verified:** 2026-11-29 (v1.3.0)
+- **Observed:** Dates like `30.11.24` are not read as dates.
+- **Server handling:** Day dates with a clear order are rewritten to ISO; two-digit years become 20xx (00–49) or 19xx (50–99) (`src/data/analyze.ts`).
+- **Reported:** n/a
+- **Sources:** CHANGELOG 1.3.0
+
+### QUIRK-025 Integer value columns that look like years become dates
+
+- **Area:** data · **Status:** open · **Evidence:** live · **Last verified:** 2026-11-29 (v1.3.0)
+- **Observed:** A value column of integers between typical years (prices, counts like `1995`, `2010`) is read as a date column.
+- **Server handling:** Only the first column or a date-like header becomes the time axis; other year-like columns are typed as numbers (`src/charts/service.ts`).
+- **Reported:** n/a
+- **Sources:** CHANGELOG 1.3.0
+
+### QUIRK-026 The per-line `connectMissingPoints` wins over the chart-wide one
+
+- **Area:** lines · **Status:** unconfirmed · **Evidence:** workaround · **Last verified:** never
+- **Observed:** Line charts have a chart-wide `connectMissingPoints` and one per line in `lines[column]`; the per-line value decides. Only the per-line form was tested on its own.
+- **Server handling:** `style.connect_gaps` sets both (`src/catalog/style-extras.ts`).
+- **Reported:** n/a
+- **Sources:** `research/blog/findings.md` (round 1 "Learned")
+
+### QUIRK-027 Duration axes get odd tick steps
+
+- **Area:** lines · **Status:** open · **Evidence:** workaround · **Last verified:** 2026-11-29 (v1.4.0)
+- **Observed:** Values in seconds formatted as `00:00:00` get ticks like 100 s steps ("2:11:40") instead of whole minutes or hours.
+- **Server handling:** Duration axes get custom ticks on whole minutes/hours (`durationTicks` in `src/charts/service.ts`).
+- **Reported:** no
+- **Sources:** CHANGELOG 1.4.0
+
+### QUIRK-028 Locator maps: 500 point markers, 2 MB of markers, few large areas
+
+- **Area:** locator-map · **Status:** open · **Evidence:** docs · **Last verified:** 2026-11-29 (v1.3.0)
+- **Observed:** Locator maps take at most 500 point markers and 2 MB of marker data; many area markers slow the map and can break image export.
+- **Server handling:** Limits checked locally (`MAX_POINT_MARKERS`, `MAX_MARKER_BYTES` in `src/maps/markers.ts`); the skill suggests merging areas into multi-polygons (`skills/locator-maps/SKILL.md`).
+- **Reported:** n/a
+- **Sources:** CHANGELOG 1.3.0
+
+### QUIRK-029 Embeds are transparent
+
+- **Area:** publish · **Status:** open · **Evidence:** live · **Last verified:** 2026-11-29 (v1.3.0)
+- **Observed:** All embed variants have a transparent background (with `color-scheme: dark` in dark mode); the script embed takes the page's background, so a dark chart needs a dark page.
+- **Server handling:** `get_embed_code` says so in its notes (`src/tools/publish.ts`).
+- **Reported:** n/a
+- **Sources:** CHANGELOG 1.2.0, 1.3.0
+
+### QUIRK-030 `fitchart` has no effect on tables, horizontal bars and dot, range and arrow plots
+
+- **Area:** publish · **Status:** open · **Evidence:** docs · **Last verified:** 2026-11-29 (v1.2.0)
+- **Observed:** The render flag `fitchart` only changes chart types with a variable plot height; `search` only affects tables.
+- **Server handling:** `get_embed_code` warns when a flag does nothing for the type (`flagWarnings` in `src/charts/embed.ts`).
+- **Reported:** n/a
+- **Sources:** CHANGELOG 1.2.0
+
+### QUIRK-031 Publishing changes only the version, not the rendering
+
+- **Area:** publish · **Status:** open · **Evidence:** live · **Last verified:** 2026-11-30 (v2.3.0)
+- **Observed:** A publish bumps `publicVersion`, `lastModifiedAt` and the stored embed codes; the chart renders as before. Changes made after a publish stay invisible to readers until the next publish.
+- **Server handling:** `publish_chart` reuses the cached preview instead of exporting again (`src/charts/preview.ts`).
+- **Reported:** n/a
+- **Sources:** CHANGELOG 2.3.0
+
+### QUIRK-032 A failed POST may still have created a chart
+
+- **Area:** api · **Status:** unconfirmed · **Evidence:** inferred · **Last verified:** never
+- **Observed:** A 5xx or a dropped connection after `POST /v3/charts` does not tell whether the chart was created (and a create used). A 429 means the request was not processed.
+- **Server handling:** POSTs are retried only on 429 or when the connection was never made (`src/dw/client.ts`).
+- **Reported:** n/a
+- **Sources:** CHANGELOG 1.2.0, 2.3.0
+
+### QUIRK-033 Bars and columns always start at zero
+
+- **Area:** bars · **Status:** open · **Evidence:** workaround · **Last verified:** never
+- **Observed:** A value-axis minimum above zero is ignored by bar and column charts.
+- **Server handling:** A warning for truncated bars (`src/charts/checks.ts`); the skills suggest dot or range plots for small differences (`skills/choosing-a-chart/SKILL.md`).
+- **Reported:** n/a
+- **Sources:** CHANGELOG 1.3.0 · `skills/building-charts/SKILL.md`

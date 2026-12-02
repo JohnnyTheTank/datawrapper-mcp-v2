@@ -1,0 +1,116 @@
+# Plan limits
+
+Features this project cannot test with its free Datawrapper account. The server either refuses
+them, passes them through untested, or only explains them. **How to test** says what an account
+with the plan would have to run; set **Status** to `tested` afterwards and record the result.
+Format: [README](README.md#entry-format).
+
+### PLAN-001 Dual-axis charts
+
+- **Area:** lines · **Status:** open · **Evidence:** live · **Last verified:** 2026-11-30 (blog round 1)
+- **Needs:** Datawrapper Business or Enterprise plan.
+- **On a free account:** `POST /v3/charts` with `type: "dual-axis"` answers 400 "Invalid visualization type"; `GET /v3/visualizations` does not list the type.
+- **How to test:** Create a `dual-axis` chart with two value columns of different units, read back `metadata.visualize` (axis assignment keys), export PNG.
+- **Server handling:** Refused before any request with alternatives (two charts, small multiples, indexed lines) (`src/charts/service.ts`). Supporting it is on the roadmap.
+- **Reported:** n/a
+- **Sources:** CHANGELOG 1.2.0, 1.3.0 · `research/blog/findings.md` (F-013) · DOC-001
+
+### PLAN-002 Waterfall charts
+
+- **Area:** columns · **Status:** open · **Evidence:** live · **Last verified:** 2026-11-30 (blog round 1)
+- **Needs:** Datawrapper Business or Enterprise plan.
+- **On a free account:** `type: "waterfall"` answers 400 "Invalid visualization type"; not in `/v3/visualizations`.
+- **How to test:** Create a `waterfall` chart with start, changes and total; read back the metadata keys (total and color settings), export PNG.
+- **Server handling:** Refused with alternatives (a bar or column chart of the changes, or stacked columns with an invisible base series) (`src/charts/service.ts`).
+- **Reported:** n/a
+- **Sources:** CHANGELOG 1.2.0, 1.3.0 · `research/blog/findings.md` (F-013) · DOC-001
+
+### PLAN-003 SVG and PDF export
+
+- **Area:** export · **Status:** open · **Evidence:** live · **Last verified:** 2026-11-29 (v1.1.0)
+- **Needs:** A paid Datawrapper plan.
+- **On a free account:** Sync and async SVG/PDF exports answer 401/403 (BUG-011).
+- **How to test:** Export one chart, one choropleth and one locator map as SVG and PDF with `mode: "cmyk"`, `unit: "mm"`, `width: 180`, `full_vector: true`, `ligatures`, `transparent`, `dark`; check the files open in a vector editor; check that the async export (`/export/{format}/async`, polling `425 Too Early`) returns the file. Also covers BUG-015 (`<sup>`/`<sub>`).
+- **Server handling:** `export_chart` passes all options and uses the async export for PDF/SVG (`src/tools/publish.ts`, `src/dw/client.ts`); untested beyond the refusal (`test/integration/publish-export.test.ts` uses the fake API).
+- **Reported:** n/a
+- **Sources:** CHANGELOG 1.1.0, 1.2.0 · `skills/accessibility-and-publishing/SKILL.md`
+
+### PLAN-004 ZIP export (self-hosting package)
+
+- **Area:** export · **Status:** unconfirmed · **Evidence:** live, docs · **Last verified:** 2026-11-29 (v1.3.0)
+- **Needs:** A published chart and a token with the scopes `chart:read`, `chart:write`, `visualization:read` and `theme:read`. Whether a plan is needed too: not checked.
+- **On a free account:** With the project's token (without the two extra scopes) Datawrapper answers 403. A token with the scopes was not created.
+- **How to test:** Create a token with the four scopes, export a published chart as `zip`, unpack it and open `index.html` from a local web server.
+- **Server handling:** `export_chart(format: "zip")` explains the 403 with the needed scopes (`src/tools/publish.ts`).
+- **Reported:** n/a
+- **Sources:** CHANGELOG 1.3.0
+
+### PLAN-005 Custom static image formats (Image Publishing)
+
+- **Area:** publish · **Status:** unconfirmed · **Evidence:** live, docs · **Last verified:** 2026-11-29 (v1.3.0)
+- **Needs:** Image Publishing with custom formats (Pro plans, per the comment in `src/charts/embed.ts`).
+- **On a free account:** Every publish creates `full.png`, `plain.png` and `plain_s.png` (seen live). Custom formats could not be configured.
+- **How to test:** Configure a custom image format in the workspace, publish a chart, list which files appear under `https://datawrapper.dwcdn.net/<id>/` and whether the API names them anywhere (see API-012).
+- **Server handling:** `get_embed_code` lists the three default files when a HEAD request finds them (`src/tools/publish.ts`).
+- **Reported:** n/a
+- **Sources:** CHANGELOG 1.3.0
+
+### PLAN-006 Custom themes, fonts and logos
+
+- **Area:** themes · **Status:** unconfirmed · **Evidence:** inferred · **Last verified:** never
+- **Needs:** A workspace with its own theme (paid plans, assumed).
+- **On a free account:** Only Datawrapper's built-in themes exist; `logo_id` in exports and embed codes and team default themes cannot be exercised.
+- **How to test:** In a workspace with a custom theme and logo: `whoami` (team defaults), `list_themes`, create a chart without `theme` (the team default must apply), `export_chart` and `get_embed_code` with `logo_id`, `copy_chart` into the personal folders (BUG-010).
+- **Server handling:** Theme and language default to team/workspace settings; `logo_id` is passed through (`src/tools/publish.ts`).
+- **Reported:** n/a
+- **Sources:** CHANGELOG 1.2.0, 1.3.0
+
+### PLAN-007 Team rules that restrict chart types, basemaps or themes
+
+- **Area:** account · **Status:** unconfirmed · **Evidence:** inferred · **Last verified:** never
+- **Needs:** A team with settings that disable chart types, basemaps or themes (plan not checked).
+- **On a free account:** Not available to this project.
+- **How to test:** Disable a chart type in the team settings, then `create_chart` with it in that team; record the status code and message.
+- **Server handling:** The 403 hint mentions such rules as one possible cause (`hintFor` in `src/dw/client.ts`).
+- **Reported:** n/a
+- **Sources:** CHANGELOG 1.3.0
+
+### PLAN-008 Publish webhooks
+
+- **Area:** publish · **Status:** unconfirmed · **Evidence:** docs · **Last verified:** never
+- **Needs:** Webhooks configured in the workspace settings (plan not checked).
+- **On a free account:** No webhook is configured, so `callWebhooks: false` cannot be told apart from the default.
+- **How to test:** Configure a webhook to a request bin, publish once with `notify_webhooks: false` and once without; compare the calls.
+- **Server handling:** `publish_chart` passes `notify_webhooks` as `callWebhooks` (`src/tools/publish.ts`). See API-001.
+- **Reported:** n/a
+- **Sources:** CHANGELOG 1.2.0
+
+### PLAN-009 Workspace basemap library (private custom basemaps)
+
+- **Area:** maps · **Status:** unconfirmed · **Evidence:** inferred · **Last verified:** never
+- **Needs:** A workspace that has uploaded its own basemaps (plan not checked).
+- **On a free account:** Only Datawrapper's public basemaps appear; custom geometry goes inline as `map.topojson`.
+- **How to test:** Upload a basemap to the workspace library, then `find_basemap` and `match_regions` with its name and a choropleth on it; check that another user of the shared HTTP server does not see it.
+- **Server handling:** Basemap lists are cached per user (`src/maps/basemaps.ts`).
+- **Reported:** n/a
+- **Sources:** CHANGELOG 2.6.0
+
+### PLAN-010 Footer download buttons and removing the attribution
+
+- **Area:** publish · **Status:** unconfirmed · **Evidence:** blog · **Last verified:** never
+- **Needs:** Paid plans, according to the blog articles on plans and footer options.
+- **On a free account:** Not checked which footer keys the API accepts and which render.
+- **How to test:** Set the footer options for PDF/SVG download and attribution through `metadata.publish`, publish, and look at the published footer.
+- **Server handling:** None; `metadata` can pass them through raw.
+- **Reported:** n/a
+- **Sources:** `research/blog/findings.md` ("Not taken up": `pro-and-business-plans`, `footer-options-let-readers-download-and-embed-your-datavis`)
+
+### PLAN-011 More API quota than the free tier, and the quota-exceeded answer
+
+- **Area:** account · **Status:** unconfirmed · **Evidence:** docs · **Last verified:** never
+- **Needs:** A paid plan for a higher quota; using up the free quota (500 creates, 1,000 publishes, 3,000 exports per workspace and month) to see the answer.
+- **On a free account:** The quota-exceeded answer was never provoked (it would block the account for the rest of the month).
+- **How to test:** On a throw-away workspace, use up the export quota with previews and record status code, body and headers (reset date?).
+- **Server handling:** A `402` is explained as quota used up (`hintFor` in `src/dw/client.ts`). See API-011 (no quota endpoint).
+- **Reported:** n/a
+- **Sources:** CHANGELOG 2.3.0
