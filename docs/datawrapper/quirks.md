@@ -267,3 +267,11 @@ it. Format: [README](README.md#entry-format).
 - **Server handling:** A warning for truncated bars (`src/charts/checks.ts`); the skills suggest dot or range plots for small differences (`skills/choosing-a-chart/SKILL.md`).
 - **Reported:** n/a
 - **Sources:** CHANGELOG 1.3.0 · `skills/building-charts/SKILL.md`
+
+### QUIRK-034 Editor-made charts carry option keys of other chart types
+
+- **Area:** api · **Status:** open · **Evidence:** live · **Last verified:** 2026-12-02 (River scan)
+- **Observed:** `metadata.visualize` of charts saved in the editor often holds keys that belong to other chart types: 10 of the 20 newest River charts on 2026-12-02, e.g. a `d3-bars-stacked` chart with 31 such keys (`lines`, `x-grid`, `custom-range-y`, `plotHeightMode`, …) and a `tables` chart with `custom-area-fills`. Whether they come from switching the type or from shared editor defaults was not checked. Reading such a chart and copying its keys to another type copies options that do nothing.
+- **Server handling:** `checkVisualize` warns about keys unknown for the type (`src/catalog/options.ts`); the River scan reports them as `other-type-keys` apart from keys no type knows (`scripts/lib/river-signals.ts`).
+- **Reported:** n/a
+- **Sources:** `research/river/README.md`

@@ -1,0 +1,20 @@
+{"id":"0p7De","type":"locator-map","scanned":"2026-12-02","status":"reviewed","signals":["marker-key"],"findings":["API-007","API-013"],"note":"published markers readable via dataset.json; icon.text and wikidata are editor bookkeeping"}
+{"id":"2G1jC","type":"grouped-column-chart","scanned":"2026-12-02","status":"scanned","signals":["other-type-keys","server:type not recommended"],"findings":[],"note":""}
+{"id":"412QH","type":"locator-map","scanned":"2026-12-02","status":"reviewed","signals":["marker-key"],"findings":["API-007","API-013"],"note":"published markers readable via dataset.json; numbered icons (iconText) with icon.text.enabled"}
+{"id":"5Cw57","type":"d3-maps-choropleth","scanned":"2026-12-02","status":"scanned","signals":[],"findings":[],"note":""}
+{"id":"9vS65","type":"stacked-column-chart","scanned":"2026-12-02","status":"scanned","signals":["other-type-keys","server:type not recommended"],"findings":[],"note":""}
+{"id":"9zGnh","type":"d3-bars-stacked","scanned":"2026-12-02","status":"scanned","signals":["other-type-keys","server:type not recommended"],"findings":[],"note":""}
+{"id":"CUWar","type":"tables","scanned":"2026-12-02","status":"scanned","signals":["other-type-keys"],"findings":[],"note":""}
+{"id":"CdGWY","type":"d3-bars-grouped","scanned":"2026-12-02","status":"scanned","signals":["other-type-keys"],"findings":[],"note":""}
+{"id":"EKZBx","type":"column-chart","scanned":"2026-12-02","status":"scanned","signals":["other-type-keys","server:type not recommended"],"findings":[],"note":""}
+{"id":"EXQ6l","type":"grouped-column-chart","scanned":"2026-12-02","status":"scanned","signals":["other-type-keys","server:type not recommended"],"findings":[],"note":""}
+{"id":"PUCYR","type":"d3-lines","scanned":"2026-12-02","status":"scanned","signals":[],"findings":[],"note":""}
+{"id":"T3PQk","type":"d3-maps-choropleth","scanned":"2026-12-02","status":"scanned","signals":[],"findings":[],"note":""}
+{"id":"aY9Am","type":"d3-maps-choropleth","scanned":"2026-12-02","status":"scanned","signals":[],"findings":[],"note":""}
+{"id":"dHltw","type":"tables","scanned":"2026-12-02","status":"scanned","signals":["other-type-keys","server:type not recommended"],"findings":[],"note":""}
+{"id":"dbS6Z","type":"d3-lines","scanned":"2026-12-02","status":"scanned","signals":[],"findings":[],"note":""}
+{"id":"i8HVm","type":"column-chart","scanned":"2026-12-02","status":"scanned","signals":["other-type-keys"],"findings":[],"note":""}
+{"id":"jDBQB","type":"d3-maps-choropleth","scanned":"2026-12-02","status":"scanned","signals":[],"findings":[],"note":""}
+{"id":"lfiAY","type":"d3-maps-choropleth","scanned":"2026-12-02","status":"scanned","signals":[],"findings":[],"note":""}
+{"id":"nVHAV","type":"tables","scanned":"2026-12-02","status":"scanned","signals":["other-type-keys"],"findings":[],"note":""}
+{"id":"q4DeH","type":"d3-lines","scanned":"2026-12-02","status":"scanned","signals":[],"findings":[],"note":""}

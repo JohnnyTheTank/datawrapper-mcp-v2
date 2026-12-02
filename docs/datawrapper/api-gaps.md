@@ -57,14 +57,14 @@ editor has. Format: [README](README.md#entry-format).
 - **Reported:** no
 - **Sources:** `research/blog/findings.md` (F-014) · CHANGELOG 1.0.0
 
-### API-007 Locator markers of other users' published maps cannot be read
+### API-007 Locator markers of other users' maps: API 403, CDN readable
 
-- **Area:** locator-map · **Status:** open · **Evidence:** live · **Last verified:** 2026-11-30 (blog round 1)
+- **Area:** locator-map · **Status:** cannot reproduce · **Evidence:** live · **Last verified:** 2026-12-02 (River scan)
 - **Wanted:** Read access to the marker JSON of published maps (as the published chart uses it), to learn keys such as vignettes or icon backgrounds from real maps.
-- **Today:** Charts of others are not readable through the API, and the published HTML is compiled.
-- **Server handling:** None. New marker keys are only added after a map made in the editor of this project's account is read back (`research/blog/findings.md`, F-016).
-- **Reported:** no
-- **Sources:** `research/blog/findings.md` (F-016)
+- **Today:** `GET /v3/charts/{id}/data` answers 403 for maps of other users, but the published marker JSON is public at `<publicUrl>dataset.json` (2026-12-02: three River maps and five blog maps, all readable; `dataset.csv` is 404 for locator maps). `GET /v3/charts/{id}` returns their metadata. The earlier note "charts of others are not readable" did not hold.
+- **Server handling:** `npm run river-scan` reads the published markers and reports fields the marker builder does not write (`scripts/river-scan.ts`, `scripts/lib/river-signals.ts`).
+- **Reported:** n/a
+- **Sources:** `research/blog/findings.md` (F-016) · `research/river/README.md`
 
 ### API-008 No validation of `metadata.visualize`
 
@@ -113,12 +113,12 @@ editor has. Format: [README](README.md#entry-format).
 
 ### API-013 Keys for several locator-map features are unknown
 
-- **Area:** locator-map · **Status:** unconfirmed · **Evidence:** blog · **Last verified:** never
-- **Wanted:** Documented keys (or read access, API-007) for vignettes, areas below map features, marker toggles, KML import, the PDF border and the embed's `vis.patch()`.
-- **Today:** The blog shows these features; no key was found in `defaultMetadata` or in readable chart metadata.
-- **Server handling:** None until a reference map made in the editor exists.
+- **Area:** locator-map · **Status:** unconfirmed · **Evidence:** blog, live · **Last verified:** 2026-12-02 (River scan)
+- **Wanted:** Documented keys for vignettes, areas below map features, marker toggles, KML import, the PDF border and the embed's `vis.patch()`.
+- **Today:** The blog shows these features; no key was found in `defaultMetadata`. The published markers of five blog maps (2026-12-02, incl. the articles on vignettes, highlighted regions and import) carry no vignette or toggle key. They do carry fields the API docs do not name: `data` on areas and lines (the editor's boundary search result with OSM id, admin level and bbox, or the properties of an imported file), `icon` on lines and areas, `visible` with `visibility.desktop`/`mobile`, `markerTextColor`, `wikidata`, `icon.text.enabled` (numbered icons render without it). Their maps use `visualize` keys the catalog lacks: `highlight` (a region with OSM id and bbox), `addRegion`, `importMarkers`.
+- **Server handling:** None until the keys are understood; `npm run river-scan` reports such fields in new River maps (`scripts/lib/river-signals.ts`).
 - **Reported:** no
-- **Sources:** `research/blog/findings.md` (F-016)
+- **Sources:** `research/blog/findings.md` (F-016) · API-007
 
 ### API-014 Data upload takes text only
 
