@@ -27,19 +27,28 @@ export interface Response {
   text?: string;
 }
 
-/** GET with up to three tries on network errors, 429 and 5xx. `text` is set for 2xx only. */
+/** Network errors (0), rate limits and server errors: worth another try later. */
+export const transient = (status: number) => status === 0 || status === 429 || status >= 500;
+
+/**
+ * GET with up to five tries on network errors, 429 and 5xx (exponential backoff, `Retry-After`
+ * honoured up to 30 s). `text` is set for 2xx only.
+ */
 export async function fetchText(url: string, headers: Record<string, string> = {}): Promise<Response> {
   let status = 0;
-  for (let attempt = 0; attempt < 3; attempt++) {
+  for (let attempt = 0; attempt < 5; attempt++) {
+    let wait = 1500 * 2 ** attempt;
     try {
       const res = await fetch(url, { headers });
       status = res.status;
       if (res.ok) return { status, text: await res.text() };
-      if (res.status < 500 && res.status !== 429) return { status };
+      if (!transient(res.status)) return { status };
+      const after = Number(res.headers.get("retry-after"));
+      if (after > 0) wait = Math.min(after * 1000, 30_000);
     } catch {
-      // network error: retry
+      status = 0; // network error: retry
     }
-    await sleep(1500 * (attempt + 1));
+    if (attempt < 4) await sleep(wait);
   }
   return { status };
 }

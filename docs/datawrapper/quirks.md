@@ -287,7 +287,15 @@ it. Format: [README](README.md#entry-format).
 ### QUIRK-036 Publishing gives annotations without `id` an id in the published copy only
 
 - **Area:** annotations · **Status:** open · **Evidence:** live · **Last verified:** 2026-12-02 (River scan)
-- **Observed:** Two River charts (2026-12-02, of 157 with annotations) store range and text annotations without `id`; their published copy has ids `1c1c1c1c1c`, `1d1d1d1d1d`, `1e1e1e1e1e`, numbered per list, so a range and a text annotation of the same chart both get `1c1c1c1c1c`. `GET /v3/charts/{id}` still returns them without id. Tools that address annotations by id see different ids in the draft and in the published chart.
+- **Observed:** Two River charts (2026-12-02, of 157 with annotations) store range and text annotations without `id`; their published copy has ids `1c1c1c1c1c`, `1d1d1d1d1d`, `1e1e1e1e1e`, numbered per list, so a range and a text annotation of the same chart both get `1c1c1c1c1c`. `GET /v3/charts/{id}` still returns them without id. Tools that address annotations by id see different ids in the draft and in the published chart. Also seen (1,830 charts): the two charts published on 2026-05-05 with `color: false` on text annotations lack `color` in the published copy; 103 others published from 2025-11 to 2026-04 keep it (`false` is the default color either way).
 - **Server handling:** Every annotation the server writes gets its own id (`annotationId` in `src/catalog/annotations.ts`); the River scan ignores ids when it compares the draft with the published chart (`scripts/lib/river-signals.ts`).
 - **Reported:** no
 - **Sources:** `research/river/README.md`
+
+### QUIRK-037 The published `dataset.csv` lacks the editor's cell edits
+
+- **Area:** publish · **Status:** open · **Evidence:** live, bundle · **Last verified:** 2026-12-02 (River scan)
+- **Observed:** `<publicUrl>dataset.csv` is the uploaded data. Cell edits made in the editor (`metadata.data.changes`, EDIT-006) are applied by the chart when it renders, and the "Get the data" button builds its CSV from that edited dataset (external data excepted, which it links). In 406 River charts with edits (2026-12-02) the CSV still held the `previous` value of the edited cells in 228 and the new value in 29 (the rest unclear: same values, shifted rows). Reading the published CSV without the edits gives other columns and types than the chart shows.
+- **Server handling:** The research scripts apply the edits before their data checks (`applyChanges` in `scripts/lib/chart-checks.ts`); the server itself does not read published data.
+- **Reported:** no
+- **Sources:** `research/river/README.md` · EDIT-006

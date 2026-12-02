@@ -16,7 +16,9 @@ npx tsx scripts/river-scan.ts recheck   # after changing the signal lists: re-ev
 npx tsx scripts/river-scan.ts apply review.json
 ```
 
-Needs `DATAWRAPPER_API_KEY` (env or `.env`). Only GET requests, no quota.
+Needs `DATAWRAPPER_API_KEY` (env or `.env`). Only GET requests, no quota. Requests answered with
+429 or 5xx are retried with backoff; a chart still not readable stays out of the ledger and comes
+up again in the next run.
 
 ## Signals
 
@@ -36,7 +38,7 @@ Defined in `scripts/lib/river-signals.ts` (tests in `test/unit/river-signals.tes
 | `published-drift` | Published chart differs from the API's although the draft was not changed after publishing | EDIT, QUIRK |
 | `chart-field`, `metadata-section`, `embed-field` | Fields the API or the embed page did not return before | API, DOC |
 | `unreadable` | `GET /v3/charts/{id}` failed | API-007 |
-| `server:*` | The server's own data checks (`dataChecks` in `scripts/lib/chart-checks.ts`): where it would read the data differently than the author | server, not Datawrapper |
+| `server:*` | The server's own data checks (`dataChecks` in `scripts/lib/chart-checks.ts`, on the published data with the editor's cell edits applied): where it would read the data differently than the author | server, not Datawrapper, QUIRK-037 |
 
 Routine signals (`other-type-keys`, `custom-theme`, `plan-feature`, `attribution`) are documented
 once and alone do not put a chart into `review`; they still appear in the report and the counts.
