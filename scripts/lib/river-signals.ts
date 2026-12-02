@@ -108,6 +108,7 @@ export const KNOWN_EMBED = new Set([
   "published",
   "chartAutoDark",
   "userFeaturePreviews", // QUIRK-035
+  "requiresAttribution", // charts published before 2026-01-29 (PLAN-010)
 ]);
 /**
  * Marker fields the editor stores for its own bookkeeping and that were reviewed as harmless
@@ -133,6 +134,7 @@ export const REVIEWED_MARKER_FIELDS = new Set<string>([
   "point.markerSymbol",
   "point.markerTextColor",
   "point.text.buffer",
+  "point.fill", // always true; maps published 2025-11 to 2026-02
   "area.locked",
   "line.locked",
   "arrow.locked",
@@ -400,6 +402,8 @@ export function riverSignals(input: SignalInput): Signal[] {
     for (const k of Object.keys(embed)) if (!KNOWN_EMBED.has(k)) add("embed-field", k);
     for (const f of ["disableDatawrapperAttribution", "freezeAttribution"])
       if (embed[f] === true) add("attribution", `embed ${f} = true`, ["PLAN-010"]);
+    if (embed.requiresAttribution === false)
+      add("attribution", "embed requiresAttribution = false", ["PLAN-010"]);
     const pub = isObject(embed.chart) ? embed.chart : {};
     const pubMeta = isObject(pub.metadata) ? pub.metadata : {};
     const unchanged =

@@ -5,8 +5,8 @@
  */
 import { checkVisualize } from "../../src/catalog/options.js";
 import { getChartType } from "../../src/catalog/registry.js";
-import { checkDataForType, recommendCharts } from "../../src/data/analyze.js";
-import { normalizeData } from "../../src/data/normalize.js";
+import { checkDataForType, recommendCharts, toCsv } from "../../src/data/analyze.js";
+import { normalizeData, parseCsv } from "../../src/data/normalize.js";
 
 export interface Chart {
   id?: string;
@@ -19,11 +19,46 @@ export interface Chart {
   lastModifiedAt?: string;
   metadata?: {
     axes?: Record<string, unknown>;
-    data?: { json?: boolean; "column-format"?: Record<string, { type?: string }> } & Record<string, unknown>;
+    data?: {
+      json?: boolean;
+      "column-format"?: Record<string, { type?: string }>;
+      changes?: DataChange[];
+    } & Record<string, unknown>;
     describe?: Record<string, unknown>;
     visualize?: Record<string, unknown>;
     publish?: Record<string, unknown>;
   } & Record<string, unknown>;
+}
+
+/** A cell typed into the editor's data table (row 0 is the header row). */
+export interface DataChange {
+  row: number;
+  column: number;
+  value: unknown;
+  previous?: unknown;
+  ignored?: boolean;
+}
+
+/**
+ * The published `dataset.csv` holds the uploaded data; the chart applies the editor's cell edits
+ * (`metadata.data.changes`) when it renders. This applies them the way Datawrapper's runtime does
+ * (`dw-2.0.min.js`, 2026-12-02): in order, row and column swapped for transposed data, an edit with
+ * `previous` only where the cell still holds that value, `ignored` not honoured.
+ */
+export function applyChanges(csv: string, changes: DataChange[] | undefined, transpose = false): string {
+  if (!changes?.length) return csv;
+  const { headers, rows } = parseCsv(csv);
+  const grid = [headers, ...rows];
+  for (const c of changes) {
+    const row = transpose ? c.column : c.row;
+    const col = transpose ? c.row : c.column;
+    if (!(col >= 0 && col < headers.length) || !(row >= 0 && row <= rows.length)) continue;
+    const cells = grid[row]!;
+    const current = cells[col] ?? "";
+    if (c.previous && c.previous !== "undefined" && current !== c.previous) continue;
+    cells[col] = c.value === null || c.value === undefined ? "" : String(c.value);
+  }
+  return toCsv(headers, rows);
 }
 
 /** Visualize keys the option catalog does not know for the chart's type. */
@@ -73,7 +108,8 @@ const LABEL_FAMILIES = new Set(["bars", "pies", "dots", "ranges", "tables"]);
 
 /**
  * Where the server would read the published dataset differently than the author did, and
- * whether the data fits the chart type. `csv` is the published `dataset.csv`.
+ * whether the data fits the chart type. `csv` is the published `dataset.csv` (editor cell edits
+ * are applied first).
  */
 export function dataChecks(chart: Chart, csv: string): DataFinding[] {
   const out: DataFinding[] = [];
@@ -82,7 +118,8 @@ export function dataChecks(chart: Chart, csv: string): DataFinding[] {
   if (!type) return out;
   let data: ReturnType<typeof normalizeData>;
   try {
-    data = normalizeData({ csv });
+    const d = chart.metadata?.data;
+    data = normalizeData({ csv: applyChanges(csv, d?.changes, d?.transpose === true) });
   } catch (e) {
     add("data rejected", (e as Error).message);
     return out;

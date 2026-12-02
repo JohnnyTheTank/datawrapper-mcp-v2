@@ -51,9 +51,9 @@ trap for API users who expect the editor's result. Format: [README](README.md#en
 
 ### EDIT-006 Cell edits made in the editor survive a data replacement on the wrong cells
 
-- **Area:** data · **Status:** open · **Evidence:** workaround · **Last verified:** 2026-11-29 (v1.3.0)
-- **Editor:** Changes typed into the data table are stored in `metadata.data.changes` by row and column index.
-- **API:** `PUT /v3/charts/{id}/data` replaces the data but keeps `changes`, which then apply to whatever cells now sit at those indices. Formats of columns that no longer exist stay as well.
+- **Area:** data · **Status:** open · **Evidence:** workaround, bundle · **Last verified:** 2026-12-02 (River scan)
+- **Editor:** Changes typed into the data table are stored in `metadata.data.changes` by row and column index (row 0 is the header), each with the cell's `previous` value.
+- **API:** `PUT /v3/charts/{id}/data` replaces the data but keeps `changes`. The chart applies them when it renders (`dw-2.0.min.js`, read 2026-12-02): in order, row and column swapped for transposed data, an edit with `previous` only where the cell still holds that value, the `ignored` flag reset and not honoured. Edits without `previous` (or `"undefined"`), and cells that happen to hold the old value, land on whatever now sits at those indices. Formats of columns that no longer exist stay as well.
 - **Server handling:** Replacing data clears `changes` (with a note) and removes formats of removed columns (`src/charts/service.ts`).
 - **Reported:** no
 - **Sources:** CHANGELOG 1.3.0

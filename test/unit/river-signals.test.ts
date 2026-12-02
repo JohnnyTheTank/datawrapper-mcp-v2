@@ -105,6 +105,11 @@ describe("riverSignals", () => {
     const embed = { chart: {}, disableDatawrapperAttribution: true, newFlag: 1 };
     expect(kinds(base({}, { embed }))).toEqual(["embed-field", "attribution"]);
   });
+
+  it("reads the older attribution field of charts published before 2026-01-29", () => {
+    expect(kinds(base({}, { embed: { chart: {}, requiresAttribution: true } }))).toEqual([]);
+    expect(kinds(base({}, { embed: { chart: {}, requiresAttribution: false } }))).toEqual(["attribution"]);
+  });
 });
 
 describe("marker paths", () => {

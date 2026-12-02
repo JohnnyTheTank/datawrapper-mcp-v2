@@ -27,6 +27,7 @@ import {
   riverPage,
   sleep,
   token,
+  transient,
 } from "./lib/dw-read.js";
 import { riverSignals, type Signal } from "./lib/river-signals.js";
 
@@ -105,6 +106,8 @@ interface Result {
   type: string;
   signals: Signal[];
   server: Signal[];
+  /** The chart could not be read for now (rate limit, server error): left out of the ledger. */
+  retry?: boolean;
 }
 
 async function scanOne(t: string, item: RiverItem, builtinThemes: Set<string>): Promise<Result> {
@@ -117,7 +120,14 @@ async function scanOne(t: string, item: RiverItem, builtinThemes: Set<string>): 
     return res.text;
   });
   const chart = raw ? (JSON.parse(raw) as Chart) : undefined;
-  if (!chart) return { item, type: "", signals: riverSignals({ status, builtinThemes }), server: [] };
+  if (!chart)
+    return {
+      item,
+      type: "",
+      signals: riverSignals({ status, builtinThemes }),
+      server: [],
+      retry: transient(status),
+    };
 
   const embedRaw = await cached(`${CACHE}/embed/${id}.json`, async () => {
     const doc = await fetchEmbedJson(id).catch(() => undefined);
@@ -203,9 +213,12 @@ async function next(count: number): Promise<void> {
   results.sort((a, b) => items.indexOf(a.item) - items.indexOf(b.item));
 
   const today = new Date().toISOString().slice(0, 10);
-  for (const r of results) ledger.set(r.item.id, entryFor(r, today));
+  const later = results.filter((r) => r.retry).map((r) => r.item.id);
+  const done = results.filter((r) => !r.retry);
+  for (const r of done) ledger.set(r.item.id, entryFor(r, today));
   save(ledger);
-  writeReport(results, `${ledger.size} charts in the ledger`);
+  const retry = later.length ? ` · ${later.length} not readable for now (next run): ${later.join(", ")}` : "";
+  writeReport(done, `${ledger.size} charts in the ledger${retry}`);
 }
 
 function entryFor(r: Result, scanned: string): Entry {
@@ -232,7 +245,7 @@ async function recheck(): Promise<void> {
   const results: Result[] = [];
   // No River listing here, so `published-drift` (needs lastUpdatedAt) is not recomputed.
   for (const e of todo) results.push(await scanOne(t, { id: e.id }, builtinThemes));
-  for (const r of results) ledger.set(r.item.id, entryFor(r, ledger.get(r.item.id)!.scanned));
+  for (const r of results) if (!r.retry) ledger.set(r.item.id, entryFor(r, ledger.get(r.item.id)!.scanned));
   save(ledger);
   writeReport(results, `recheck of ${results.length} unreviewed charts`);
 }
