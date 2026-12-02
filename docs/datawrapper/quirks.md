@@ -86,8 +86,8 @@ it. Format: [README](README.md#entry-format).
 
 ### QUIRK-011 Color scales need palette, gradient and colors together
 
-- **Area:** maps · **Status:** open · **Evidence:** workaround · **Last verified:** never
-- **Observed:** A `colorscale` with custom `colors` but without matching `gradient` and `palette` falls back to the theme gradient.
+- **Area:** maps · **Status:** cannot reproduce · **Evidence:** workaround, live · **Last verified:** 2026-12-02 (live batch)
+- **Observed:** A `colorscale` with custom `colors` but without matching `gradient` and `palette` falls back to the theme gradient. Live 2026-12-02 on a choropleth (`world-2019`): `colorscale: {mode: "continuous", colors: [...]}` without gradient and palette rendered the given colors, and adding both changed nothing. Table heatmaps were not tested.
 - **Server handling:** `style.color_scale.colors` writes all three (`src/catalog/style.ts`).
 - **Reported:** no
 - **Sources:** `src/catalog/style.ts`
@@ -206,8 +206,8 @@ it. Format: [README](README.md#entry-format).
 
 ### QUIRK-026 The per-line `connectMissingPoints` wins over the chart-wide one
 
-- **Area:** lines · **Status:** unconfirmed · **Evidence:** workaround · **Last verified:** never
-- **Observed:** Line charts have a chart-wide `connectMissingPoints` and one per line in `lines[column]`; the per-line value decides. Only the per-line form was tested on its own.
+- **Area:** lines · **Status:** open · **Evidence:** live · **Last verified:** 2026-12-02 (live batch)
+- **Observed:** Line charts have a chart-wide `connectMissingPoints` and one per line in `lines[column]`. Live 2026-12-02 (`d3-lines`, lines A and B with gaps): chart-wide `true` with A `false` left both lines broken; chart-wide `false` with A `true` connected A only. The per-line value decides, and the chart-wide key alone did not connect B, which had no per-line value.
 - **Server handling:** `style.connect_gaps` sets both (`src/catalog/style-extras.ts`).
 - **Reported:** n/a
 - **Sources:** `research/blog/findings.md` (round 1 "Learned")
@@ -262,8 +262,8 @@ it. Format: [README](README.md#entry-format).
 
 ### QUIRK-033 Bars and columns always start at zero
 
-- **Area:** bars · **Status:** open · **Evidence:** workaround · **Last verified:** never
-- **Observed:** A value-axis minimum above zero is ignored by bar and column charts.
+- **Area:** bars · **Status:** open · **Evidence:** workaround, live · **Last verified:** 2026-12-02 (live batch)
+- **Observed:** A value-axis minimum above zero is ignored by bar and column charts. Live 2026-12-02 (`d3-bars`, values 60/70/80, `custom-range: ["50", "90"]`): the bars start at zero (60 is three quarters of 80). Column charts were not tested.
 - **Server handling:** A warning for truncated bars (`src/charts/checks.ts`); the skills suggest dot or range plots for small differences (`skills/choosing-a-chart/SKILL.md`).
 - **Reported:** n/a
 - **Sources:** CHANGELOG 1.3.0 · `skills/building-charts/SKILL.md`

@@ -27,9 +27,9 @@ Format: [README](README.md#entry-format).
 
 ### PLAN-003 SVG and PDF export
 
-- **Area:** export · **Status:** open · **Evidence:** live · **Last verified:** 2026-11-29 (v1.1.0)
+- **Area:** export · **Status:** open · **Evidence:** live · **Last verified:** 2026-12-02 (live batch)
 - **Needs:** A paid Datawrapper plan.
-- **On a free account:** Sync and async SVG/PDF exports answer 401/403 (BUG-011).
+- **On a free account:** Sync and async SVG/PDF exports answer 401/403 (BUG-011; 401 for both sync exports on 2026-12-02).
 - **How to test:** Export one chart, one choropleth and one locator map as SVG and PDF with `mode: "cmyk"`, `unit: "mm"`, `width: 180`, `full_vector: true`, `ligatures`, `transparent`, `dark`; check the files open in a vector editor; check that the async export (`/export/{format}/async`, polling `425 Too Early`) returns the file. Also covers BUG-015 (`<sup>`/`<sub>`).
 - **Server handling:** `export_chart` passes all options and uses the async export for PDF/SVG (`src/tools/publish.ts`, `src/dw/client.ts`); untested beyond the refusal (`test/integration/publish-export.test.ts` uses the fake API).
 - **Reported:** n/a
@@ -57,9 +57,9 @@ Format: [README](README.md#entry-format).
 
 ### PLAN-006 Custom themes, fonts and logos
 
-- **Area:** themes · **Status:** unconfirmed · **Evidence:** inferred · **Last verified:** never
+- **Area:** themes · **Status:** unconfirmed · **Evidence:** inferred, live · **Last verified:** 2026-12-02 (live batch)
 - **Needs:** A workspace with its own theme (paid plans, assumed).
-- **On a free account:** Only Datawrapper's built-in themes exist; `logo_id` in exports and embed codes and team default themes cannot be exercised.
+- **On a free account:** `GET /v3/themes` lists five built-in themes (`datawrapper`, `datawrapper-2012`, `datawrapper-extended-charset`, `datawrapper-high-contrast`, `pageflow`) and the account has no team (2026-12-02); `logo_id` in exports and embed codes and team default themes cannot be exercised.
 - **How to test:** In a workspace with a custom theme and logo: `whoami` (team defaults), `list_themes`, create a chart without `theme` (the team default must apply), `export_chart` and `get_embed_code` with `logo_id`, `copy_chart` into the personal folders (BUG-010).
 - **Server handling:** Theme and language default to team/workspace settings; `logo_id` is passed through (`src/tools/publish.ts`).
 - **Reported:** n/a
@@ -87,9 +87,9 @@ Format: [README](README.md#entry-format).
 
 ### PLAN-009 Workspace basemap library (private custom basemaps)
 
-- **Area:** maps · **Status:** unconfirmed · **Evidence:** inferred · **Last verified:** never
+- **Area:** maps · **Status:** unconfirmed · **Evidence:** inferred, live · **Last verified:** 2026-12-02 (live batch)
 - **Needs:** A workspace that has uploaded its own basemaps (plan not checked).
-- **On a free account:** Only Datawrapper's public basemaps appear; custom geometry goes inline as `map.topojson`.
+- **On a free account:** `GET /v3/basemaps` returns 4,787 basemaps with id, label, slug, keys, projection, tags, order and group — no field that marks a basemap as the workspace's own (2026-12-02). Custom geometry goes inline as `map.topojson`.
 - **How to test:** Upload a basemap to the workspace library, then `find_basemap` and `match_regions` with its name and a choropleth on it; check that another user of the shared HTTP server does not see it.
 - **Server handling:** Basemap lists are cached per user (`src/maps/basemaps.ts`).
 - **Reported:** n/a
