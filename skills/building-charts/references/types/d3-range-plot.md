@@ -71,7 +71,7 @@ Defaults are Datawrapper's own; "Values" lists valid or commonly used values. Pr
 | `base-color` | number \| string | `0` | `0`, `#c4c4c4`, `#c71e1d`, `#cecece` | Default color of all bars/lines/symbols. Color as hex string ('#c71e1d') or integer index into the theme palette (0 = first palette color). |
 | `custom-grid-lines` | string | `""` |  | Comma-separated values where vertical grid lines are drawn. |
 | `custom-range` | array | `["",""]` |  | Value axis range [min, max] for bar charts; '' = auto. |
-| `fixed-range-color` | string | `"#cccccc"` | `#cccccc`, `#c4c4c4`, `#2e2e2e`, `#cecece` | Range line color with range-color 'fixed'. Color as hex string ('#c71e1d') or integer index into the theme palette (0 = first palette color). |
+| `fixed-range-color` | string | `"#cccccc"` | `#cccccc`, `#c4c4c4`, `#cecece` | Range line color with range-color 'fixed'. Color as hex string ('#c71e1d') or integer index into the theme palette (0 = first palette color). |
 | `group-by-column` | boolean | `false` |  | Group bars by a column (set axes.groups). |
 | `highlight-range` | boolean | `false` |  | Dot plots: draw the range between the dots. |
 | `label-alignment` | string | `"left"` | `left`, `right`, `direct` | Category label alignment. 'direct' (range/arrow plots) puts labels next to the ranges. |
@@ -104,4 +104,4 @@ Defaults are Datawrapper's own; "Values" lists valid or commonly used values. Pr
 | `valueLabelFormatPercentage` | string | `"0.[0]%"` | `0.[0]%` |  |
 | `custom-colors` |  |  |  |  |
 
-_Generated from Datawrapper's defaultMetadata and 2500 public charts (2026-11-29)._
+_Generated from Datawrapper's defaultMetadata and 2500 public charts (2026-12-02)._

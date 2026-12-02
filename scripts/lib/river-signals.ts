@@ -74,6 +74,7 @@ export const KNOWN_PUBLISH = new Set([
   "text",
   "background",
   "show-in-river", // DOC-011
+  "is-chart-template", // DOC-011
 ]);
 /** Top-level fields of the published embed document (2026-12). */
 export const KNOWN_EMBED = new Set([
@@ -108,6 +109,10 @@ export const KNOWN_EMBED = new Set([
   "published",
   "chartAutoDark",
   "userFeaturePreviews", // QUIRK-035
+  // Charts published 2025-03 to 2025-04 (QUIRK-038).
+  "blocks",
+  "teamPublicSettings",
+  "destinationFilename",
   "requiresAttribution", // charts published before 2026-01-29 (PLAN-010)
 ]);
 /**

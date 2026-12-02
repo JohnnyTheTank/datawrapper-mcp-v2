@@ -112,4 +112,4 @@ Defaults are Datawrapper's own; "Values" lists valid or commonly used values. Pr
 | `value-label-visibility` | string | `"always"` | `always` |  |
 | `custom-colors` |  |  |  |  |
 
-_Generated from Datawrapper's defaultMetadata and 2500 public charts (2026-11-29)._
+_Generated from Datawrapper's defaultMetadata and 2500 public charts (2026-12-02)._

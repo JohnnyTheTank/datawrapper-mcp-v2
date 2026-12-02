@@ -196,7 +196,8 @@ export const KEY_DOCS: Record<string, KeyDoc> = {
       "Small multiples: sort the panels {enabled, by: 'start'|'end'|'diff'|'change'|'range'|'title', reverse}.",
   },
   independentYScales: {
-    description: "Small multiples: every panel gets its own y scale (turns off custom range, ticks and log).",
+    description:
+      "Small multiples: every panel gets its own y scale (turns off custom range, ticks and log). Current form {enabled, rounded, extendToZero (lines only)}; a plain boolean still works.",
   },
   xGridLabelAllColumns: { description: "Small multiples: x-axis labels in every panel." },
   yGridLabelAllColumns: { description: "Small multiples: y-axis labels in every panel." },

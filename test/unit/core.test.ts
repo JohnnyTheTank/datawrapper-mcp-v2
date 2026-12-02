@@ -77,6 +77,15 @@ describe("catalog", () => {
     expect(checkVisualize("d3-lines", { "value-labels-format": "0.0" }).errors).toEqual([]);
   });
 
+  it("accepts independentYScales as Datawrapper's current object and as the old boolean (QUIRK-039)", () => {
+    for (const type of ["multiple-lines", "multiple-columns"]) {
+      expect(checkVisualize(type, { independentYScales: { enabled: true, rounded: true } }).errors).toEqual(
+        [],
+      );
+      expect(checkVisualize(type, { independentYScales: true }).errors).toEqual([]);
+    }
+  });
+
   it("ignores leftover keys from rarely sampled chart types", () => {
     const donut = optionsFor("election-donut-chart");
     expect(donut.has("group")).toBe(true);

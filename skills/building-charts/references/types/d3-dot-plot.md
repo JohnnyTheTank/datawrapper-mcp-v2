@@ -97,4 +97,4 @@ Defaults are Datawrapper's own; "Values" lists valid or commonly used values. Pr
 | `base-color2` | number \| string |  |  |  |
 | `custom-colors` | object |  |  |  |
 
-_Generated from Datawrapper's defaultMetadata and 2500 public charts (2026-11-29)._
+_Generated from Datawrapper's defaultMetadata and 2500 public charts (2026-12-02)._

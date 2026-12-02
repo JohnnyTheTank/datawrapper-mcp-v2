@@ -112,7 +112,7 @@ Defaults are Datawrapper's own; "Values" lists valid or commonly used values. Pr
 | `gridRowHeightRatio` | number | `1` |  | Small multiples: panel height as a share of its width. |
 | `highlighted-series` | array |  |  | Series (column names) to highlight; all others are drawn in grey. Great for focusing on 1–3 lines. |
 | `highlighted-values` | array |  |  | Category values (row labels) to highlight in bar/column charts. |
-| `independentYScales` | boolean | `false` |  | Small multiples: every panel gets its own y scale (turns off custom range, ticks and log). |
+| `independentYScales` | object \| boolean | `{"enabled":false,"rounded":true}` |  | Small multiples: every panel gets its own y scale (turns off custom range, ticks and log). Current form {enabled, rounded, extendToZero (lines only)}; a plain boolean still works. |
 | `overlays` | array | `[]` |  | Bar/column overlays: [{id, type: 'value' (one column, e.g. a target) \| 'range' (from/to columns, e.g. a confidence interval), from: '<column>', to: '<column>' (range only; value overlays use `to`), title, color, opacity (0–1), pattern: 'solid'\|'diagonal-up'\|'diagonal-down', labelDirectly, showInColorKey}]. Prefer style.overlays. |
 | `plotHeightFixed` | number |  |  | Plot height in px when plotHeightMode = 'fixed'. |
 | `plotHeightMode` | string |  | `fixed`, `ratio` | How the plot height is determined. |
@@ -167,6 +167,8 @@ Defaults are Datawrapper's own; "Values" lists valid or commonly used values. Pr
 | `rotation_angle` | number |  |  |  |
 | `connect-bars` | boolean |  |  |  |
 | `normalize` | boolean |  |  |  |
+| `overlays[]` | object |  |  |  |
+| `variate-colors` | boolean |  |  |  |
 | `custom-colors` |  |  |  |  |
 
-_Generated from Datawrapper's defaultMetadata and 2500 public charts (2026-11-29)._
+_Generated from Datawrapper's defaultMetadata and 2500 public charts (2026-12-02)._

@@ -60,7 +60,7 @@ flowchart LR
   server -- "skill://" --> skills["8 skills"]
 ```
 
-The option catalog in `src/catalog/` comes from Datawrapper's own `defaultMetadata` per chart type plus key usage in public charts ([`scripts/harvest-catalog.ts`](../scripts/harvest-catalog.ts)); styling, validation, `describe_chart_type` and the skill references are all generated from it.
+The option catalog in `src/catalog/` comes from Datawrapper's own `defaultMetadata` per chart type (`GET /v3/visualizations/{id}`, for plan-only types the embed page of a public chart) plus key usage in public charts ([`scripts/harvest-catalog.ts`](../scripts/harvest-catalog.ts)); styling, validation, `describe_chart_type` and the skill references are all generated from it.
 
 ## Claude Desktop extension (MCPB)
 

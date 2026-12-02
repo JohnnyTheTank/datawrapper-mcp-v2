@@ -85,6 +85,7 @@ Defaults are Datawrapper's own; "Values" lists valid or commonly used values. Pr
 | `highlighted-series` | array |  |  | Series (column names) to highlight; all others are drawn in grey. Great for focusing on 1–3 lines. |
 | `highlighted-values` | array |  |  | Category values (row labels) to highlight in bar/column charts. |
 | `base-color` | number \| string | `0` |  | Default color of all bars/lines/symbols. Color as hex string ('#c71e1d') or integer index into the theme palette (0 = first palette color). |
+| `valueLabels` | object | `{"enabled":true,"preventOverlap":true,"format":null,"placement":"ou…` |  | Column/line value labels: {enabled, show: 'always'\|'hover', placement: 'inside'\|'outside'\|'below', format, preventOverlap}. |
 | `y-grid-format` | string | `"0,0.[00]"` | `auto`, `0%`, `0,0.[00]` | Y axis label format ('auto' or numeral.js format string: '0,0' thousands, '0.0' one decimal, '0.[0]' optional decimal, '0%' appends % (no multiplication: 7 → 7%; for 0–1 shares multiply first, e.g. number_divisor -2), '0.0a' abbreviate (1.2k), '$0,0' currency. For dates use dayjs tokens like 'YYYY', 'MMM YYYY'.) |
 | `bar-padding` | number | `60` |  | Gap between columns in percent of the column width (default 60). |
 | `color-by-column` | boolean | `false` |  | Color bars by a category column (set axes.colors to the column). |
@@ -98,12 +99,11 @@ Defaults are Datawrapper's own; "Values" lists valid or commonly used values. Pr
 | `range-annotations` | array | `[]` |  | Highlighted x/y ranges or reference lines. Prefer the `annotations` helper. Range annotations carry no text — pair them with a text annotation. |
 | `show-color-key` | boolean | `false` |  | Show a color legend (key) above the chart. |
 | `text-annotations` | array | `[]` |  | Text labels placed on the chart. Prefer the create/update `annotations` helper — it fills required defaults. Arrays are replaced as a whole on PATCH. |
-| `valueLabels` | object | `{"enabled":true,"preventOverlap":true,"format":null,"placement":"ou…` |  | Column/line value labels: {enabled, show: 'always'\|'hover', placement: 'inside'\|'outside'\|'below', format, preventOverlap}. |
 | `x-grid-format` | string | `"auto"` | `auto`, `YYYY` | X axis label format ('auto' or format string). numeral.js format string: '0,0' thousands, '0.0' one decimal, '0.[0]' optional decimal, '0%' appends % (no multiplication: 7 → 7%; for 0–1 shares multiply first, e.g. number_divisor -2), '0.0a' abbreviate (1.2k), '$0,0' currency. For dates use dayjs tokens like 'YYYY', 'MMM YYYY'. |
-| `rotate-labels` | string \| boolean | `"auto"` | `auto`, `off` | Rotate x-axis labels of column charts ('auto' rotates long labels). |
 | `compare` | object | `{"enabled":false,"differenceLabel":true}` |  | Column charts: compare with a second column (axes.column2): {enabled, differenceLabel}. |
 | `overlays` | array | `[]` |  | Bar/column overlays: [{id, type: 'value' (one column, e.g. a target) \| 'range' (from/to columns, e.g. a confidence interval), from: '<column>', to: '<column>' (range only; value overlays use `to`), title, color, opacity (0–1), pattern: 'solid'\|'diagonal-up'\|'diagonal-down', labelDirectly, showInColorKey}]. Prefer style.overlays. |
 | `reverse-order` | boolean | `false` |  | Reverse the order of bars/rows. |
+| `rotate-labels` | string \| boolean | `"auto"` | `auto`, `off` | Rotate x-axis labels of column charts ('auto' rotates long labels). |
 | `sort-by` | string | `"first"` | `first` | Sort criterion (depends on chart type, e.g. 'end', 'start', 'difference', 'change'). |
 | `stack-color-legend` | boolean | `false` |  | Stack legend items vertically instead of inline. |
 | `xGridAlignment` | string | `"baseline"` | `baseline` | Column charts: x labels at the zero line or below the chart. |
@@ -125,7 +125,7 @@ Defaults are Datawrapper's own; "Values" lists valid or commonly used values. Pr
 | `gridRowHeightFixed` | number |  |  | Small multiples: panel height in px. |
 | `gridRowHeightMode` | string |  | `fixed`, `ratio` | Small multiples: panel height mode. |
 | `gridRowHeightRatio` | number |  |  | Small multiples: panel height as a share of its width. |
-| `independentYScales` | boolean |  |  | Small multiples: every panel gets its own y scale (turns off custom range, ticks and log). |
+| `independentYScales` | boolean |  |  | Small multiples: every panel gets its own y scale (turns off custom range, ticks and log). Current form {enabled, rounded, extendToZero (lines only)}; a plain boolean still works. |
 | `sort` | object |  |  | Small multiples: sort the panels {enabled, by: 'start'\|'end'\|'diff'\|'change'\|'range'\|'title', reverse}. |
 | `xGridLabelAllColumns` | boolean |  |  | Small multiples: x-axis labels in every panel. |
 | `yGridLabelAllColumns` | boolean |  |  | Small multiples: y-axis labels in every panel. |
@@ -137,8 +137,8 @@ Defaults are Datawrapper's own; "Values" lists valid or commonly used values. Pr
 | `absolute-scale` | boolean | `false` |  |  |
 | `disable-tabs` | boolean | `true` |  |  |
 | `sort-values` | boolean | `false` |  |  |
-| `label-margin` | number |  |  |  |
 | `chart-type-set` | boolean |  |  |  |
+| `label-margin` | number |  |  |  |
 | `color-key` | boolean \| object |  |  |  |
 | `reverse-color-legend` | boolean |  |  |  |
 | `category` | string |  | `direct` |  |
@@ -149,4 +149,4 @@ Defaults are Datawrapper's own; "Values" lists valid or commonly used values. Pr
 | `syncMultipleTooltips` | boolean |  |  |  |
 | `custom-colors` |  |  |  |  |
 
-_Generated from Datawrapper's defaultMetadata and 2500 public charts (2026-11-29)._
+_Generated from Datawrapper's defaultMetadata and 2500 public charts (2026-12-02)._

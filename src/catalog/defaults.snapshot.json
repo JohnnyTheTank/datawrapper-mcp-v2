@@ -1,212 +1,4 @@
 {
- "d3-lines": {
-  "visualize": {
-   "custom-range-x": [
-    "",
-    ""
-   ],
-   "custom-ticks-x": "",
-   "x-grid-format": "auto",
-   "x-grid": "off",
-   "scale-y": "linear",
-   "y-grid-subdivide": true,
-   "custom-range-y": [
-    "",
-    ""
-   ],
-   "custom-ticks-y": "",
-   "y-grid-format": "auto",
-   "y-grid": "on",
-   "y-grid-labels": "auto",
-   "y-grid-label-align": "left",
-   "base-color": 0,
-   "lines": {},
-   "interpolation": "linear",
-   "connector-lines": true,
-   "label-colors": false,
-   "labelMargin": {
-    "custom": false,
-    "autoMobile": true,
-    "size": 50
-   },
-   "show-tooltips": true,
-   "tooltip-x-format": null,
-   "tooltip-number-format": null,
-   "custom-area-fills": [],
-   "value-labels-format": null,
-   "value-label-colors": true,
-   "text-annotations": [],
-   "range-annotations": [],
-   "plotHeightFixed": 300,
-   "plotHeightRatio": 0.5,
-   "plotHeightMode": "fixed",
-   "color-category": {
-    "map": {}
-   }
-  },
-  "axes": {
-   "x": {
-    "accepts": [
-     "text",
-     "date",
-     "number"
-    ]
-   },
-   "y": {
-    "accepts": [
-     "number"
-    ],
-    "multiple": true,
-    "greedy": true
-   }
-  },
-  "title": "d3-lines / title",
-  "samples": 466
- },
- "tables": {
-  "visualize": {
-   "columns": {},
-   "perPage": 20,
-   "pagination": {
-    "enabled": true,
-    "position": "top"
-   },
-   "compactMode": false,
-   "rows": {},
-   "showRank": false,
-   "searchable": false,
-   "showHeader": true,
-   "sortTable": false,
-   "sortDirection": "desc",
-   "striped": false,
-   "mobileFallback": false,
-   "markdown": false,
-   "mergeEmptyCells": false,
-   "firstRowIsHeader": false,
-   "noHeader": false,
-   "firstColumnIsSticky": false,
-   "header": {
-    "style": {
-     "bold": true,
-     "italic": false,
-     "fontSize": 1.1
-    },
-    "borderTop": "none",
-    "borderTopColor": "#333333",
-    "borderBottom": "2px",
-    "borderBottomColor": "#333333"
-   },
-   "heatmap": {
-    "map": {},
-    "mode": "continuous",
-    "stops": "equidistant",
-    "interpolation": "equidistant",
-    "colors": [],
-    "palette": 0,
-    "rangeMin": "",
-    "rangeMax": "",
-    "stopCount": 5,
-    "customStops": [],
-    "rangeCenter": "",
-    "categoryOrder": [],
-    "categoryLabels": {},
-    "hideValues": false,
-    "valueTooltips": false
-   },
-   "legend": {
-    "enabled": false,
-    "reverse": false,
-    "interactive": false,
-    "titleEnabled": false,
-    "title": "",
-    "size": 170,
-    "labels": "ranges",
-    "position": "above",
-    "labelMin": "low",
-    "labelCenter": "medium",
-    "labelMax": "high",
-    "customLabels": [],
-    "hideItems": []
-   }
-  },
-  "axes": {
-   "columns": {
-    "accepts": [
-     "text",
-     "date",
-     "number"
-    ],
-    "multiple": true
-   }
-  },
-  "title": "table",
-  "samples": 381
- },
- "grouped-column-chart": {
-  "visualize": {
-   "base-color": 0,
-   "color-category": {
-    "map": {},
-    "categoryOrder": [],
-    "categoryLabels": {},
-    "excludeFromKey": []
-   },
-   "custom-range": [
-    "",
-    ""
-   ],
-   "custom-ticks": "",
-   "grid-lines": "show",
-   "grid-lines-x": {
-    "enabled": false,
-    "type": "ticks"
-   },
-   "plotHeightFixed": 300,
-   "plotHeightMode": "fixed",
-   "plotHeightRatio": 0.5,
-   "range-annotations": [],
-   "reverse-order": false,
-   "rotate-labels": "auto",
-   "show-color-key": false,
-   "sort-by": "first",
-   "sort-values": false,
-   "stack-color-legend": false,
-   "text-annotations": [],
-   "valueLabels": {
-    "enabled": true,
-    "preventOverlap": true,
-    "format": null,
-    "placement": "outside",
-    "show": "hover"
-   },
-   "xGridAlignment": "baseline",
-   "y-grid-format": "0,0.[00]",
-   "yAxisLabels": {
-    "enabled": true,
-    "placement": "outside",
-    "alignment": "left"
-   },
-   "color-by-column": false,
-   "color-key": true,
-   "series-padding": 60
-  },
-  "axes": {
-   "labels": {
-    "accepts": [
-     "text",
-     "date"
-    ]
-   },
-   "columns": {
-    "accepts": [
-     "number"
-    ],
-    "multiple": true
-   }
-  },
-  "title": "Grouped Column Chart",
-  "samples": 61
- },
  "column-chart": {
   "visualize": {
    "base-color": 0,
@@ -300,12 +92,682 @@
    }
   },
   "title": "Column Chart",
-  "samples": 132
+  "samples": 115
  },
- "locator-map": {
-  "visualize": {},
-  "title": "Locator Maps",
-  "samples": 226
+ "d3-area": {
+  "visualize": {
+   "custom-range-x": [
+    "",
+    ""
+   ],
+   "custom-ticks-x": "",
+   "x-grid-format": "auto",
+   "x-grid": "off",
+   "custom-range-y": [
+    "",
+    ""
+   ],
+   "custom-ticks-y": "",
+   "y-grid-format": "0,0.[00]",
+   "y-grid": "on",
+   "y-grid-labels": "auto",
+   "y-grid-label-align": "left",
+   "base-color": 0,
+   "color-category": {
+    "map": {}
+   },
+   "area-opacity": 0.5,
+   "interpolation": "linear",
+   "sort-areas": "keep",
+   "stack-areas": true,
+   "stack-to-100": false,
+   "area-separator-lines": false,
+   "area-separator-color": 0,
+   "show-color-key": true,
+   "stack-color-legend": false,
+   "reverse-color-legend": false,
+   "show-tooltips": true,
+   "tooltip-x-format": null,
+   "tooltip-number-format": null,
+   "text-annotations": [],
+   "range-annotations": [],
+   "plotHeightFixed": 300,
+   "plotHeightRatio": 0.5,
+   "plotHeightMode": "fixed"
+  },
+  "axes": {
+   "x": {
+    "accepts": [
+     "text",
+     "date",
+     "number"
+    ]
+   },
+   "y": {
+    "accepts": [
+     "number"
+    ],
+    "multiple": true,
+    "greedy": true
+   }
+  },
+  "title": "d3-area / title",
+  "samples": 35
+ },
+ "d3-arrow-plot": {
+  "visualize": {
+   "base-color": 0,
+   "color-by-column": false,
+   "color-category": {
+    "map": {},
+    "categoryLabels": {},
+    "categoryOrder": []
+   },
+   "replace-flags": {
+    "enabled": false,
+    "style": "4x3"
+   },
+   "thick-arrows": false,
+   "range-extent": "nice",
+   "show-group-labels": true,
+   "label-alignment": "left",
+   "date-label-format": "YYYY",
+   "show-value-labels": true,
+   "range-value-labels": "start",
+   "valueLabelFormatPercentage": "0.[0]%",
+   "value-label-format": "0,0.[00]",
+   "show-color-key": false,
+   "show-arrow-key": false,
+   "stack-color-legend": false,
+   "custom-grid-lines": "",
+   "tick-position": "bottom",
+   "custom-range": [
+    "",
+    ""
+   ],
+   "axis-label-format": null,
+   "sort-range": {
+    "enabled": false,
+    "by": "start"
+   },
+   "reverse-order": false,
+   "group-by-column": false,
+   "text-annotations": [],
+   "range-annotations": []
+  },
+  "axes": {
+   "labels": {
+    "accepts": [
+     "text",
+     "date"
+    ]
+   },
+   "groups": {
+    "accepts": [
+     "text"
+    ],
+    "optional": true,
+    "overrideOptionalKey": "visualize.group-by-column"
+   },
+   "start": {
+    "accepts": [
+     "number",
+     "date"
+    ],
+    "optional": false
+   },
+   "end": {
+    "accepts": [
+     "number",
+     "date"
+    ],
+    "optional": false
+   },
+   "colors": {
+    "accepts": [
+     "text",
+     "date"
+    ],
+    "optional": true,
+    "overrideOptionalKey": "visualize.color-by-column"
+   }
+  },
+  "title": "Arrow plot",
+  "samples": 12
+ },
+ "d3-bars": {
+  "visualize": {
+   "background": false,
+   "rules": false,
+   "thick": false,
+   "base-color": 0,
+   "color-by-column": false,
+   "color-category": {
+    "map": {},
+    "categoryLabels": {},
+    "categoryOrder": [],
+    "excludeFromKey": []
+   },
+   "replace-flags": {
+    "enabled": false,
+    "style": "4x3"
+   },
+   "block-labels": false,
+   "show-category-labels": true,
+   "show-group-labels": true,
+   "label-alignment": "left",
+   "date-label-format": "YYYY",
+   "swap-labels": false,
+   "show-value-labels": true,
+   "value-label-alignment": "left",
+   "value-label-format": "0,0.[00]",
+   "show-color-key": false,
+   "stack-color-legend": false,
+   "custom-grid-lines": "",
+   "force-grid": false,
+   "tick-position": "top",
+   "custom-range": [
+    "",
+    ""
+   ],
+   "axis-label-format": null,
+   "sort-bars": false,
+   "reverse-order": false,
+   "group-by-column": false,
+   "text-annotations": [],
+   "range-annotations": []
+  },
+  "axes": {
+   "labels": {
+    "accepts": [
+     "text",
+     "date"
+    ]
+   },
+   "groups": {
+    "accepts": [
+     "text"
+    ],
+    "optional": true,
+    "overrideOptionalKey": "visualize.group-by-column"
+   },
+   "bars": {
+    "accepts": [
+     "number"
+    ],
+    "multiple": false
+   },
+   "colors": {
+    "accepts": [
+     "text",
+     "date"
+    ],
+    "optional": true,
+    "overrideOptionalKey": "visualize.color-by-column"
+   }
+  },
+  "title": "Bar chart",
+  "samples": 179
+ },
+ "d3-bars-bullet": {
+  "visualize": {
+   "block-labels": false,
+   "background": false,
+   "rules": false,
+   "thick": false,
+   "thick-arrows": false,
+   "show-value-labels": true,
+   "show-category-labels": true,
+   "show-group-labels": true,
+   "value-label-visibility": "always",
+   "value-label-alignment": "left",
+   "value-label-format": "0,0.[00]",
+   "date-label-format": "YYYY",
+   "swap-labels": false,
+   "label-alignment": "left",
+   "compact-group-labels": false,
+   "show-color-key": true,
+   "stack-color-legend": false,
+   "sort-bars": false,
+   "reverse-order": false,
+   "custom-grid-lines": "",
+   "force-grid": false,
+   "tick-position": "top",
+   "custom-range": [
+    "",
+    ""
+   ],
+   "base-color": 0,
+   "range-extent": "nice",
+   "color-by-column": false,
+   "color-category": {
+    "map": {},
+    "palette": [],
+    "categoryOrder": [],
+    "categoryLabels": {}
+   },
+   "group-by-column": false,
+   "replace-flags": {
+    "enabled": false,
+    "style": "4x3"
+   },
+   "text-annotations": [],
+   "range-annotations": [],
+   "base-color2": 1
+  },
+  "axes": {
+   "labels": {
+    "accepts": [
+     "text",
+     "date"
+    ]
+   },
+   "groups": {
+    "accepts": [
+     "text"
+    ],
+    "optional": true,
+    "overrideOptionalKey": "visualize.group-by-column"
+   },
+   "bars": {
+    "accepts": [
+     "number"
+    ],
+    "multiple": false
+   },
+   "bars2": {
+    "accepts": [
+     "number"
+    ],
+    "multiple": false
+   }
+  },
+  "title": "Bullet bars",
+  "samples": 5
+ },
+ "d3-bars-grouped": {
+  "visualize": {
+   "background": false,
+   "rules": false,
+   "thick": false,
+   "base-color": 0,
+   "color-by-column": false,
+   "color-category": {
+    "map": {},
+    "categoryLabels": {},
+    "categoryOrder": []
+   },
+   "replace-flags": {
+    "enabled": false,
+    "style": "4x3"
+   },
+   "block-labels": false,
+   "show-group-labels": true,
+   "label-alignment": "left",
+   "date-label-format": "YYYY",
+   "show-value-labels": true,
+   "value-label-visibility": "always",
+   "value-label-alignment": "left",
+   "value-label-format": "0,0.[00]",
+   "show-color-key": true,
+   "stack-color-legend": false,
+   "custom-grid-lines": "",
+   "force-grid": false,
+   "tick-position": "top",
+   "custom-range": [
+    "",
+    ""
+   ],
+   "axis-label-format": null,
+   "reverse-order": false,
+   "group-by-column": false,
+   "text-annotations": [],
+   "range-annotations": []
+  },
+  "axes": {
+   "labels": {
+    "accepts": [
+     "text",
+     "date"
+    ]
+   },
+   "groups": {
+    "accepts": [
+     "text"
+    ],
+    "optional": true,
+    "overrideOptionalKey": "visualize.group-by-column"
+   },
+   "bars-multiple": {
+    "accepts": [
+     "number"
+    ],
+    "multiple": true
+   }
+  },
+  "title": "grouped bars",
+  "samples": 30
+ },
+ "d3-bars-split": {
+  "visualize": {
+   "background": true,
+   "rules": false,
+   "thick": false,
+   "base-color": 0,
+   "color-by-column": false,
+   "color-category": {
+    "map": {},
+    "categoryLabels": {},
+    "categoryOrder": []
+   },
+   "replace-flags": {
+    "enabled": false,
+    "style": "4x3"
+   },
+   "independent-scales": false,
+   "space-between-cols": 10,
+   "mirror-bars": false,
+   "show-group-labels": true,
+   "compact-group-labels": false,
+   "label-alignment": "left",
+   "date-label-format": "YYYY",
+   "show-value-labels": true,
+   "value-label-alignment": "left",
+   "value-label-format": "0,0.[00]",
+   "show-color-key": false,
+   "stack-color-legend": false,
+   "tick-position": "top",
+   "custom-range": [
+    "",
+    ""
+   ],
+   "sort-bars": false,
+   "reverse-order": false,
+   "group-by-column": false,
+   "text-annotations": [],
+   "range-annotations": []
+  },
+  "axes": {
+   "labels": {
+    "accepts": [
+     "text",
+     "date"
+    ]
+   },
+   "groups": {
+    "accepts": [
+     "text"
+    ],
+    "optional": true,
+    "overrideOptionalKey": "visualize.group-by-column"
+   },
+   "bars-multiple": {
+    "accepts": [
+     "number"
+    ],
+    "multiple": true
+   },
+   "colors": {
+    "accepts": [
+     "text",
+     "date"
+    ],
+    "optional": true
+   }
+  },
+  "title": "Split bars",
+  "samples": 48
+ },
+ "d3-bars-stacked": {
+  "visualize": {
+   "rules": false,
+   "thick": false,
+   "base-color": 0,
+   "color-by-column": false,
+   "color-category": {
+    "map": {},
+    "categoryLabels": {},
+    "categoryOrder": []
+   },
+   "replace-flags": {
+    "enabled": false,
+    "style": "4x3"
+   },
+   "stack-percentages": false,
+   "block-labels": false,
+   "show-group-labels": true,
+   "label-alignment": "left",
+   "date-label-format": "YYYY",
+   "swap-labels": false,
+   "show-value-labels": true,
+   "value-label-visibility": "always",
+   "value-label-mode": "left",
+   "value-label-format": "0,0.[00]",
+   "totals-labels": false,
+   "totals-labels-position": "before",
+   "stack-show-absolute": false,
+   "show-color-key": true,
+   "stack-color-legend": false,
+   "custom-grid-lines": "",
+   "force-grid": false,
+   "tick-position": "top",
+   "custom-range": [
+    "",
+    ""
+   ],
+   "axis-label-format": null,
+   "reverse-order": false,
+   "group-by-column": false,
+   "text-annotations": [],
+   "range-annotations": []
+  },
+  "axes": {
+   "labels": {
+    "accepts": [
+     "text",
+     "date"
+    ]
+   },
+   "groups": {
+    "accepts": [
+     "text"
+    ],
+    "optional": true,
+    "overrideOptionalKey": "visualize.group-by-column"
+   },
+   "bars-multiple": {
+    "accepts": [
+     "number"
+    ],
+    "multiple": true
+   }
+  },
+  "title": "stacked bars",
+  "samples": 86
+ },
+ "d3-donuts": {
+  "visualize": {
+   "base-color": 0,
+   "color-category": {
+    "map": {},
+    "categoryLabels": {}
+   },
+   "color-by-column": false,
+   "pie_size": {
+    "inside_labels": 75,
+    "outside_labels": 50
+   },
+   "slice_order": "descending",
+   "value-label-format": "0,0.[00]",
+   "show_percent": false,
+   "inside_labels": {
+    "enabled": true
+   },
+   "color_key": {
+    "enabled": true,
+    "position": "top",
+    "stack": false,
+    "label_values": false
+   },
+   "group": {
+    "num_slices": 5,
+    "text": null
+   },
+   "label_text_slices": true,
+   "label_values_slices": true,
+   "outside_labels": {
+    "enabled": false,
+    "edge": false,
+    "color": false
+   },
+   "donut_hole_size": 50,
+   "donut_center_label": {
+    "enabled": false,
+    "type": "total",
+    "total_text": null,
+    "single_selected_row": null,
+    "custom_text": null
+   }
+  },
+  "axes": {
+   "labels": {
+    "accepts": [
+     "text",
+     "date"
+    ]
+   },
+   "slices": {
+    "accepts": [
+     "number"
+    ],
+    "multiple": false
+   }
+  },
+  "title": "donuts-title",
+  "samples": 26
+ },
+ "d3-dot-plot": {
+  "visualize": {
+   "base-color": 0,
+   "color-by-column": false,
+   "color-category": {
+    "map": {},
+    "categoryLabels": {},
+    "categoryOrder": []
+   },
+   "replace-flags": {
+    "enabled": false,
+    "style": "4x3"
+   },
+   "highlight-range": false,
+   "range-extent": "nice",
+   "show-group-labels": true,
+   "label-alignment": "left",
+   "date-label-format": "YYYY",
+   "show-value-labels": true,
+   "value-label-format": "0,0.[00]",
+   "show-color-key": false,
+   "stack-color-legend": false,
+   "custom-grid-lines": "",
+   "tick-position": "top",
+   "custom-range": [
+    "",
+    ""
+   ],
+   "axis-label-format": null,
+   "reverse-order": false,
+   "group-by-column": false,
+   "text-annotations": [],
+   "range-annotations": []
+  },
+  "axes": {
+   "labels": {
+    "accepts": [
+     "text",
+     "date"
+    ]
+   },
+   "groups": {
+    "accepts": [
+     "text"
+    ],
+    "optional": true,
+    "overrideOptionalKey": "visualize.group-by-column"
+   },
+   "dots-multiple": {
+    "accepts": [
+     "number",
+     "date"
+    ],
+    "multiple": true
+   }
+  },
+  "title": "Dot plot",
+  "samples": 18
+ },
+ "d3-lines": {
+  "visualize": {
+   "custom-range-x": [
+    "",
+    ""
+   ],
+   "custom-ticks-x": "",
+   "x-grid-format": "auto",
+   "x-grid": "off",
+   "scale-y": "linear",
+   "y-grid-subdivide": true,
+   "custom-range-y": [
+    "",
+    ""
+   ],
+   "custom-ticks-y": "",
+   "y-grid-format": "auto",
+   "y-grid": "on",
+   "y-grid-labels": "auto",
+   "y-grid-label-align": "left",
+   "base-color": 0,
+   "lines": {},
+   "interpolation": "linear",
+   "connector-lines": true,
+   "label-colors": false,
+   "labelMargin": {
+    "custom": false,
+    "autoMobile": true,
+    "size": 50
+   },
+   "show-tooltips": true,
+   "tooltip-x-format": null,
+   "tooltip-number-format": null,
+   "custom-area-fills": [],
+   "value-labels-format": null,
+   "value-label-colors": true,
+   "text-annotations": [],
+   "range-annotations": [],
+   "plotHeightFixed": 300,
+   "plotHeightRatio": 0.5,
+   "plotHeightMode": "fixed",
+   "color-category": {
+    "map": {}
+   }
+  },
+  "axes": {
+   "x": {
+    "accepts": [
+     "text",
+     "date",
+     "number"
+    ]
+   },
+   "y": {
+    "accepts": [
+     "number"
+    ],
+    "multiple": true,
+    "greedy": true
+   }
+  },
+  "title": "d3-lines / title",
+  "samples": 404
  },
  "d3-maps-choropleth": {
   "visualize": {
@@ -428,966 +890,7 @@
    }
   },
   "title": "vis-d3-maps / Choropleth map",
-  "samples": 711
- },
- "d3-bars": {
-  "visualize": {
-   "background": false,
-   "rules": false,
-   "thick": false,
-   "base-color": 0,
-   "color-by-column": false,
-   "color-category": {
-    "map": {},
-    "categoryLabels": {},
-    "categoryOrder": [],
-    "excludeFromKey": []
-   },
-   "replace-flags": {
-    "enabled": false,
-    "style": "4x3"
-   },
-   "block-labels": false,
-   "show-category-labels": true,
-   "show-group-labels": true,
-   "label-alignment": "left",
-   "date-label-format": "YYYY",
-   "swap-labels": false,
-   "show-value-labels": true,
-   "value-label-alignment": "left",
-   "value-label-format": "0,0.[00]",
-   "show-color-key": false,
-   "stack-color-legend": false,
-   "custom-grid-lines": "",
-   "force-grid": false,
-   "tick-position": "top",
-   "custom-range": [
-    "",
-    ""
-   ],
-   "axis-label-format": null,
-   "sort-bars": false,
-   "reverse-order": false,
-   "group-by-column": false,
-   "text-annotations": [],
-   "range-annotations": []
-  },
-  "axes": {
-   "labels": {
-    "accepts": [
-     "text",
-     "date"
-    ]
-   },
-   "groups": {
-    "accepts": [
-     "text"
-    ],
-    "optional": true,
-    "overrideOptionalKey": "visualize.group-by-column"
-   },
-   "bars": {
-    "accepts": [
-     "number"
-    ],
-    "multiple": false
-   },
-   "colors": {
-    "accepts": [
-     "text",
-     "date"
-    ],
-    "optional": true,
-    "overrideOptionalKey": "visualize.color-by-column"
-   }
-  },
-  "title": "Bar chart",
-  "samples": 198
- },
- "d3-bars-grouped": {
-  "visualize": {
-   "background": false,
-   "rules": false,
-   "thick": false,
-   "base-color": 0,
-   "color-by-column": false,
-   "color-category": {
-    "map": {},
-    "categoryLabels": {},
-    "categoryOrder": []
-   },
-   "replace-flags": {
-    "enabled": false,
-    "style": "4x3"
-   },
-   "block-labels": false,
-   "show-group-labels": true,
-   "label-alignment": "left",
-   "date-label-format": "YYYY",
-   "show-value-labels": true,
-   "value-label-visibility": "always",
-   "value-label-alignment": "left",
-   "value-label-format": "0,0.[00]",
-   "show-color-key": true,
-   "stack-color-legend": false,
-   "custom-grid-lines": "",
-   "force-grid": false,
-   "tick-position": "top",
-   "custom-range": [
-    "",
-    ""
-   ],
-   "axis-label-format": null,
-   "reverse-order": false,
-   "group-by-column": false,
-   "text-annotations": [],
-   "range-annotations": []
-  },
-  "axes": {
-   "labels": {
-    "accepts": [
-     "text",
-     "date"
-    ]
-   },
-   "groups": {
-    "accepts": [
-     "text"
-    ],
-    "optional": true,
-    "overrideOptionalKey": "visualize.group-by-column"
-   },
-   "bars-multiple": {
-    "accepts": [
-     "number"
-    ],
-    "multiple": true
-   }
-  },
-  "title": "grouped bars",
-  "samples": 43
- },
- "d3-bars-stacked": {
-  "visualize": {
-   "rules": false,
-   "thick": false,
-   "base-color": 0,
-   "color-by-column": false,
-   "color-category": {
-    "map": {},
-    "categoryLabels": {},
-    "categoryOrder": []
-   },
-   "replace-flags": {
-    "enabled": false,
-    "style": "4x3"
-   },
-   "stack-percentages": false,
-   "block-labels": false,
-   "show-group-labels": true,
-   "label-alignment": "left",
-   "date-label-format": "YYYY",
-   "swap-labels": false,
-   "show-value-labels": true,
-   "value-label-visibility": "always",
-   "value-label-mode": "left",
-   "value-label-format": "0,0.[00]",
-   "totals-labels": false,
-   "totals-labels-position": "before",
-   "stack-show-absolute": false,
-   "show-color-key": true,
-   "stack-color-legend": false,
-   "custom-grid-lines": "",
-   "force-grid": false,
-   "tick-position": "top",
-   "custom-range": [
-    "",
-    ""
-   ],
-   "axis-label-format": null,
-   "reverse-order": false,
-   "group-by-column": false,
-   "text-annotations": [],
-   "range-annotations": []
-  },
-  "axes": {
-   "labels": {
-    "accepts": [
-     "text",
-     "date"
-    ]
-   },
-   "groups": {
-    "accepts": [
-     "text"
-    ],
-    "optional": true,
-    "overrideOptionalKey": "visualize.group-by-column"
-   },
-   "bars-multiple": {
-    "accepts": [
-     "number"
-    ],
-    "multiple": true
-   }
-  },
-  "title": "stacked bars",
-  "samples": 101
- },
- "d3-scatter-plot": {
-  "visualize": {
-   "x-format": "auto",
-   "x-pos": "bottom",
-   "x-grid-lines": "on",
-   "x-axis": {
-    "log": false,
-    "range": [
-     "",
-     ""
-    ],
-    "ticks": []
-   },
-   "y-format": "auto",
-   "y-pos": "left",
-   "y-grid-lines": "on",
-   "y-axis": {
-    "log": false,
-    "range": [
-     "",
-     ""
-    ],
-    "ticks": []
-   },
-   "base-color": 0,
-   "color-by-column": false,
-   "color-category": {
-    "map": {},
-    "palette": [],
-    "categoryOrder": [],
-    "categoryLabels": {}
-   },
-   "show-color-key": false,
-   "stack-color-legend": false,
-   "opacity": 1,
-   "outlines": false,
-   "color-outline": "#fff",
-   "size": "fixed",
-   "max-size": 10,
-   "responsive-symbol-size": false,
-   "fixed-size": 5,
-   "shape-size-version": 1,
-   "shape": "fixed",
-   "fixed-symbol": "symbolCircle",
-   "symbol": {},
-   "regression": false,
-   "regression-method": "linear",
-   "custom-line": {
-    "pt-from": [
-     "",
-     ""
-    ],
-    "pt-to": [
-     "",
-     ""
-    ],
-    "unlimited": false
-   },
-   "label-format": "auto",
-   "auto-labels": true,
-   "add-labels": [],
-   "highlight-labeled": true,
-   "tooltip": {
-    "enabled": true,
-    "title": "",
-    "body": "",
-    "sticky": false
-   },
-   "custom-lines": "",
-   "text-annotations": [],
-   "range-annotations": [],
-   "show-size-legend": false,
-   "size-legend-position": "above",
-   "size-legend-type": "stacked",
-   "size-legend-values-setting": "auto",
-   "size-legend-values": null,
-   "size-legend-title-enabled": true,
-   "size-legend-title": null,
-   "size-legend-title-position": "left",
-   "size-legend-title-width": 200,
-   "size-legend-label-format": "auto",
-   "size-legend-label-position": "right",
-   "legend-offset-x": 0,
-   "legend-offset-y": 0,
-   "hover-highlight": true,
-   "plotHeightMode": "fixed",
-   "plotHeightFixed": 300,
-   "plotHeightRatio": 0.5
-  },
-  "axes": {
-   "x": {
-    "accepts": [
-     "number",
-     "date"
-    ],
-    "prefers": "number"
-   },
-   "y": {
-    "accepts": [
-     "number",
-     "date"
-    ],
-    "prefers": "number"
-   },
-   "labels": {
-    "accepts": [
-     "text",
-     "date",
-     "number"
-    ],
-    "optional": true,
-    "prefers": "text",
-    "preferred": "^(label|name|title)"
-   },
-   "size": {
-    "accepts": [
-     "number"
-    ],
-    "optional": true
-   },
-   "shape": {
-    "accepts": [
-     "text"
-    ],
-    "optional": true
-   },
-   "color": {
-    "accepts": [
-     "text"
-    ],
-    "optional": true,
-    "overrideOptionalKey": "visualize.color-by-column"
-   }
-  },
-  "title": "scatter plot",
-  "samples": 95
- },
- "d3-range-plot": {
-  "visualize": {
-   "base-color": 0,
-   "base-color2": 3,
-   "replace-flags": {
-    "enabled": false,
-    "style": "4x3"
-   },
-   "range-color": "fixed",
-   "fixed-range-color": "#cccccc",
-   "range-ends": {
-    "enabled": true,
-    "shape": "circle"
-   },
-   "highlight-range": false,
-   "range-extent": "nice",
-   "show-group-labels": true,
-   "label-alignment": "left",
-   "date-label-format": "YYYY",
-   "show-value-labels": true,
-   "range-value-labels": "start",
-   "valueLabelFormatPercentage": "0.[0]%",
-   "value-label-format": "0,0.[00]",
-   "show-color-key": false,
-   "legendType": "labelFirstRange",
-   "custom-grid-lines": "",
-   "tick-position": "bottom",
-   "custom-range": [
-    "",
-    ""
-   ],
-   "axis-label-format": null,
-   "sort-range": {
-    "enabled": false,
-    "by": "start"
-   },
-   "reverse-order": false,
-   "group-by-column": false,
-   "text-annotations": [],
-   "range-annotations": []
-  },
-  "axes": {
-   "labels": {
-    "accepts": [
-     "text",
-     "date"
-    ]
-   },
-   "groups": {
-    "accepts": [
-     "text"
-    ],
-    "optional": true,
-    "overrideOptionalKey": "visualize.group-by-column"
-   },
-   "start": {
-    "accepts": [
-     "number",
-     "date"
-    ],
-    "optional": false
-   },
-   "end": {
-    "accepts": [
-     "number",
-     "date"
-    ],
-    "optional": false
-   }
-  },
-  "title": "Range plot",
-  "samples": 45
- },
- "d3-dot-plot": {
-  "visualize": {
-   "base-color": 0,
-   "color-by-column": false,
-   "color-category": {
-    "map": {},
-    "categoryLabels": {},
-    "categoryOrder": []
-   },
-   "replace-flags": {
-    "enabled": false,
-    "style": "4x3"
-   },
-   "highlight-range": false,
-   "range-extent": "nice",
-   "show-group-labels": true,
-   "label-alignment": "left",
-   "date-label-format": "YYYY",
-   "show-value-labels": true,
-   "value-label-format": "0,0.[00]",
-   "show-color-key": false,
-   "stack-color-legend": false,
-   "custom-grid-lines": "",
-   "tick-position": "top",
-   "custom-range": [
-    "",
-    ""
-   ],
-   "axis-label-format": null,
-   "reverse-order": false,
-   "group-by-column": false,
-   "text-annotations": [],
-   "range-annotations": []
-  },
-  "axes": {
-   "labels": {
-    "accepts": [
-     "text",
-     "date"
-    ]
-   },
-   "groups": {
-    "accepts": [
-     "text"
-    ],
-    "optional": true,
-    "overrideOptionalKey": "visualize.group-by-column"
-   },
-   "dots-multiple": {
-    "accepts": [
-     "number",
-     "date"
-    ],
-    "multiple": true
-   }
-  },
-  "title": "Dot plot",
-  "samples": 21
- },
- "d3-multiple-donuts": {
-  "visualize": {
-   "base-color": 0,
-   "color-category": {
-    "map": {},
-    "categoryLabels": {}
-   },
-   "color-by-column": false,
-   "pie_size": {
-    "inside_labels": 75
-   },
-   "slice_order": "descending",
-   "value-label-format": "0,0.[00]",
-   "show_percent": false,
-   "inside_labels": {
-    "enabled": true
-   },
-   "color_key": {
-    "enabled": true,
-    "position": "top",
-    "stack": false
-   },
-   "group": {
-    "num_slices": 5,
-    "text": null
-   },
-   "small_multiples": {
-    "min_col_grid_width": 120,
-    "group_value_label": {
-     "enabled": false,
-     "type": "total",
-     "total_text": null,
-     "single_selected_row": null
-    }
-   },
-   "donut_hole_size": 50,
-   "donut_center_label": {
-    "enabled": false,
-    "type": "total",
-    "total_text": null,
-    "single_selected_row": null
-   }
-  },
-  "axes": {
-   "labels": {
-    "accepts": [
-     "text",
-     "date"
-    ]
-   },
-   "slices": {
-    "accepts": [
-     "number"
-    ],
-    "multiple": true
-   }
-  },
-  "title": "multiple-donuts-title",
-  "samples": 14
- },
- "d3-arrow-plot": {
-  "visualize": {
-   "base-color": 0,
-   "color-by-column": false,
-   "color-category": {
-    "map": {},
-    "categoryLabels": {},
-    "categoryOrder": []
-   },
-   "replace-flags": {
-    "enabled": false,
-    "style": "4x3"
-   },
-   "thick-arrows": false,
-   "range-extent": "nice",
-   "show-group-labels": true,
-   "label-alignment": "left",
-   "date-label-format": "YYYY",
-   "show-value-labels": true,
-   "range-value-labels": "start",
-   "valueLabelFormatPercentage": "0.[0]%",
-   "value-label-format": "0,0.[00]",
-   "show-color-key": false,
-   "show-arrow-key": false,
-   "stack-color-legend": false,
-   "custom-grid-lines": "",
-   "tick-position": "bottom",
-   "custom-range": [
-    "",
-    ""
-   ],
-   "axis-label-format": null,
-   "sort-range": {
-    "enabled": false,
-    "by": "start"
-   },
-   "reverse-order": false,
-   "group-by-column": false,
-   "text-annotations": [],
-   "range-annotations": []
-  },
-  "axes": {
-   "labels": {
-    "accepts": [
-     "text",
-     "date"
-    ]
-   },
-   "groups": {
-    "accepts": [
-     "text"
-    ],
-    "optional": true,
-    "overrideOptionalKey": "visualize.group-by-column"
-   },
-   "start": {
-    "accepts": [
-     "number",
-     "date"
-    ],
-    "optional": false
-   },
-   "end": {
-    "accepts": [
-     "number",
-     "date"
-    ],
-    "optional": false
-   },
-   "colors": {
-    "accepts": [
-     "text",
-     "date"
-    ],
-    "optional": true,
-    "overrideOptionalKey": "visualize.color-by-column"
-   }
-  },
-  "title": "Arrow plot",
-  "samples": 15
- },
- "d3-donuts": {
-  "visualize": {
-   "base-color": 0,
-   "color-category": {
-    "map": {},
-    "categoryLabels": {}
-   },
-   "color-by-column": false,
-   "pie_size": {
-    "inside_labels": 75,
-    "outside_labels": 50
-   },
-   "slice_order": "descending",
-   "value-label-format": "0,0.[00]",
-   "show_percent": false,
-   "inside_labels": {
-    "enabled": true
-   },
-   "color_key": {
-    "enabled": true,
-    "position": "top",
-    "stack": false,
-    "label_values": false
-   },
-   "group": {
-    "num_slices": 5,
-    "text": null
-   },
-   "label_text_slices": true,
-   "label_values_slices": true,
-   "outside_labels": {
-    "enabled": false,
-    "edge": false,
-    "color": false
-   },
-   "donut_hole_size": 50,
-   "donut_center_label": {
-    "enabled": false,
-    "type": "total",
-    "total_text": null,
-    "single_selected_row": null,
-    "custom_text": null
-   }
-  },
-  "axes": {
-   "labels": {
-    "accepts": [
-     "text",
-     "date"
-    ]
-   },
-   "slices": {
-    "accepts": [
-     "number"
-    ],
-    "multiple": false
-   }
-  },
-  "title": "donuts-title",
-  "samples": 37
- },
- "dual-axis": {
-  "visualize": {
-   "custom-range-x": [
-    "",
-    ""
-   ],
-   "custom-range-y": [
-    "",
-    ""
-   ],
-   "custom-range-y2": [
-    "",
-    ""
-   ],
-   "custom-ticks-x": "",
-   "custom-ticks-y": "",
-   "custom-ticks-y2": "",
-   "x-grid": "off",
-   "rotate-labels": "auto",
-   "y-grid": "on",
-   "y2-grid": "on",
-   "y-grid-format": "auto",
-   "y2-grid-format": "auto",
-   "y-grid-labels": "auto",
-   "y2-grid-labels": "auto",
-   "useBaseColors": true,
-   "base-color": 0,
-   "color-category": {
-    "map": {},
-    "categoryLabels": {},
-    "excludeFromKey": []
-   },
-   "stack": true,
-   "stack-to-100": false,
-   "sort-areas": "keep",
-   "otherMarkType": "column",
-   "otherMarkAxis": "y",
-   "area-opacity": 0.5,
-   "bar-padding": 60,
-   "interpolation": "linear",
-   "interpolation-y2": "linear",
-   "dualYTicksAligned": false,
-   "proportionalYDomains": false,
-   "area-separator-lines": false,
-   "area-separator-color": 0,
-   "text-annotations": [],
-   "range-annotations": [],
-   "show-tooltips": true,
-   "showTooltipTitle": true,
-   "tooltip-number-format": null,
-   "tooltip-number-format-y2": null,
-   "tooltip-x-format": null,
-   "tooltipAutoHideNoData": true,
-   "value-labels-format": null,
-   "value-labels-format-y2": null,
-   "value-label-colors": true,
-   "value-label-colors-y2": true,
-   "valueLabels": {
-    "enabled": false,
-    "preventOverlap": true,
-    "placement": "outside"
-   },
-   "totalsLabels": false,
-   "show-color-key": true,
-   "legendSplit": "horizontal",
-   "legendSideKeys": true,
-   "hover-highlight": false,
-   "showYAxisTitles": false,
-   "axisTitleY": "",
-   "axisTitleY2": "",
-   "axisTitlesBaseColor": true,
-   "lines": {},
-   "plotHeightFixed": 300,
-   "plotHeightMode": "fixed",
-   "plotHeightRatio": 0.5
-  },
-  "axes": {
-   "x": {
-    "accepts": [
-     "text",
-     "date"
-    ]
-   },
-   "y": {
-    "accepts": [
-     "number"
-    ],
-    "multiple": true,
-    "preventMultipleUse": true
-   },
-   "y2": {
-    "accepts": [
-     "number"
-    ],
-    "multiple": true,
-    "greedy": true
-   }
-  },
-  "title": "dual-axis / title",
-  "samples": 2
- },
- "d3-multiple-pies": {
-  "visualize": {
-   "base-color": 0,
-   "color-category": {
-    "map": {},
-    "categoryLabels": {}
-   },
-   "color-by-column": false,
-   "pie_size": {
-    "inside_labels": 75
-   },
-   "slice_order": "descending",
-   "value-label-format": "0,0.[00]",
-   "show_percent": false,
-   "inside_labels": {
-    "enabled": true
-   },
-   "color_key": {
-    "enabled": true,
-    "position": "top",
-    "stack": false
-   },
-   "group": {
-    "num_slices": 5,
-    "text": null
-   },
-   "small_multiples": {
-    "min_col_grid_width": 120,
-    "group_value_label": {
-     "enabled": false,
-     "type": "total",
-     "total_text": null,
-     "single_selected_row": null
-    }
-   }
-  },
-  "axes": {
-   "labels": {
-    "accepts": [
-     "text",
-     "date"
-    ]
-   },
-   "slices": {
-    "accepts": [
-     "number"
-    ],
-    "multiple": true
-   }
-  },
-  "title": "multiple-pies-title",
-  "samples": 17
- },
- "d3-area": {
-  "visualize": {
-   "custom-range-x": [
-    "",
-    ""
-   ],
-   "custom-ticks-x": "",
-   "x-grid-format": "auto",
-   "x-grid": "off",
-   "custom-range-y": [
-    "",
-    ""
-   ],
-   "custom-ticks-y": "",
-   "y-grid-format": "0,0.[00]",
-   "y-grid": "on",
-   "y-grid-labels": "auto",
-   "y-grid-label-align": "left",
-   "base-color": 0,
-   "color-category": {
-    "map": {}
-   },
-   "area-opacity": 0.5,
-   "interpolation": "linear",
-   "sort-areas": "keep",
-   "stack-areas": true,
-   "stack-to-100": false,
-   "area-separator-lines": false,
-   "area-separator-color": 0,
-   "show-color-key": true,
-   "stack-color-legend": false,
-   "reverse-color-legend": false,
-   "show-tooltips": true,
-   "tooltip-x-format": null,
-   "tooltip-number-format": null,
-   "text-annotations": [],
-   "range-annotations": [],
-   "plotHeightFixed": 300,
-   "plotHeightRatio": 0.5,
-   "plotHeightMode": "fixed"
-  },
-  "axes": {
-   "x": {
-    "accepts": [
-     "text",
-     "date",
-     "number"
-    ]
-   },
-   "y": {
-    "accepts": [
-     "number"
-    ],
-    "multiple": true,
-    "greedy": true
-   }
-  },
-  "title": "d3-area / title",
-  "samples": 41
- },
- "d3-bars-split": {
-  "visualize": {
-   "background": true,
-   "rules": false,
-   "thick": false,
-   "base-color": 0,
-   "color-by-column": false,
-   "color-category": {
-    "map": {},
-    "categoryLabels": {},
-    "categoryOrder": []
-   },
-   "replace-flags": {
-    "enabled": false,
-    "style": "4x3"
-   },
-   "independent-scales": false,
-   "space-between-cols": 10,
-   "mirror-bars": false,
-   "show-group-labels": true,
-   "compact-group-labels": false,
-   "label-alignment": "left",
-   "date-label-format": "YYYY",
-   "show-value-labels": true,
-   "value-label-alignment": "left",
-   "value-label-format": "0,0.[00]",
-   "show-color-key": false,
-   "stack-color-legend": false,
-   "tick-position": "top",
-   "custom-range": [
-    "",
-    ""
-   ],
-   "sort-bars": false,
-   "reverse-order": false,
-   "group-by-column": false,
-   "text-annotations": [],
-   "range-annotations": []
-  },
-  "axes": {
-   "labels": {
-    "accepts": [
-     "text",
-     "date"
-    ]
-   },
-   "groups": {
-    "accepts": [
-     "text"
-    ],
-    "optional": true,
-    "overrideOptionalKey": "visualize.group-by-column"
-   },
-   "bars-multiple": {
-    "accepts": [
-     "number"
-    ],
-    "multiple": true
-   },
-   "colors": {
-    "accepts": [
-     "text",
-     "date"
-    ],
-    "optional": true
-   }
-  },
-  "title": "Split bars",
-  "samples": 69
+  "samples": 598
  },
  "d3-maps-symbols": {
   "visualize": {
@@ -1554,7 +1057,120 @@
    }
   },
   "title": "vis-d3-maps / symbol map",
-  "samples": 122
+  "samples": 94
+ },
+ "d3-multiple-donuts": {
+  "visualize": {
+   "base-color": 0,
+   "color-category": {
+    "map": {},
+    "categoryLabels": {}
+   },
+   "color-by-column": false,
+   "pie_size": {
+    "inside_labels": 75
+   },
+   "slice_order": "descending",
+   "value-label-format": "0,0.[00]",
+   "show_percent": false,
+   "inside_labels": {
+    "enabled": true
+   },
+   "color_key": {
+    "enabled": true,
+    "position": "top",
+    "stack": false
+   },
+   "group": {
+    "num_slices": 5,
+    "text": null
+   },
+   "small_multiples": {
+    "min_col_grid_width": 120,
+    "group_value_label": {
+     "enabled": false,
+     "type": "total",
+     "total_text": null,
+     "single_selected_row": null
+    }
+   },
+   "donut_hole_size": 50,
+   "donut_center_label": {
+    "enabled": false,
+    "type": "total",
+    "total_text": null,
+    "single_selected_row": null
+   }
+  },
+  "axes": {
+   "labels": {
+    "accepts": [
+     "text",
+     "date"
+    ]
+   },
+   "slices": {
+    "accepts": [
+     "number"
+    ],
+    "multiple": true
+   }
+  },
+  "title": "multiple-donuts-title",
+  "samples": 12
+ },
+ "d3-multiple-pies": {
+  "visualize": {
+   "base-color": 0,
+   "color-category": {
+    "map": {},
+    "categoryLabels": {}
+   },
+   "color-by-column": false,
+   "pie_size": {
+    "inside_labels": 75
+   },
+   "slice_order": "descending",
+   "value-label-format": "0,0.[00]",
+   "show_percent": false,
+   "inside_labels": {
+    "enabled": true
+   },
+   "color_key": {
+    "enabled": true,
+    "position": "top",
+    "stack": false
+   },
+   "group": {
+    "num_slices": 5,
+    "text": null
+   },
+   "small_multiples": {
+    "min_col_grid_width": 120,
+    "group_value_label": {
+     "enabled": false,
+     "type": "total",
+     "total_text": null,
+     "single_selected_row": null
+    }
+   }
+  },
+  "axes": {
+   "labels": {
+    "accepts": [
+     "text",
+     "date"
+    ]
+   },
+   "slices": {
+    "accepts": [
+     "number"
+    ],
+    "multiple": true
+   }
+  },
+  "title": "multiple-pies-title",
+  "samples": 11
  },
  "d3-pies": {
   "visualize": {
@@ -1607,7 +1223,626 @@
    }
   },
   "title": "pies-title",
-  "samples": 33
+  "samples": 25
+ },
+ "d3-range-plot": {
+  "visualize": {
+   "base-color": 0,
+   "base-color2": 3,
+   "replace-flags": {
+    "enabled": false,
+    "style": "4x3"
+   },
+   "range-color": "fixed",
+   "fixed-range-color": "#cccccc",
+   "range-ends": {
+    "enabled": true,
+    "shape": "circle"
+   },
+   "highlight-range": false,
+   "range-extent": "nice",
+   "show-group-labels": true,
+   "label-alignment": "left",
+   "date-label-format": "YYYY",
+   "show-value-labels": true,
+   "range-value-labels": "start",
+   "valueLabelFormatPercentage": "0.[0]%",
+   "value-label-format": "0,0.[00]",
+   "show-color-key": false,
+   "legendType": "labelFirstRange",
+   "custom-grid-lines": "",
+   "tick-position": "bottom",
+   "custom-range": [
+    "",
+    ""
+   ],
+   "axis-label-format": null,
+   "sort-range": {
+    "enabled": false,
+    "by": "start"
+   },
+   "reverse-order": false,
+   "group-by-column": false,
+   "text-annotations": [],
+   "range-annotations": []
+  },
+  "axes": {
+   "labels": {
+    "accepts": [
+     "text",
+     "date"
+    ]
+   },
+   "groups": {
+    "accepts": [
+     "text"
+    ],
+    "optional": true,
+    "overrideOptionalKey": "visualize.group-by-column"
+   },
+   "start": {
+    "accepts": [
+     "number",
+     "date"
+    ],
+    "optional": false
+   },
+   "end": {
+    "accepts": [
+     "number",
+     "date"
+    ],
+    "optional": false
+   }
+  },
+  "title": "Range plot",
+  "samples": 36
+ },
+ "d3-scatter-plot": {
+  "visualize": {
+   "x-format": "auto",
+   "x-pos": "bottom",
+   "x-grid-lines": "on",
+   "x-axis": {
+    "log": false,
+    "range": [
+     "",
+     ""
+    ],
+    "ticks": []
+   },
+   "y-format": "auto",
+   "y-pos": "left",
+   "y-grid-lines": "on",
+   "y-axis": {
+    "log": false,
+    "range": [
+     "",
+     ""
+    ],
+    "ticks": []
+   },
+   "base-color": 0,
+   "color-by-column": false,
+   "color-category": {
+    "map": {},
+    "palette": [],
+    "categoryOrder": [],
+    "categoryLabels": {}
+   },
+   "show-color-key": false,
+   "stack-color-legend": false,
+   "opacity": 1,
+   "outlines": false,
+   "color-outline": "#fff",
+   "size": "fixed",
+   "max-size": 10,
+   "responsive-symbol-size": false,
+   "fixed-size": 5,
+   "shape-size-version": 1,
+   "shape": "fixed",
+   "fixed-symbol": "symbolCircle",
+   "symbol": {},
+   "regression": false,
+   "regression-method": "linear",
+   "custom-line": {
+    "pt-from": [
+     "",
+     ""
+    ],
+    "pt-to": [
+     "",
+     ""
+    ],
+    "unlimited": false
+   },
+   "label-format": "auto",
+   "auto-labels": true,
+   "add-labels": [],
+   "highlight-labeled": true,
+   "tooltip": {
+    "enabled": true,
+    "title": "",
+    "body": "",
+    "sticky": false
+   },
+   "custom-lines": "",
+   "text-annotations": [],
+   "range-annotations": [],
+   "show-size-legend": false,
+   "size-legend-position": "above",
+   "size-legend-type": "stacked",
+   "size-legend-values-setting": "auto",
+   "size-legend-values": null,
+   "size-legend-title-enabled": true,
+   "size-legend-title": null,
+   "size-legend-title-position": "left",
+   "size-legend-title-width": 200,
+   "size-legend-label-format": "auto",
+   "size-legend-label-position": "right",
+   "legend-offset-x": 0,
+   "legend-offset-y": 0,
+   "hover-highlight": true,
+   "plotHeightMode": "fixed",
+   "plotHeightFixed": 300,
+   "plotHeightRatio": 0.5
+  },
+  "axes": {
+   "x": {
+    "accepts": [
+     "number",
+     "date"
+    ],
+    "prefers": "number"
+   },
+   "y": {
+    "accepts": [
+     "number",
+     "date"
+    ],
+    "prefers": "number"
+   },
+   "labels": {
+    "accepts": [
+     "text",
+     "date",
+     "number"
+    ],
+    "optional": true,
+    "prefers": "text",
+    "preferred": "^(label|name|title)"
+   },
+   "size": {
+    "accepts": [
+     "number"
+    ],
+    "optional": true
+   },
+   "shape": {
+    "accepts": [
+     "text"
+    ],
+    "optional": true
+   },
+   "color": {
+    "accepts": [
+     "text"
+    ],
+    "optional": true,
+    "overrideOptionalKey": "visualize.color-by-column"
+   }
+  },
+  "title": "scatter plot",
+  "samples": 83
+ },
+ "dual-axis": {
+  "visualize": {
+   "custom-range-x": [
+    "",
+    ""
+   ],
+   "custom-range-y": [
+    "",
+    ""
+   ],
+   "custom-range-y2": [
+    "",
+    ""
+   ],
+   "custom-ticks-x": "",
+   "custom-ticks-y": "",
+   "custom-ticks-y2": "",
+   "x-grid": "off",
+   "rotate-labels": "auto",
+   "y-grid": "on",
+   "y2-grid": "on",
+   "y-grid-format": "auto",
+   "y2-grid-format": "auto",
+   "y-grid-labels": "auto",
+   "y2-grid-labels": "auto",
+   "useBaseColors": true,
+   "base-color": 0,
+   "color-category": {
+    "map": {},
+    "categoryLabels": {},
+    "excludeFromKey": []
+   },
+   "stack": true,
+   "stack-to-100": false,
+   "sort-areas": "keep",
+   "otherMarkType": "column",
+   "otherMarkAxis": "y",
+   "area-opacity": 0.5,
+   "bar-padding": 60,
+   "interpolation": "linear",
+   "interpolation-y2": "linear",
+   "dualYTicksAligned": false,
+   "proportionalYDomains": false,
+   "area-separator-lines": false,
+   "area-separator-color": 0,
+   "text-annotations": [],
+   "range-annotations": [],
+   "show-tooltips": true,
+   "showTooltipTitle": true,
+   "tooltip-number-format": null,
+   "tooltip-number-format-y2": null,
+   "tooltip-x-format": null,
+   "tooltipAutoHideNoData": true,
+   "value-labels-format": null,
+   "value-labels-format-y2": null,
+   "value-label-colors": true,
+   "value-label-colors-y2": true,
+   "valueLabels": {
+    "enabled": false,
+    "preventOverlap": true,
+    "placement": "outside"
+   },
+   "totalsLabels": false,
+   "show-color-key": true,
+   "legendSplit": "horizontal",
+   "legendSideKeys": true,
+   "hover-highlight": false,
+   "showYAxisTitles": false,
+   "axisTitleY": "",
+   "axisTitleY2": "",
+   "axisTitlesBaseColor": true,
+   "lines": {},
+   "plotHeightFixed": 300,
+   "plotHeightMode": "fixed",
+   "plotHeightRatio": 0.5
+  },
+  "axes": {
+   "x": {
+    "accepts": [
+     "text",
+     "date"
+    ]
+   },
+   "y": {
+    "accepts": [
+     "number"
+    ],
+    "multiple": true,
+    "preventMultipleUse": true
+   },
+   "y2": {
+    "accepts": [
+     "number"
+    ],
+    "multiple": true,
+    "greedy": true
+   }
+  },
+  "title": "dual-axis / title",
+  "samples": 2
+ },
+ "election-donut-chart": {
+  "visualize": {
+   "base-color": 0,
+   "number-format": "0,0.[00]",
+   "sort-values": true,
+   "color-category": {
+    "map": {}
+   },
+   "group": {
+    "num_slices": 5,
+    "text": null
+   },
+   "label_text_slices": true,
+   "label_values_slices": true,
+   "color_key": {
+    "enabled": false,
+    "stack": false,
+    "label_values": false
+   }
+  },
+  "axes": {
+   "labels": {
+    "accepts": [
+     "text",
+     "date"
+    ]
+   },
+   "slices": {
+    "accepts": [
+     "number"
+    ],
+    "multiple": true
+   }
+  },
+  "title": "election-donut",
+  "samples": 7
+ },
+ "grouped-column-chart": {
+  "visualize": {
+   "base-color": 0,
+   "color-category": {
+    "map": {},
+    "categoryOrder": [],
+    "categoryLabels": {},
+    "excludeFromKey": []
+   },
+   "custom-range": [
+    "",
+    ""
+   ],
+   "custom-ticks": "",
+   "grid-lines": "show",
+   "grid-lines-x": {
+    "enabled": false,
+    "type": "ticks"
+   },
+   "plotHeightFixed": 300,
+   "plotHeightMode": "fixed",
+   "plotHeightRatio": 0.5,
+   "range-annotations": [],
+   "reverse-order": false,
+   "rotate-labels": "auto",
+   "show-color-key": false,
+   "sort-by": "first",
+   "sort-values": false,
+   "stack-color-legend": false,
+   "text-annotations": [],
+   "valueLabels": {
+    "enabled": true,
+    "preventOverlap": true,
+    "format": null,
+    "placement": "outside",
+    "show": "hover"
+   },
+   "xGridAlignment": "baseline",
+   "y-grid-format": "0,0.[00]",
+   "yAxisLabels": {
+    "enabled": true,
+    "placement": "outside",
+    "alignment": "left"
+   },
+   "color-by-column": false,
+   "color-key": true,
+   "series-padding": 60
+  },
+  "axes": {
+   "labels": {
+    "accepts": [
+     "text",
+     "date"
+    ]
+   },
+   "columns": {
+    "accepts": [
+     "number"
+    ],
+    "multiple": true
+   }
+  },
+  "title": "Grouped Column Chart",
+  "samples": 49
+ },
+ "locator-map": {
+  "visualize": {},
+  "title": "Locator Maps",
+  "samples": 195
+ },
+ "multiple-columns": {
+  "visualize": {
+   "base-color": 0,
+   "bar-padding": 60,
+   "custom-range-y": [
+    "",
+    ""
+   ],
+   "custom-ticks-y": "",
+   "gridLayout": "fixedCount",
+   "gridColumnCount": 4,
+   "gridColumnCountMobile": 2,
+   "gridColumnMinWidth": 200,
+   "gridRowHeightMode": "fixed",
+   "gridRowHeightFixed": 140,
+   "gridRowHeightRatio": 1,
+   "y-grid-format": "auto",
+   "y-grid": "on",
+   "y-grid-labels": "inside",
+   "y-grid-label-align": "left",
+   "xGridLabelAllColumns": false,
+   "yGridLabelAllColumns": false,
+   "custom-range-x": [
+    "",
+    ""
+   ],
+   "custom-ticks-x": "",
+   "x-grid-format": "auto",
+   "x-grid": "off",
+   "x-grid-labels": "on",
+   "rotate-labels": "auto",
+   "sort": {
+    "enabled": false,
+    "reverse": false,
+    "by": "end"
+   },
+   "colorPanelTitles": false,
+   "text-annotations": [],
+   "range-annotations": [],
+   "panelSortIndexes": {},
+   "negativeColor": {
+    "enabled": false,
+    "value": null
+   },
+   "reverse-order": false,
+   "panels": {},
+   "color-by-column": false,
+   "color-category": {
+    "map": {},
+    "categoryLabels": {},
+    "categoryOrder": [],
+    "excludeFromKey": []
+   },
+   "show-color-key": false,
+   "stack-color-legend": false,
+   "valueLabels": {
+    "enabled": false,
+    "format": null,
+    "placement": "outside",
+    "preventOverlap": true
+   },
+   "show-tooltips": true,
+   "syncMultipleTooltips": true,
+   "tooltip-number-format": null,
+   "tooltip-x-format": null,
+   "highlights": [],
+   "xGridAlignment": "baseline",
+   "independentYScales": {
+    "enabled": false,
+    "rounded": true
+   },
+   "independentYScalesRounded": true,
+   "overlays": []
+  },
+  "axes": {
+   "x": {
+    "accepts": [
+     "text",
+     "date"
+    ]
+   },
+   "y": {
+    "accepts": [
+     "number"
+    ],
+    "multiple": true,
+    "greedy": true
+   },
+   "colors": {
+    "accepts": [
+     "text",
+     "date"
+    ],
+    "optional": true,
+    "overrideOptionalKey": "visualize.color-by-column"
+   }
+  },
+  "title": "multiple-columns / title",
+  "samples": 41
+ },
+ "multiple-lines": {
+  "visualize": {
+   "base-color": 0,
+   "custom-range-y": [
+    "",
+    ""
+   ],
+   "custom-ticks-y": "",
+   "gridLayout": "fixedCount",
+   "gridColumnCount": 4,
+   "gridColumnCountMobile": 2,
+   "gridColumnMinWidth": 200,
+   "gridRowHeightMode": "fixed",
+   "gridRowHeightFixed": 140,
+   "gridRowHeightRatio": 1,
+   "independentYScales": {
+    "enabled": false,
+    "rounded": true,
+    "extendToZero": false
+   },
+   "independentYScalesRounded": true,
+   "interpolation": "linear",
+   "xGridLabelAllColumns": false,
+   "y-grid-format": "auto",
+   "y-grid": "on",
+   "y-grid-labels": "inside",
+   "y-grid-label-align": "left",
+   "yGridLabelAllColumns": false,
+   "show-tooltips": true,
+   "syncMultipleTooltips": true,
+   "tooltip-number-format": null,
+   "tooltip-x-format": null,
+   "custom-range-x": [
+    "",
+    ""
+   ],
+   "custom-ticks-x": "",
+   "x-grid-format": "auto",
+   "x-grid": "off",
+   "scale-y": "linear",
+   "custom-area-fills": [],
+   "areaFill": {
+    "enabled": false,
+    "opacity": 0.3,
+    "colorNegative": "#E31A1C",
+    "to": "--zero-baseline--",
+    "useLineColor": false,
+    "useMixedColors": false
+   },
+   "sort": {
+    "enabled": false,
+    "reverse": false,
+    "by": "end",
+    "series": null
+   },
+   "lines": {},
+   "panels": {},
+   "symbols": {
+    "enabled": false,
+    "on": "both",
+    "size": 3.5,
+    "opacity": 1,
+    "shape": "circle",
+    "style": "fill",
+    "onRepeatedLines": true
+   },
+   "colorPanelTitles": false,
+   "panelSortIndexes": {},
+   "text-annotations": [],
+   "range-annotations": [],
+   "color-category": {
+    "map": {}
+   },
+   "datasetType": "wide",
+   "stack-color-legend": false
+  },
+  "axes": {
+   "x": {
+    "accepts": [
+     "text",
+     "date",
+     "number"
+    ]
+   },
+   "y": {
+    "accepts": [
+     "number"
+    ],
+    "multiple": true,
+    "greedy": true
+   },
+   "groups": {
+    "accepts": [
+     "text"
+    ],
+    "optional": true
+   }
+  },
+  "title": "multiple-lines / title",
+  "samples": 32
  },
  "stacked-column-chart": {
   "visualize": {
@@ -1684,306 +1919,85 @@
    }
   },
   "title": "Stacked Column Chart",
-  "samples": 57
+  "samples": 52
  },
- "multiple-lines": {
+ "tables": {
   "visualize": {
-   "base-color": 0,
-   "custom-range-y": [
-    "",
-    ""
-   ],
-   "custom-ticks-y": "",
-   "gridLayout": "fixedCount",
-   "gridColumnCount": 4,
-   "gridColumnCountMobile": 2,
-   "gridColumnMinWidth": 200,
-   "gridRowHeightMode": "fixed",
-   "gridRowHeightFixed": 140,
-   "gridRowHeightRatio": 1,
-   "independentYScales": false,
-   "independentYScalesRounded": true,
-   "interpolation": "linear",
-   "xGridLabelAllColumns": false,
-   "y-grid-format": "auto",
-   "y-grid": "on",
-   "y-grid-labels": "inside",
-   "y-grid-label-align": "left",
-   "yGridLabelAllColumns": false,
-   "show-tooltips": true,
-   "syncMultipleTooltips": true,
-   "tooltip-number-format": null,
-   "tooltip-x-format": null,
-   "custom-range-x": [
-    "",
-    ""
-   ],
-   "custom-ticks-x": "",
-   "x-grid-format": "auto",
-   "x-grid": "off",
-   "scale-y": "linear",
-   "custom-area-fills": [],
-   "areaFill": {
-    "enabled": false,
-    "opacity": 0.3,
-    "colorNegative": "#E31A1C",
-    "to": "--zero-baseline--",
-    "useLineColor": false,
-    "useMixedColors": false
+   "columns": {},
+   "perPage": 20,
+   "pagination": {
+    "enabled": true,
+    "position": "top"
    },
-   "sort": {
+   "compactMode": false,
+   "rows": {},
+   "showRank": false,
+   "searchable": false,
+   "showHeader": true,
+   "sortTable": false,
+   "sortDirection": "desc",
+   "striped": false,
+   "mobileFallback": false,
+   "markdown": false,
+   "mergeEmptyCells": false,
+   "firstRowIsHeader": false,
+   "noHeader": false,
+   "firstColumnIsSticky": false,
+   "header": {
+    "style": {
+     "bold": true,
+     "italic": false,
+     "fontSize": 1.1
+    },
+    "borderTop": "none",
+    "borderTopColor": "#333333",
+    "borderBottom": "2px",
+    "borderBottomColor": "#333333"
+   },
+   "heatmap": {
+    "map": {},
+    "mode": "continuous",
+    "stops": "equidistant",
+    "interpolation": "equidistant",
+    "colors": [],
+    "palette": 0,
+    "rangeMin": "",
+    "rangeMax": "",
+    "stopCount": 5,
+    "customStops": [],
+    "rangeCenter": "",
+    "categoryOrder": [],
+    "categoryLabels": {},
+    "hideValues": false,
+    "valueTooltips": false
+   },
+   "legend": {
     "enabled": false,
     "reverse": false,
-    "by": "end",
-    "series": null
-   },
-   "lines": {},
-   "panels": {},
-   "symbols": {
-    "enabled": false,
-    "on": "both",
-    "size": 3.5,
-    "opacity": 1,
-    "shape": "circle",
-    "style": "fill",
-    "onRepeatedLines": true
-   },
-   "colorPanelTitles": false,
-   "panelSortIndexes": {},
-   "text-annotations": [],
-   "range-annotations": [],
-   "color-category": {
-    "map": {}
-   },
-   "datasetType": "auto",
-   "stack-color-legend": false
+    "interactive": false,
+    "titleEnabled": false,
+    "title": "",
+    "size": 170,
+    "labels": "ranges",
+    "position": "above",
+    "labelMin": "low",
+    "labelCenter": "medium",
+    "labelMax": "high",
+    "customLabels": [],
+    "hideItems": []
+   }
   },
   "axes": {
-   "x": {
+   "columns": {
     "accepts": [
      "text",
      "date",
-     "number"
-    ]
-   },
-   "y": {
-    "accepts": [
-     "number"
-    ],
-    "multiple": true,
-    "greedy": true
-   },
-   "groups": {
-    "accepts": [
-     "text"
-    ],
-    "optional": true
-   }
-  },
-  "title": "multiple-lines / title",
-  "samples": 42
- },
- "multiple-columns": {
-  "visualize": {
-   "base-color": 0,
-   "bar-padding": 60,
-   "custom-range-y": [
-    "",
-    ""
-   ],
-   "custom-ticks-y": "",
-   "gridLayout": "fixedCount",
-   "gridColumnCount": 4,
-   "gridColumnCountMobile": 2,
-   "gridColumnMinWidth": 200,
-   "gridRowHeightMode": "fixed",
-   "gridRowHeightFixed": 140,
-   "gridRowHeightRatio": 1,
-   "y-grid-format": "auto",
-   "y-grid": "on",
-   "y-grid-labels": "inside",
-   "y-grid-label-align": "left",
-   "xGridLabelAllColumns": false,
-   "yGridLabelAllColumns": false,
-   "custom-range-x": [
-    "",
-    ""
-   ],
-   "custom-ticks-x": "",
-   "x-grid-format": "auto",
-   "x-grid": "off",
-   "x-grid-labels": "on",
-   "rotate-labels": "auto",
-   "sort": {
-    "enabled": false,
-    "reverse": false,
-    "by": "end"
-   },
-   "colorPanelTitles": false,
-   "text-annotations": [],
-   "range-annotations": [],
-   "panelSortIndexes": {},
-   "negativeColor": {
-    "enabled": false,
-    "value": null
-   },
-   "reverse-order": false,
-   "panels": {},
-   "color-by-column": false,
-   "color-category": {
-    "map": {},
-    "categoryLabels": {},
-    "categoryOrder": [],
-    "excludeFromKey": []
-   },
-   "show-color-key": false,
-   "stack-color-legend": false,
-   "valueLabels": {
-    "enabled": false,
-    "format": null,
-    "placement": "outside",
-    "preventOverlap": true
-   },
-   "show-tooltips": true,
-   "syncMultipleTooltips": true,
-   "tooltip-number-format": null,
-   "tooltip-x-format": null,
-   "highlights": [],
-   "xGridAlignment": "baseline",
-   "independentYScales": false,
-   "independentYScalesRounded": true,
-   "overlays": []
-  },
-  "axes": {
-   "x": {
-    "accepts": [
-     "text",
-     "date"
-    ]
-   },
-   "y": {
-    "accepts": [
-     "number"
-    ],
-    "multiple": true,
-    "greedy": true
-   },
-   "colors": {
-    "accepts": [
-     "text",
-     "date"
-    ],
-    "optional": true,
-    "overrideOptionalKey": "visualize.color-by-column"
-   }
-  },
-  "title": "multiple-columns / title",
-  "samples": 52
- },
- "d3-bars-bullet": {
-  "visualize": {
-   "block-labels": false,
-   "background": false,
-   "rules": false,
-   "thick": false,
-   "thick-arrows": false,
-   "show-value-labels": true,
-   "show-category-labels": true,
-   "show-group-labels": true,
-   "value-label-visibility": "always",
-   "value-label-alignment": "left",
-   "value-label-format": "0,0.[00]",
-   "date-label-format": "YYYY",
-   "swap-labels": false,
-   "label-alignment": "left",
-   "compact-group-labels": false,
-   "show-color-key": true,
-   "stack-color-legend": false,
-   "sort-bars": false,
-   "reverse-order": false,
-   "custom-grid-lines": "",
-   "force-grid": false,
-   "tick-position": "top",
-   "custom-range": [
-    "",
-    ""
-   ],
-   "base-color": 0,
-   "range-extent": "nice",
-   "color-by-column": false,
-   "color-category": {
-    "map": {},
-    "palette": [],
-    "categoryOrder": [],
-    "categoryLabels": {}
-   },
-   "group-by-column": false,
-   "replace-flags": {
-    "enabled": false,
-    "style": "4x3"
-   },
-   "text-annotations": [],
-   "range-annotations": [],
-   "base-color2": 1
-  },
-  "axes": {
-   "labels": {
-    "accepts": [
-     "text",
-     "date"
-    ]
-   },
-   "groups": {
-    "accepts": [
-     "text"
-    ],
-    "optional": true,
-    "overrideOptionalKey": "visualize.group-by-column"
-   },
-   "bars": {
-    "accepts": [
-     "number"
-    ],
-    "multiple": false
-   },
-   "bars2": {
-    "accepts": [
-     "number"
-    ],
-    "multiple": false
-   }
-  },
-  "title": "Bullet bars",
-  "samples": 7
- },
- "election-donut-chart": {
-  "visualize": {
-   "base-color": 0,
-   "number-format": "0,0.[00]",
-   "sort-values": true,
-   "color-category": {
-    "map": {}
-   },
-   "group": {
-    "num_slices": 5,
-    "text": null
-   }
-  },
-  "axes": {
-   "labels": {
-    "accepts": [
-     "text",
-     "date"
-    ]
-   },
-   "slices": {
-    "accepts": [
      "number"
     ],
     "multiple": true
    }
   },
-  "title": "election-donut",
-  "samples": 8
+  "title": "table",
+  "samples": 301
  }
 }
