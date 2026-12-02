@@ -80,6 +80,9 @@ keeps its id and gets the status `fixed upstream` or `cannot reproduce`.
 3. If the server works around it, name the place in **Server handling** with its path.
 4. Run `npx vitest run test/unit/datawrapper-notes.test.ts`.
 
+New candidates come from live tests, the blog research (`research/blog/`) and the River scan
+(`npm run river-scan`, `research/river/README.md`), which reads public charts without quota.
+
 ## Checking entries live
 
 Live checks cost API quota (500 creates, 1,000 publishes, 3,000 exports per workspace and month).

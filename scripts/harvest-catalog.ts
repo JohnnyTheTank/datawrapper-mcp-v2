@@ -12,8 +12,9 @@
  * Read-only: it uses GET /v3/river (no quota) and the public CDN embed pages.
  */
 import { writeFileSync } from "node:fs";
+import { fetchEmbedJson, riverPage } from "./lib/dw-read.js";
 
-const TOKEN = process.env.DATAWRAPPER_API_KEY;
+const TOKEN = process.env.DATAWRAPPER_API_KEY ?? "";
 if (!TOKEN) throw new Error("DATAWRAPPER_API_KEY is required");
 const MAX = Number(process.argv[2] ?? 2500);
 const CONCURRENCY = 6;
@@ -63,41 +64,11 @@ function record(type: string, path: string, value: unknown, chartId: string, dep
   }
 }
 
-async function fetchEmbedJson(id: string): Promise<any | undefined> {
-  let url = `https://datawrapper.dwcdn.net/${id}/`;
-  for (let hop = 0; hop < 3; hop++) {
-    const res = await fetch(url);
-    if (!res.ok) return undefined;
-    const html = await res.text();
-    const redirect = html.match(/url=(https:\/\/datawrapper\.dwcdn\.net\/[A-Za-z0-9]{5}\/\d+\/)/);
-    if (redirect && html.length < 2000) {
-      url = redirect[1]!;
-      continue;
-    }
-    const m = html.match(/JSON\.parse\("((?:[^"\\]|\\.)*)"\)/);
-    if (!m) return undefined;
-    try {
-      return JSON.parse(JSON.parse(`"${m[1]}"`));
-    } catch {
-      return undefined;
-    }
-  }
-  return undefined;
-}
-
-async function riverPage(offset: number): Promise<{ id: string }[]> {
-  const res = await fetch(`https://api.datawrapper.de/v3/river?limit=100&offset=${offset}`, {
-    headers: { Authorization: `Bearer ${TOKEN}` },
-  });
-  if (!res.ok) throw new Error(`river ${res.status}`);
-  return ((await res.json()) as { list: { id: string }[] }).list;
-}
-
 async function main() {
   let processed = 0;
   let offset = 0;
   while (processed < MAX) {
-    const page = await riverPage(offset);
+    const page = (await riverPage(TOKEN, offset)).list;
     if (page.length === 0) break;
     offset += page.length;
     const queue = [...page];

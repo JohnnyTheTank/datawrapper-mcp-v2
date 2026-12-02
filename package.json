@@ -49,6 +49,7 @@
     "coverage": "vitest run --coverage",
     "e2e": "vitest run --config vitest.e2e.config.ts",
     "river-benchmark": "tsx scripts/river-benchmark.ts",
+    "river-scan": "tsx scripts/river-scan.ts",
     "stats": "node scripts/collect-stats.ts dashboard",
     "inspect": "npx @modelcontextprotocol/inspector node dist/index.js",
     "prepublishOnly": "npm run build"

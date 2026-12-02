@@ -184,7 +184,7 @@ color-blindness check.
 ### F-016 Not verified: vignettes, areas below map features, marker toggles, KML, PDF border, embed `patch()`
 
 - **Area:** maps · **Verified:** unverified · **Effort:** — · **Priority:** —
-- **Evidence:** No key found in the option snapshot or in chart metadata (locator markers of foreign charts are not readable via the API; the published HTML is compiled). Needs a map made in the editor, or a published chart in a browser for `vis.patch()`.
+- **Evidence:** No key found in the option snapshot or in chart metadata. Locator markers of foreign maps are not readable via the API, but they are public at `<publicUrl>dataset.json` (2026-12-02, see API-007 and API-013 in `docs/datawrapper/api-gaps.md`): five of these articles' maps show no vignette or toggle key there. Needs a map made in the editor, or a published chart in a browser for `vis.patch()`.
 - **Today:** —
 - **Proposal:** No change until a reference chart exists. Ask for one editor-made locator map with a vignette, a colored icon background and a custom icon.
 - **Sources:** `animated-vignette-in-locatormaps`, `biking-routes-berlin`, `choropleth-symbol-maps-easier-faster-better-looking`, `how-to-make-animated-charts`, `improvements-spring-2022`, `land-use-animal-agriculture`, `locator-map-vignettes-buffer-water-lines`, `locator-maps-callout-lines-swoopy-arrows`, `locatormap-highlight-regions`, `locatormaps-import`, `new-locator-map-marker-editor`, `weekly-chart-coronavirus`, `year-2020-at-datawrapper`

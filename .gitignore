@@ -13,4 +13,5 @@ geoip/
 .scratch/
 .claude/worktrees/
 research/blog/.cache/
+research/river/.cache/
 build/

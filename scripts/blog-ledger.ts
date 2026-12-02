@@ -12,8 +12,8 @@
  * `charts` needs DATAWRAPPER_API_KEY (env or .env); it only reads (GET /v3/charts/{id}), no quota.
  */
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { checkVisualize } from "../src/catalog/options.js";
-import { getChartType } from "../src/catalog/registry.js";
+import { type Chart, summarize } from "./lib/chart-checks.js";
+import { get as fetchGet, pool, sleep, token } from "./lib/dw-read.js";
 
 const DIR = "research/blog";
 const LEDGER = `${DIR}/articles.jsonl`;
@@ -51,21 +51,8 @@ const TIERS: Record<string, number> = {
 const SKIP_NOTE = "skipped by rule: link round-up, team news or book club — no product content";
 const NO_ARTICLE = new Set(["category", "about-us", "newsletter", "posts"]);
 
-const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
-
-async function get(url: string, headers: Record<string, string> = {}): Promise<string | undefined> {
-  for (let attempt = 0; attempt < 3; attempt++) {
-    try {
-      const res = await fetch(url, { headers: { "User-Agent": UA, ...headers } });
-      if (res.ok) return await res.text();
-      if (res.status < 500 && res.status !== 429) return undefined;
-    } catch {
-      // network error: retry
-    }
-    await sleep(1500 * (attempt + 1));
-  }
-  return undefined;
-}
+const get = (url: string, headers: Record<string, string> = {}) =>
+  fetchGet(url, { "User-Agent": UA, ...headers });
 
 function load(): Map<string, Entry> {
   const map = new Map<string, Entry>();
@@ -175,15 +162,6 @@ function extract(html: string): { title: string; date: string; text: string; cha
   return { title, date, text, charts };
 }
 
-async function pool<T>(items: T[], size: number, work: (item: T) => Promise<void>): Promise<void> {
-  let next = 0;
-  await Promise.all(
-    Array.from({ length: size }, async () => {
-      while (next < items.length) await work(items[next++]!);
-    }),
-  );
-}
-
 async function fetchArticles(maxTier: number): Promise<void> {
   mkdirSync(CACHE, { recursive: true });
   const map = load();
@@ -212,60 +190,6 @@ async function fetchArticles(maxTier: number): Promise<void> {
   }
   save(map);
   console.log(`${done} fetched, ${failed} failed, ${todo.length - done - failed} left`);
-}
-
-function token(): string {
-  const t =
-    process.env.DATAWRAPPER_API_KEY ??
-    (existsSync(".env")
-      ? readFileSync(".env", "utf8")
-          .match(/^DATAWRAPPER_API_KEY=(.+)$/m)?.[1]
-          ?.trim()
-      : undefined);
-  if (!t) throw new Error("DATAWRAPPER_API_KEY is required (env or .env)");
-  return t;
-}
-
-interface Chart {
-  type: string;
-  title?: string;
-  lastModifiedAt?: string;
-  metadata?: {
-    visualize?: Record<string, unknown>;
-    describe?: Record<string, unknown>;
-    data?: Record<string, unknown>;
-  };
-}
-
-/** Per chart: type, option keys the catalog does not know, and techniques worth a closer look. */
-function summarize(id: string, chart: Chart) {
-  const vis = chart.metadata?.visualize ?? {};
-  const known = getChartType(chart.type);
-  const check = known ? checkVisualize(chart.type, vis) : undefined;
-  const unknownKeys = (check?.warnings ?? [])
-    .map((w) => w.match(/^visualize\.(\S+) is not a known option/)?.[1])
-    .filter((k) => k !== undefined);
-  const count = (v: unknown) =>
-    Array.isArray(v) ? v.length : v && typeof v === "object" ? Object.keys(v).length : 0;
-  const json = JSON.stringify(chart.metadata ?? {});
-  const tooltip = vis.tooltip as { body?: string; enabled?: boolean } | undefined;
-  return {
-    id,
-    type: chart.type,
-    title: chart.title ?? "",
-    modified: chart.lastModifiedAt?.slice(0, 10) ?? "",
-    knownType: !!known,
-    unknownKeys,
-    typeErrors: check?.errors ?? [],
-    textAnnotations: count(vis["text-annotations"]),
-    rangeAnnotations: count(vis["range-annotations"]),
-    customTooltip: !!tooltip?.body && /<|\{\{/.test(tooltip.body),
-    html: /<(span|b|i|br|img|div|table|a)\b/.test(json),
-    computedColumns: count(
-      (chart.metadata?.describe as { "computed-columns"?: unknown })?.["computed-columns"],
-    ),
-    markers: count((chart.metadata?.data as { markers?: unknown })?.markers),
-  };
 }
 
 async function scanCharts(): Promise<void> {
