@@ -119,12 +119,12 @@ Defaults are Datawrapper's own; "Values" lists valid or commonly used values. Pr
 | `chart-type-set` | boolean |  |  |  |
 | `date-label-format` | string | `"YYYY"` | `YYYY` |  |
 | `force-grid` | boolean | `false` |  |  |
-| `label-margin` | number |  |  |  |
 | `value-label-visibility` | string | `"always"` | `always` |  |
+| `label-margin` | number |  |  |  |
 | `compact-group-labels` | boolean |  |  |  |
 | `base-color2` | number \| string |  |  |  |
 | `connect-bars` | boolean |  |  |  |
 | `normalize` | boolean |  |  |  |
 | `custom-colors` |  |  |  |  |
 
-_Generated from Datawrapper's defaultMetadata and 2500 public charts (2026-11-29)._
+_Generated from Datawrapper's defaultMetadata and 2500 public charts (2026-12-02)._

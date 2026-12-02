@@ -100,7 +100,7 @@ Defaults are Datawrapper's own; "Values" lists valid or commonly used values. Pr
 | `sortDirection` | string | `"desc"` | `asc`, `desc` | Initial sort direction. |
 | `text-annotations` | array |  |  | Text labels placed on the chart. Prefer the create/update `annotations` helper — it fills required defaults. Arrays are replaced as a whole on PATCH. |
 | `compactMode` | boolean | `false` |  | Reduce row height. |
-| `sortBy` | string |  |  | Column name to sort by initially. |
+| `sortBy` | string |  | `one_way_promo_miles` | Column name to sort by initially. |
 | `firstRowIsHeader` | boolean | `false` |  |  |
 | `showHeader` | boolean | `true` |  |  |
 | `chart-type-set` | boolean |  |  |  |
@@ -108,4 +108,4 @@ Defaults are Datawrapper's own; "Values" lists valid or commonly used values. Pr
 | `label-margin` | number |  |  |  |
 | `custom-colors` |  |  |  |  |
 
-_Generated from Datawrapper's defaultMetadata and 2500 public charts (2026-11-29)._
+_Generated from Datawrapper's defaultMetadata and 2500 public charts (2026-12-02)._

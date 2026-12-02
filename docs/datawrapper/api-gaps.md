@@ -95,9 +95,9 @@ editor has. Format: [README](README.md#entry-format).
 
 ### API-011 No way to read the remaining quota or the account's plan features
 
-- **Area:** account · **Status:** open · **Evidence:** live · **Last verified:** 2026-12-02 (live batch)
+- **Area:** account · **Status:** open · **Evidence:** live · **Last verified:** 2026-12-02 (live batch, app)
 - **Wanted:** The used and remaining monthly quota (creates, publishes, exports) and the plan's features (chart types, export formats) in `GET /v3/me` or a separate endpoint.
-- **Today:** `GET /v3/me` returns id, email, name, role, language, presenceColor, avatar, customAvatar, teams, workspaces, chartCount, url and primaryTeam; `GET /v3/workspaces/{slug}` id, slug, name, avatar, color and settings (only `configuration.preferences`). No plan, quota or feature field (2026-12-02). Plan-only chart types are simply missing from `/v3/visualizations`; SVG/PDF fail with 401/403 (BUG-011); the quota shows only when it is used up.
+- **Today:** `GET /v3/me` returns id, email, name, role, language, presenceColor, avatar, customAvatar, teams, workspaces, chartCount, url and primaryTeam; `GET /v3/workspaces/{slug}` id, slug, name, avatar, color and settings (only `configuration.preferences`). No plan, quota or feature field (2026-12-02). Plan-only chart types are simply missing from `/v3/visualizations`; SVG/PDF fail with 401/403 (BUG-011); the quota shows only when it is used up. The web interface does not show the usage either (maintainer's check of the app, 2026-12-02), so neither a person nor a client can tell how close a workspace is to the limit.
 - **Server handling:** Quota numbers are hard-coded (`quotaNote` in `src/tools/util.ts`); plan-only types are a fixed list (`src/charts/service.ts`).
 - **Reported:** no
 - **Sources:** CHANGELOG 1.2.0, 2.3.0

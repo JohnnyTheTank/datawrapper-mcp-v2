@@ -1,7 +1,10 @@
 /**
  * Harvests Datawrapper's own chart-type knowledge from public, forkable charts ("River"):
  *
- *  - `visualization.defaultMetadata` → the official default `metadata.visualize` per chart type
+ *  - `GET /v3/visualizations/{id}` → the official default `metadata.visualize` per chart type, as
+ *    Datawrapper has it today; for types the account cannot list (plan-only types such as
+ *    dual-axis) the `visualization.defaultMetadata` of a published chart's embed page, which is
+ *    frozen at that chart's last publish
  *  - observed `metadata.visualize` keys per type → which options real charts set, their JSON
  *    types, frequency and common enum-like values (only values seen in ≥3 distinct charts,
  *    so no individual chart content is stored).
@@ -9,10 +12,10 @@
  * Output: src/catalog/defaults.snapshot.json, src/catalog/observed.snapshot.json
  * Usage:  DATAWRAPPER_API_KEY=… npx tsx scripts/harvest-catalog.ts [maxCharts=2500]
  *
- * Read-only: it uses GET /v3/river (no quota) and the public CDN embed pages.
+ * Read-only: it uses GET /v3/river and /v3/visualizations (no quota) and the public CDN embed pages.
  */
 import { writeFileSync } from "node:fs";
-import { fetchEmbedJson, riverPage } from "./lib/dw-read.js";
+import { auth, fetchEmbedJson, get, riverPage } from "./lib/dw-read.js";
 
 const TOKEN = process.env.DATAWRAPPER_API_KEY ?? "";
 if (!TOKEN) throw new Error("DATAWRAPPER_API_KEY is required");
@@ -100,6 +103,24 @@ async function main() {
     process.stderr.write(`processed ${processed}, types: ${JSON.stringify(perType)}\n`);
   }
 
+  // Current defaults from the API win over the frozen ones of embed pages (QUIRK-039). Keys only
+  // the embed page has stay: for some types (d3-bars-bullet) the API leaves out inherited keys.
+  const API = "https://api.datawrapper.de/v3";
+  const list = JSON.parse((await get(`${API}/visualizations`, auth(TOKEN))) ?? "[]") as { id: string }[];
+  for (const { id } of list) {
+    const raw = await get(`${API}/visualizations/${encodeURIComponent(id)}`, auth(TOKEN));
+    const vis = raw ? JSON.parse(raw) : undefined;
+    if (!vis?.defaultMetadata) continue;
+    const embed = defaults[id];
+    defaults[id] = {
+      visualize: { ...((embed?.visualize as object) ?? {}), ...vis.defaultMetadata },
+      axes: vis.axes ?? embed?.axes,
+      title: vis.title ?? embed?.title,
+      samples: embed?.samples ?? 0,
+    };
+  }
+  process.stderr.write(`defaults from the API: ${list.length} types\n`);
+
   // Only keep enum-like values (identifiers, numbers, colors, format strings) — never chart content.
   const ENUM_LIKE =
     /^[a-zA-Z][a-zA-Z0-9_:-]{0,30}$|^$|^#[0-9a-fA-F]{3,8}$|^-?\d+(\.\d+)?$|^[0-9a-z.,[\]$%#]{1,12}$/;
@@ -124,7 +145,9 @@ async function main() {
       };
     }
   }
-  writeFileSync("src/catalog/defaults.snapshot.json", `${JSON.stringify(defaults, null, 1)}\n`);
+  // Sorted by type, so a new harvest's diff shows changed defaults only.
+  const sortedDefaults = Object.fromEntries(Object.entries(defaults).sort(([a], [b]) => (a < b ? -1 : 1)));
+  writeFileSync("src/catalog/defaults.snapshot.json", `${JSON.stringify(sortedDefaults, null, 1)}\n`);
   writeFileSync(
     "src/catalog/observed.snapshot.json",
     JSON.stringify({

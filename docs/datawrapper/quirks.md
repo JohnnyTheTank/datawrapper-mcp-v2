@@ -299,3 +299,19 @@ it. Format: [README](README.md#entry-format).
 - **Server handling:** The research scripts apply the edits before their data checks (`applyChanges` in `scripts/lib/chart-checks.ts`); the server itself does not read published data.
 - **Reported:** no
 - **Sources:** `research/river/README.md` · EDIT-006
+
+### QUIRK-038 Charts published in spring 2025 carry the team's public settings
+
+- **Area:** publish · **Status:** open · **Evidence:** live · **Last verified:** 2026-12-02 (River scan)
+- **Observed:** The embed documents of charts published from 2025-03-26 to 2025-04-16 hold `teamPublicSettings` (80 of 2,830 River charts): the team's custom field definitions (key, title, description, items), its custom embed code template, download filename template, image format and preview widths, plus `blocks` and `destinationFilename`. Charts published later no longer have these fields, but a published chart keeps the embed document of its last publish, so the settings of that time stay readable on the CDN until it is republished. The values were not recorded.
+- **Server handling:** None; the River scan knows the fields (`KNOWN_EMBED` in `scripts/lib/river-signals.ts`).
+- **Reported:** no
+- **Sources:** `research/river/README.md`
+
+### QUIRK-039 `independentYScales` became an object
+
+- **Area:** catalog · **Status:** open · **Evidence:** live, bundle · **Last verified:** 2026-12-02 (River scan)
+- **Observed:** On 2026-11-29 `GET /v3/visualizations` gave `independentYScales: false` and `independentYScalesRounded: true` for multiple-lines and multiple-columns. On 2026-12-02 it gives `independentYScales: {enabled, rounded, extendToZero}` (multiple-columns without `extendToZero`), and a multiple-lines chart published that day stores the object. The multiple-lines runtime of 2026-12-02 turns an old boolean into the object (`rounded` from `independentYScalesRounded`, default true; `extendToZero` from `independentYScalesExtendToZero`) and drops the old keys, so booleans keep working. The newest multiple-columns runtime seen (a chart published 2026-10-16) still reads the key as a plain truthy value next to `independentYScalesRounded`, where an object, even `{enabled: false}`, would switch independent scales on; the current multiple-columns runtime was not checked (it would take a publish). Embed pages carry the frozen `defaultMetadata` of their last publish, so a harvest from River charts alone keeps the old shape until a new chart of the type is published.
+- **Server handling:** `style.independent_scales` writes the boolean (`src/catalog/style-extras.ts`), which works with both runtimes. `scripts/harvest-catalog.ts` takes the defaults from `GET /v3/visualizations/{id}` since 2026-12-02 (embed defaults only for types the account cannot list), so `src/catalog/defaults.snapshot.json` has the object and a raw `visualize.independentYScales` object is accepted (`test/unit/core.test.ts`).
+- **Reported:** no
+- **Sources:** `research/river/README.md` · DOC-009

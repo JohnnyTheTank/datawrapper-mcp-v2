@@ -116,7 +116,7 @@ Defaults are Datawrapper's own; "Values" lists valid or commonly used values. Pr
 | `gridRowHeightFixed` | number |  |  | Small multiples: panel height in px. |
 | `gridRowHeightMode` | string |  | `fixed`, `ratio` | Small multiples: panel height mode. |
 | `gridRowHeightRatio` | number |  |  | Small multiples: panel height as a share of its width. |
-| `independentYScales` | boolean |  |  | Small multiples: every panel gets its own y scale (turns off custom range, ticks and log). |
+| `independentYScales` | boolean |  |  | Small multiples: every panel gets its own y scale (turns off custom range, ticks and log). Current form {enabled, rounded, extendToZero (lines only)}; a plain boolean still works. |
 | `sort` | object |  |  | Small multiples: sort the panels {enabled, by: 'start'\|'end'\|'diff'\|'change'\|'range'\|'title', reverse}. |
 | `xGridLabelAllColumns` | boolean |  |  | Small multiples: x-axis labels in every panel. |
 | `yGridLabelAllColumns` | boolean |  |  | Small multiples: y-axis labels in every panel. |
@@ -144,4 +144,4 @@ Defaults are Datawrapper's own; "Values" lists valid or commonly used values. Pr
 | `x-grid-labels` | string |  | `on` |  |
 | `custom-colors` |  |  |  |  |
 
-_Generated from Datawrapper's defaultMetadata and 2500 public charts (2026-11-29)._
+_Generated from Datawrapper's defaultMetadata and 2500 public charts (2026-12-02)._

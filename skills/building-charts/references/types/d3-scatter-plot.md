@@ -143,7 +143,7 @@ Defaults are Datawrapper's own; "Values" lists valid or commonly used values. Pr
 | `y-pos` | string | `"left"` | `left`, `zero`, `off` | Scatter: y-axis position. |
 | `custom-line` | object | `{"pt-from":["",""],"pt-to":["",""],"unlimited":false}` |  | Custom trend line: {pt-from: [x, y], pt-to: [x, y], unlimited: bool}. |
 | `chart-type-set` | boolean |  |  |  |
-| `color-outline` | string | `"#fff"` | `#fff`, `#ffffff`, `#2e2e2e`, `#c71e1d` |  |
+| `color-outline` | string | `"#fff"` | `#fff`, `#ffffff`, `#2e2e2e` |  |
 | `label-format` | string | `"auto"` | `auto` |  |
 | `legend-offset-x` | number | `0` |  |  |
 | `legend-offset-y` | number | `0` |  |  |
@@ -165,4 +165,4 @@ Defaults are Datawrapper's own; "Values" lists valid or commonly used values. Pr
 | `size-legend-values` | array \| null | `null` |  |  |
 | `custom-colors` |  |  |  |  |
 
-_Generated from Datawrapper's defaultMetadata and 2500 public charts (2026-11-29)._
+_Generated from Datawrapper's defaultMetadata and 2500 public charts (2026-12-02)._

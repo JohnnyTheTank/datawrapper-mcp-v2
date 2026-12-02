@@ -33,6 +33,15 @@ The fields of `style` (create_chart, update_chart) that this type supports; othe
 | `number_append` | string | Text after numbers, e.g. ' %' or ' Mio.'. |
 | `number_divisor` | number | Divide values by 10^n before display: 3 = thousands, 6 = millions, 9 = billions, -2 = multiply by 100. |
 | `number_columns` | string[] | Columns the number format applies to (default: all numeric columns). |
+| `legend` | boolean \| {enabled, title, position, labels, custom_labels, orienta… | Show the color key / legend (true/false), or an object with title, position and labels. Column and line charts: false labels series directly. |
+| `legend.enabled` | boolean | Default true. |
+| `legend.title` | string | Legend title (maps, tables), e.g. 'Unemployment rate in %'. |
+| `legend.position` | string | Maps: above \| below \| inside-left-top \| inside-right-top \| inside-left-bottom \| inside-right-bottom. Tables: above \| below. Pies: top \| bottom \| left \| right. |
+| `legend.labels` | "ranges" \| "ruler" \| "custom" | Maps/tables: label style. |
+| `legend.custom_labels` | string[] | Maps/tables: one label per step. |
+| `legend.orientation` | "horizontal" \| "vertical" | Maps: legend direction. |
+| `legend.reverse` | boolean |  |
+| `legend.interactive` | boolean | Maps/tables: highlight regions on hover over the legend. |
 | `dark_mode` | "auto" \| "auto_keep_colors" \| "light" | 'auto' follows the reader's OS dark mode (colors adapted); 'auto_keep_colors' too but keeps your colors; 'light' always light. |
 | `footer_buttons` | "get-the-data" \| "download-image" \| "download-pdf" \| "download-svg"… | Footer links shown under the chart (others are hidden). |
 | `hide_title` | boolean | Hide the title but keep it for search (e.g. when the article has a headline). |
@@ -55,7 +64,7 @@ Defaults are Datawrapper's own; "Values" lists valid or commonly used values. Pr
 | `text-annotations` | array |  |  | Text labels placed on the chart. Prefer the create/update `annotations` helper — it fills required defaults. Arrays are replaced as a whole on PATCH. |
 | `color-by-column` | boolean |  |  | Color bars by a category column (set axes.colors to the column). |
 | `value-label-format` | string |  | `0,0.[00]` | Format of value labels. numeral.js format string: '0,0' thousands, '0.0' one decimal, '0.[0]' optional decimal, '0%' appends % (no multiplication: 7 → 7%; for 0–1 shares multiply first, e.g. number_divisor -2), '0.0a' abbreviate (1.2k), '$0,0' currency. For dates use dayjs tokens like 'YYYY', 'MMM YYYY'. |
-| `color_key` | object |  |  | Pie/donut color key: {enabled, position: 'top'\|'bottom'\|'left'\|'right', stack, label_values}. |
+| `color_key` | object | `{"enabled":false,"stack":false,"label_values":false}` |  | Pie/donut color key: {enabled, position: 'top'\|'bottom'\|'left'\|'right', stack, label_values}. |
 | `donut_center_label` | object |  |  | Donut center: {enabled, type: 'total'\|'single'\|'custom', total_text, single_selected_row, custom_text}. |
 | `donut_hole_size` | number |  |  | Donut inner radius in % (default 50). |
 | `inside_labels` | object |  |  | Labels inside the slices: {enabled}. Text/values via label_text_slices / label_values_slices. |
@@ -66,8 +75,8 @@ Defaults are Datawrapper's own; "Values" lists valid or commonly used values. Pr
 | `small_multiples` | object |  |  | Multiple pies/donuts: {min_col_grid_width, group_value_label: {enabled, type, total_text}}. |
 | `number-format` | string | `"0,0.[00]"` | `0,0.[00]` |  |
 | `sort-values` | boolean | `true` |  |  |
-| `label_text_slices` | boolean |  |  |  |
-| `label_values_slices` | boolean |  |  |  |
+| `label_text_slices` | boolean | `true` |  |  |
+| `label_values_slices` | boolean | `true` |  |  |
 | `custom-colors` |  |  |  |  |
 
-_Generated from Datawrapper's defaultMetadata and 2500 public charts (2026-11-29)._
+_Generated from Datawrapper's defaultMetadata and 2500 public charts (2026-12-02)._

@@ -80,7 +80,7 @@ Defaults are Datawrapper's own; "Values" lists valid or commonly used values. Pr
 | `dark-mode-invert` | boolean |  |  | Automatically adapt custom colors for dark mode. |
 | `highlighted-series` | array |  |  | Series (column names) to highlight; all others are drawn in grey. Great for focusing on 1–3 lines. |
 | `highlighted-values` | array |  |  | Category values (row labels) to highlight in bar/column charts. |
-| `map-key-attr` | string |  | `NAME`, `name`, `NAME_NEW`, `MUN_NAME`, `lad15nm`, `NAME_SHORT`, `ISO_3_SOV`, `DW_NAME` | Basemap key the `keys` column matches (e.g. 'DW_STATE_CODE' ISO3 for world-2019). Use match_regions. |
+| `map-key-attr` | string |  | `name`, `NAME`, `NAME_NEW`, `MUN_NAME`, `lad15nm`, `NAME_SHORT`, `ISO_3_SOV`, `DW_NAME` | Basemap key the `keys` column matches (e.g. 'DW_STATE_CODE' ISO3 for world-2019). Use match_regions. |
 | `hide-empty-regions` | boolean | `false` |  | Hide regions without data (only with mapView 'crop'). |
 | `labels` | object | `{"enabled":false,"places":[],"type":"places","max":1}` |  | Map labels: {enabled, type: 'places' (up to 30 places) \| 'column' (choropleth: one label per region from axes.labels), places: [{text, x: lon, y: lat, type, align, inverted}], max}. |
 | `legends` | object | `{"combined":{"orientation":"horizontal"},"color":{"enabled":true,"r…` |  | Map legends: {color: {enabled, title, titleEnabled, position: 'above'\|'below'\|'inside-left-top'\|…, orientation, labels: 'ranges'\|'ruler'\|'custom', customLabels, labelFormat, size, reverse, interactive}, size: {enabled, title, position, type: 'stacked'\|'nested'}, pattern: {…}}. Prefer style.legend. |
@@ -107,4 +107,4 @@ Defaults are Datawrapper's own; "Values" lists valid or commonly used values. Pr
 | `text-annotations[]` | object |  |  |  |
 | `custom-colors` |  |  |  |  |
 
-_Generated from Datawrapper's defaultMetadata and 2500 public charts (2026-11-29)._
+_Generated from Datawrapper's defaultMetadata and 2500 public charts (2026-12-02)._
