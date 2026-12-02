@@ -141,6 +141,7 @@ export const REVIEWED_MARKER_FIELDS = new Set<string>([
   "point.text.buffer",
   "point.fill", // always true; maps published 2025-11 to 2026-02
   "line.fill", // true next to properties.stroke*; maps published 2025-09/10
+  "point.textPosition", // null; maps published 2024-10
   "line.stroke",
   "area.locked",
   "line.locked",
