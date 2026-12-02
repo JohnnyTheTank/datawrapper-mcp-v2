@@ -95,9 +95,9 @@ editor has. Format: [README](README.md#entry-format).
 
 ### API-011 No way to read the remaining quota or the account's plan features
 
-- **Area:** account · **Status:** unconfirmed · **Evidence:** inferred · **Last verified:** never
+- **Area:** account · **Status:** open · **Evidence:** live · **Last verified:** 2026-12-02 (live batch)
 - **Wanted:** The used and remaining monthly quota (creates, publishes, exports) and the plan's features (chart types, export formats) in `GET /v3/me` or a separate endpoint.
-- **Today:** This project knows of no such field. Plan-only chart types are simply missing from `/v3/visualizations`; SVG/PDF fail with 401/403 (BUG-011); the quota shows only when it is used up.
+- **Today:** `GET /v3/me` returns id, email, name, role, language, presenceColor, avatar, customAvatar, teams, workspaces, chartCount, url and primaryTeam; `GET /v3/workspaces/{slug}` id, slug, name, avatar, color and settings (only `configuration.preferences`). No plan, quota or feature field (2026-12-02). Plan-only chart types are simply missing from `/v3/visualizations`; SVG/PDF fail with 401/403 (BUG-011); the quota shows only when it is used up.
 - **Server handling:** Quota numbers are hard-coded (`quotaNote` in `src/tools/util.ts`); plan-only types are a fixed list (`src/charts/service.ts`).
 - **Reported:** no
 - **Sources:** CHANGELOG 1.2.0, 2.3.0
@@ -122,9 +122,9 @@ editor has. Format: [README](README.md#entry-format).
 
 ### API-014 Data upload takes text only
 
-- **Area:** data · **Status:** unconfirmed · **Evidence:** blog · **Last verified:** never
+- **Area:** data · **Status:** open · **Evidence:** live, blog · **Last verified:** 2026-12-02 (live batch)
 - **Wanted:** Uploading Excel or ODS files with sheet selection, as the editor's upload step does.
-- **Today:** `PUT /v3/charts/{id}/data` takes CSV/TSV text (or JSON for locator maps). Whether other formats are accepted: not checked.
+- **Today:** `PUT /v3/charts/{id}/data` takes CSV text (and JSON for locator maps). An .xlsx body (`application/vnd.openxmlformats-officedocument.spreadsheetml.sheet`) answers 415 Unsupported Media Type and leaves the data unchanged (2026-12-02).
 - **Server handling:** Data goes in as CSV, rows or columns (`src/data/normalize.ts`).
 - **Reported:** no
 - **Sources:** `research/blog/findings.md` ("Not taken up": `new-upload-step`)
