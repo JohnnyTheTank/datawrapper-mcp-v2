@@ -2,7 +2,7 @@
  * Read-only helpers for the research scripts (River scan, River benchmark, blog ledger, catalog
  * harvest). Everything here sends GET requests only: no quota is used.
  */
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
 
 export const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -68,7 +68,10 @@ export async function pool<T>(items: T[], size: number, work: (item: T) => Promi
   );
 }
 
-/** Reads `path` if it exists, otherwise loads and stores it (nothing is stored on failure). */
+/**
+ * Reads `path` if it exists, otherwise loads and stores it (nothing is stored on failure). The file
+ * is written next to its place and then renamed, so a full disk or a crash leaves no cut-off file.
+ */
 export async function cached(
   path: string,
   load: () => Promise<string | undefined>,
@@ -77,7 +80,14 @@ export async function cached(
   const text = await load();
   if (text !== undefined) {
     mkdirSync(dirname(path), { recursive: true });
-    writeFileSync(path, text);
+    const tmp = `${path}.${process.pid}.tmp`;
+    try {
+      writeFileSync(tmp, text);
+      renameSync(tmp, path);
+    } catch (e) {
+      rmSync(tmp, { force: true });
+      throw e;
+    }
   }
   return text;
 }

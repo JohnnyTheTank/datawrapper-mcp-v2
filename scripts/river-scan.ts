@@ -14,7 +14,7 @@
  * published chart on the CDN. The ledger (research/river/charts.jsonl: ids, types, signal kinds)
  * is committed; chart content and reports stay in research/river/.cache/ (gitignored).
  */
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { type Chart, dataChecks } from "./lib/chart-checks.js";
 import {
   auth,
@@ -66,7 +66,9 @@ function save(map: Map<string, Entry>): void {
   const lines = [...map.values()]
     .sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
     .map((e) => JSON.stringify(e));
-  writeFileSync(LEDGER, `${lines.join("\n")}\n`);
+  // Written next to the ledger and renamed: a full disk or a crash leaves the old ledger intact.
+  writeFileSync(`${LEDGER}.tmp`, `${lines.join("\n")}\n`);
+  renameSync(`${LEDGER}.tmp`, LEDGER);
 }
 
 /** The newest River charts not in the ledger. */
