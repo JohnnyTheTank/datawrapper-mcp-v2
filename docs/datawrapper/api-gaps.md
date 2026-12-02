@@ -68,9 +68,9 @@ editor has. Format: [README](README.md#entry-format).
 
 ### API-008 No validation of `metadata.visualize`
 
-- **Area:** api · **Status:** open · **Evidence:** live · **Last verified:** 2026-11-30 (v2.6.0)
+- **Area:** api · **Status:** open · **Evidence:** live · **Last verified:** 2026-12-02 (River scan)
 - **Wanted:** A 400 for unknown keys or invalid values, or a validation endpoint (dry run) that checks a payload against the chart type.
-- **Today:** Every value is stored; mistakes show only as a chart that ignores them (BUG-016) or an export that fails (BUG-001, BUG-003).
+- **Today:** Every value is stored; mistakes show only as a chart that ignores them (BUG-016) or an export that fails (BUG-001, BUG-003). This holds for whole metadata sections too: four River charts (2026-12-02) carry a `metadata.language` section, apparently written by an API client; one says `en-GB` while the chart's `language` is `nb-NO`.
 - **Server handling:** Local schema validation with "did you mean" suggestions (`src/tools/schema.ts`), option checks against the harvested defaults (`src/catalog/options.ts`), local checks before any quota is spent (`src/charts/checks.ts`).
 - **Reported:** no
 - **Sources:** CHANGELOG 1.3.0, 2.6.0
@@ -115,7 +115,7 @@ editor has. Format: [README](README.md#entry-format).
 
 - **Area:** locator-map · **Status:** unconfirmed · **Evidence:** blog, live · **Last verified:** 2026-12-02 (River scan)
 - **Wanted:** Documented keys for vignettes, areas below map features, marker toggles, KML import, the PDF border and the embed's `vis.patch()`.
-- **Today:** The blog shows these features; no key was found in `defaultMetadata`. The published markers of five blog maps (2026-12-02, incl. the articles on vignettes, highlighted regions and import) carry no vignette or toggle key. They do carry fields the API docs do not name: `data` on areas and lines (the editor's boundary search result with OSM id, admin level and bbox, or the properties of an imported file), `icon` on lines and areas, `visible` with `visibility.desktop`/`mobile`, `markerTextColor`, `wikidata`, `icon.text.enabled` (numbered icons render without it). Their maps use `visualize` keys the catalog lacks: `highlight` (a region with OSM id and bbox), `addRegion`, `importMarkers`.
+- **Today:** The blog shows these features; no key was found in `defaultMetadata`. The published markers of five blog maps (2026-12-02, incl. the articles on vignettes, highlighted regions and import) carry no vignette or toggle key. They do carry fields the API docs do not name: `data` on areas, lines, points and arrows (the editor's boundary search result with OSM id, admin level and bbox, the properties of an imported file, arrow `tipLabel`/`tailLabel`), `icon` on lines and areas, `visible` with `visibility.desktop`/`mobile`, `markerTextColor`, `wikidata`, `icon.text.enabled` (numbered icons render without it). The River scan (1,330 charts, 2026-12-02) adds: `size` on lines and areas, `icon.scale`, `markerSymbol`, `stroke` (`color`, `enabled`, `opacity`, `weight`) on points next to `iconStroke`, `icon.textBaseline`, `icon.vCenter`, `icon.outline`, `icon.oldEmptyIconDimensions`, `locked` on areas, lines and arrows, `visible` on groups, `text.buffer` on points, `tooltip` on arrows, `anchor`/`class`/`connectorLine` on arrows, `groupId` on groups (nested groups), and imported features as whole FeatureCollections (`feature.features`, `feature.crs`). What they do was not checked. Their maps use `visualize` keys the catalog lacks: `highlight` (a region with OSM id and bbox), `addRegion`, `importMarkers`.
 - **Server handling:** None until the keys are understood; `npm run river-scan` reports such fields in new River maps (`scripts/lib/river-signals.ts`).
 - **Reported:** no
 - **Sources:** `research/blog/findings.md` (F-016) · API-007

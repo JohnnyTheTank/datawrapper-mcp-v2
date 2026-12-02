@@ -12,6 +12,7 @@ charts per run for things that may be Datawrapper findings, and records which ch
 npm run river-scan                  # the next 10 charts not in the ledger
 npm run river-scan -- --count 25    # more per run
 npx tsx scripts/river-scan.ts status
+npx tsx scripts/river-scan.ts recheck   # after changing the signal lists: re-evaluate unreviewed charts from the cache
 npx tsx scripts/river-scan.ts apply review.json
 ```
 
@@ -25,16 +26,20 @@ Defined in `scripts/lib/river-signals.ts` (tests in `test/unit/river-signals.tes
 | --- | --- | --- |
 | `unknown-type` | Chart type not in the registry (plan-only types: their keys) | PLAN-001, PLAN-002 |
 | `unknown-key` | `visualize` key no chart type of the catalog knows | DOC-009, API-013 |
-| `other-type-keys` | Keys of other chart types (routine, QUIRK-034; no review needed) | QUIRK-034 |
+| `other-type-keys` | Keys of other chart types | QUIRK-034 |
 | `type-error` | Value type differs from Datawrapper's defaults | QUIRK, DOC |
 | `marker-key` | Locator-marker field the server's marker builder does not write | API-013, DOC-004 |
-| `publish-key`, `plan-feature` | Unknown `metadata.publish` key; footer downloads, logo, attribution, PDF/SVG export settings | PLAN-003, PLAN-006, PLAN-010 |
+| `publish-key` | Unknown `metadata.publish` key | PLAN-010, DOC-011 |
+| `plan-feature`, `attribution` | Footer downloads, logo, PDF/SVG export settings; attribution flags of the embed document | PLAN-003, PLAN-006, PLAN-010 |
 | `custom-theme` | Theme not among the account's built-in themes | PLAN-006 |
 | `basemap` | Basemap not listed, or `map-key-attr` not a key of it | PLAN-009, DOC-010 |
 | `published-drift` | Published chart differs from the API's although the draft was not changed after publishing | EDIT, QUIRK |
 | `chart-field`, `metadata-section`, `embed-field` | Fields the API or the embed page did not return before | API, DOC |
 | `unreadable` | `GET /v3/charts/{id}` failed | API-007 |
 | `server:*` | The server's own data checks (`dataChecks` in `scripts/lib/chart-checks.ts`): where it would read the data differently than the author | server, not Datawrapper |
+
+Routine signals (`other-type-keys`, `custom-theme`, `plan-feature`, `attribution`) are documented
+once and alone do not put a chart into `review`; they still appear in the report and the counts.
 
 ## Review
 

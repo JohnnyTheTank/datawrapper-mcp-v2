@@ -7,6 +7,7 @@
  *
  * Usage:  npx tsx scripts/river-scan.ts [next] [--count 10]  scan the next charts (npm run river-scan)
  *         npx tsx scripts/river-scan.ts status                counts, signals, charts left to review
+ *         npx tsx scripts/river-scan.ts recheck               recompute signals of unreviewed charts from the cache
  *         npx tsx scripts/river-scan.ts apply <file>          merge review results [{id, status?, findings?, note?}]
  *
  * Read-only and quota-free: GET /v3/river, /v3/charts/{id}, /v3/themes, /v3/basemaps/{id} and the
@@ -33,7 +34,8 @@ const DIR = "research/river";
 const LEDGER = `${DIR}/charts.jsonl`;
 const CACHE = `${DIR}/.cache`;
 const API = "https://api.datawrapper.de/v3";
-const ROUTINE = new Set(["other-type-keys"]);
+/** Signals documented once (QUIRK-034, PLAN-003, PLAN-006, PLAN-010): no review per chart. */
+const ROUTINE = new Set(["other-type-keys", "custom-theme", "attribution", "plan-feature"]);
 
 type Status = "scanned" | "review" | "reviewed" | "unreadable";
 interface Entry {
@@ -191,10 +193,7 @@ function report(results: Result[], stamp: string): string {
 async function next(count: number): Promise<void> {
   const t = token();
   const ledger = load();
-  const themesRaw = await get(`${API}/themes?limit=100`, auth(t));
-  const builtinThemes = new Set(
-    ((themesRaw ? JSON.parse(themesRaw) : { list: [] }) as { list: { id: string }[] }).list.map((x) => x.id),
-  );
+  const builtinThemes = await builtinThemesOf(t);
   const items = await pick(t, ledger, count);
   const results: Result[] = [];
   await pool(items, 4, async (item) => {
@@ -204,24 +203,41 @@ async function next(count: number): Promise<void> {
   results.sort((a, b) => items.indexOf(a.item) - items.indexOf(b.item));
 
   const today = new Date().toISOString().slice(0, 10);
-  for (const r of results) {
-    const kinds = [...new Set([...r.signals, ...r.server].map((s) => s.kind))].sort();
-    const unreadable = r.signals.some((s) => s.kind === "unreadable");
-    // Keys of other chart types are routine (one quirk); they alone need no review.
-    const review = r.signals.some((s) => !ROUTINE.has(s.kind));
-    const status: Status = unreadable ? "unreadable" : review ? "review" : "scanned";
-    ledger.set(r.item.id, {
-      id: r.item.id,
-      type: r.type,
-      scanned: today,
-      status,
-      signals: kinds,
-      findings: [],
-      note: "",
-    });
-  }
+  for (const r of results) ledger.set(r.item.id, entryFor(r, today));
   save(ledger);
+  writeReport(results, `${ledger.size} charts in the ledger`);
+}
 
+function entryFor(r: Result, scanned: string): Entry {
+  const kinds = [...new Set([...r.signals, ...r.server].map((s) => s.kind))].sort();
+  const unreadable = r.signals.some((s) => s.kind === "unreadable");
+  const review = r.signals.some((s) => !ROUTINE.has(s.kind));
+  const status: Status = unreadable ? "unreadable" : review ? "review" : "scanned";
+  return { id: r.item.id, type: r.type, scanned, status, signals: kinds, findings: [], note: "" };
+}
+
+async function builtinThemesOf(t: string): Promise<Set<string>> {
+  const raw = await cached(`${CACHE}/themes.json`, () => get(`${API}/themes?limit=100`, auth(t)));
+  return new Set(
+    ((raw ? JSON.parse(raw) : { list: [] }) as { list: { id: string }[] }).list.map((x) => x.id),
+  );
+}
+
+/** Recomputes the signals of charts not yet reviewed from the cache (after the signal lists changed). */
+async function recheck(): Promise<void> {
+  const t = token();
+  const ledger = load();
+  const builtinThemes = await builtinThemesOf(t);
+  const todo = [...ledger.values()].filter((e) => e.status === "scanned" || e.status === "review");
+  const results: Result[] = [];
+  // No River listing here, so `published-drift` (needs lastUpdatedAt) is not recomputed.
+  for (const e of todo) results.push(await scanOne(t, { id: e.id }, builtinThemes));
+  for (const r of results) ledger.set(r.item.id, entryFor(r, ledger.get(r.item.id)!.scanned));
+  save(ledger);
+  writeReport(results, `recheck of ${results.length} unreviewed charts`);
+}
+
+function writeReport(results: Result[], summary: string): void {
   const stamp = new Date().toISOString().slice(0, 19).replace("T", "-").replaceAll(":", "");
   const text = report(results, stamp);
   mkdirSync(`${CACHE}/reports`, { recursive: true });
@@ -233,7 +249,7 @@ async function next(count: number): Promise<void> {
       .map((l) => (l.length > 220 ? `${l.slice(0, 217)}…` : l))
       .join("\n"),
   );
-  console.log(`Report: ${file} · ledger: ${ledger.size} charts`);
+  console.log(`Report: ${file} · ${summary}`);
 }
 
 async function status(): Promise<void> {
@@ -284,8 +300,9 @@ mkdirSync(DIR, { recursive: true });
 const countArg = args.indexOf("--count");
 if (cmd === "next") await next(countArg >= 0 ? Number(args[countArg + 1]) : 10);
 else if (cmd === "status") await status();
+else if (cmd === "recheck") await recheck();
 else if (cmd === "apply" && args[0]) apply(args[0]);
 else {
-  console.error("usage: river-scan.ts [next] [--count N] | status | apply <file>");
+  console.error("usage: river-scan.ts [next] [--count N] | status | recheck | apply <file>");
   process.exit(1);
 }

@@ -275,3 +275,19 @@ it. Format: [README](README.md#entry-format).
 - **Server handling:** `checkVisualize` warns about keys unknown for the type (`src/catalog/options.ts`); the River scan reports them as `other-type-keys` apart from keys no type knows (`scripts/lib/river-signals.ts`).
 - **Reported:** n/a
 - **Sources:** `research/river/README.md`
+
+### QUIRK-035 Published charts carry the author's feature previews
+
+- **Area:** publish · **Status:** open · **Evidence:** live · **Last verified:** 2026-12-02 (River scan)
+- **Observed:** The document of the published embed page can hold `userFeaturePreviews`, the author's preview switches (`new-line-chart-controls`, `multiple-lines`, `bar-annotations`, `patterns`, `label-all-line-values`, `revision-history`, …) — 4 of 330 River charts on 2026-12-02. They show which editor features are in preview; the chart does not need them.
+- **Server handling:** None; the River scan reports new fields of the embed document as `embed-field` (`scripts/lib/river-signals.ts`).
+- **Reported:** no
+- **Sources:** `research/river/README.md`
+
+### QUIRK-036 Publishing gives annotations without `id` an id in the published copy only
+
+- **Area:** annotations · **Status:** open · **Evidence:** live · **Last verified:** 2026-12-02 (River scan)
+- **Observed:** Two River charts (2026-12-02, of 157 with annotations) store range and text annotations without `id`; their published copy has ids `1c1c1c1c1c`, `1d1d1d1d1d`, `1e1e1e1e1e`, numbered per list, so a range and a text annotation of the same chart both get `1c1c1c1c1c`. `GET /v3/charts/{id}` still returns them without id. Tools that address annotations by id see different ids in the draft and in the published chart.
+- **Server handling:** Every annotation the server writes gets its own id (`annotationId` in `src/catalog/annotations.ts`); the River scan ignores ids when it compares the draft with the published chart (`scripts/lib/river-signals.ts`).
+- **Reported:** no
+- **Sources:** `research/river/README.md`

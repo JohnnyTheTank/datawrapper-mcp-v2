@@ -7,20 +7,20 @@ Format: [README](README.md#entry-format).
 
 ### PLAN-001 Dual-axis charts
 
-- **Area:** lines · **Status:** open · **Evidence:** live · **Last verified:** 2026-11-30 (blog round 1)
+- **Area:** lines · **Status:** open · **Evidence:** live · **Last verified:** 2026-12-02 (River scan)
 - **Needs:** Datawrapper Business or Enterprise plan.
-- **On a free account:** `POST /v3/charts` with `type: "dual-axis"` answers 400 "Invalid visualization type"; `GET /v3/visualizations` does not list the type.
-- **How to test:** Create a `dual-axis` chart with two value columns of different units, read back `metadata.visualize` (axis assignment keys), export PNG.
+- **On a free account:** `POST /v3/charts` with `type: "dual-axis"` answers 400 "Invalid visualization type"; `GET /v3/visualizations` does not list the type. Dual-axis charts of others are readable (`GET /v3/charts/{id}`, River chart `5rLAw` on 2026-12-02): their own keys are the ones of `defaultMetadata` in `src/catalog/defaults.snapshot.json` (`axisTitleY2`, `custom-range-y2`, `y2-grid`, `otherMarkType`, `otherMarkAxis`, `proportionalYDomains`, `dualYTicksAligned`, …).
+- **How to test:** Create a `dual-axis` chart with two value columns of different units, set the keys above, read back `metadata.visualize`, export PNG.
 - **Server handling:** Refused before any request with alternatives (two charts, small multiples, indexed lines) (`src/charts/service.ts`). Supporting it is on the roadmap.
 - **Reported:** n/a
 - **Sources:** CHANGELOG 1.2.0, 1.3.0 · `research/blog/findings.md` (F-013) · DOC-001
 
 ### PLAN-002 Waterfall charts
 
-- **Area:** columns · **Status:** open · **Evidence:** live · **Last verified:** 2026-11-30 (blog round 1)
+- **Area:** columns · **Status:** open · **Evidence:** live · **Last verified:** 2026-12-02 (River scan)
 - **Needs:** Datawrapper Business or Enterprise plan.
-- **On a free account:** `type: "waterfall"` answers 400 "Invalid visualization type"; not in `/v3/visualizations`.
-- **How to test:** Create a `waterfall` chart with start, changes and total; read back the metadata keys (total and color settings), export PNG.
+- **On a free account:** `type: "waterfall"` answers 400 "Invalid visualization type"; not in `/v3/visualizations`, so the harvest has no `defaultMetadata` for it. A River `column-chart` (`OnrTk`, 2026-12-02, apparently switched from a waterfall) still carries its keys: `startValueColumn` (`{type: "total", enabled}`), `endValueColumn`, `subtotals`, `dataFormat` (`"differences"`), `colorPositive`, `colorNegative`, `colorTotal`, `connectingLines` (`"regular"`), `valueLabelsDifferences`, `tooltipsDifferences`, `tooltipsTotals`, `zoomToDifferences`, `waterfall-color-category`.
+- **How to test:** Create a `waterfall` chart with start, changes and total; set the keys above, read back the metadata, export PNG.
 - **Server handling:** Refused with alternatives (a bar or column chart of the changes, or stacked columns with an invisible base series) (`src/charts/service.ts`).
 - **Reported:** n/a
 - **Sources:** CHANGELOG 1.2.0, 1.3.0 · `research/blog/findings.md` (F-013) · DOC-001
@@ -29,7 +29,7 @@ Format: [README](README.md#entry-format).
 
 - **Area:** export · **Status:** open · **Evidence:** live · **Last verified:** 2026-12-02 (live batch)
 - **Needs:** A paid Datawrapper plan.
-- **On a free account:** Sync and async SVG/PDF exports answer 401/403 (BUG-011; 401 for both sync exports on 2026-12-02).
+- **On a free account:** Sync and async SVG/PDF exports answer 401/403 (BUG-011; 401 for both sync exports on 2026-12-02). Charts of paid accounts store the editor's export settings in `metadata.publish["export-pdf"]` (`unit`, `scale`, `width`, `height`, `colorMode`, `fullVectorMode`, `ligatures`, `transparent`, `dark`, `border`, `include`) and `["export-svg"]` (`width`, `height`, `fullVectorMode`, `transparent`, `dark`, `border`, `include`) — River scan 2026-12-02, about 15 of 330 charts.
 - **How to test:** Export one chart, one choropleth and one locator map as SVG and PDF with `mode: "cmyk"`, `unit: "mm"`, `width: 180`, `full_vector: true`, `ligatures`, `transparent`, `dark`; check the files open in a vector editor; check that the async export (`/export/{format}/async`, polling `425 Too Early`) returns the file. Also covers BUG-015 (`<sup>`/`<sub>`).
 - **Server handling:** `export_chart` passes all options and uses the async export for PDF/SVG (`src/tools/publish.ts`, `src/dw/client.ts`); untested beyond the refusal (`test/integration/publish-export.test.ts` uses the fake API).
 - **Reported:** n/a
@@ -97,9 +97,9 @@ Format: [README](README.md#entry-format).
 
 ### PLAN-010 Footer download buttons and removing the attribution
 
-- **Area:** publish · **Status:** unconfirmed · **Evidence:** blog · **Last verified:** never
+- **Area:** publish · **Status:** unconfirmed · **Evidence:** blog, live · **Last verified:** 2026-12-02 (River scan)
 - **Needs:** Paid plans, according to the blog articles on plans and footer options.
-- **On a free account:** Not checked which footer keys the API accepts and which render.
+- **On a free account:** Not checked which footer keys the API accepts and which render. In 330 River charts (2026-12-02) the footer buttons are `metadata.publish.blocks` (`download-pdf` and `download-svg` true in 2 charts each). The attribution is not a chart setting: the published embed document carries `disableDatawrapperAttribution` (true in 65 charts, 12 of them with a built-in theme) and `freezeAttribution` (43), while `metadata.publish["force-attribution"]` appears in 4 charts only.
 - **How to test:** Set the footer options for PDF/SVG download and attribution through `metadata.publish`, publish, and look at the published footer.
 - **Server handling:** None; `metadata` can pass them through raw.
 - **Reported:** n/a

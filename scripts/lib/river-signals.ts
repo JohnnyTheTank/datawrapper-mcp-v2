@@ -47,6 +47,8 @@ export const KNOWN_CHART_FIELDS = new Set([
   "theme",
   "language",
   "url",
+  // Forks: who made the original (HTML link).
+  "basedOnByline",
 ]);
 export const KNOWN_METADATA = new Set([
   "data",
@@ -71,6 +73,7 @@ export const KNOWN_PUBLISH = new Set([
   "download-dataset",
   "text",
   "background",
+  "show-in-river", // DOC-011
 ]);
 /** Top-level fields of the published embed document (2026-12). */
 export const KNOWN_EMBED = new Set([
@@ -104,6 +107,7 @@ export const KNOWN_EMBED = new Set([
   "textDirection",
   "published",
   "chartAutoDark",
+  "userFeaturePreviews", // QUIRK-035
 ]);
 /**
  * Marker fields the editor stores for its own bookkeeping and that were reviewed as harmless
@@ -113,6 +117,60 @@ export const REVIEWED_MARKER_FIELDS = new Set<string>([
   // 2026-12-02: numbered icons render without it (gallery map berlin-3d); geocoder id of the place.
   "point.icon.text",
   "point.wikidata",
+  // 2026-12-02: editor fields listed in API-013 (seen in River maps; what they do was not checked).
+  ...["point", "line", "area", "group"].flatMap((t) => [
+    `${t}.visible`,
+    `${t}.visibility.desktop`,
+    `${t}.visibility.mobile`,
+  ]),
+  "line.size",
+  "area.size",
+  "point.icon.scale",
+  "point.icon.outline",
+  "point.icon.textBaseline",
+  "point.icon.vCenter",
+  "point.icon.oldEmptyIconDimensions",
+  "point.markerSymbol",
+  "point.markerTextColor",
+  "point.text.buffer",
+  "area.locked",
+  "line.locked",
+  "arrow.locked",
+  "arrow.anchor",
+  "arrow.class",
+  "group.groupId",
+]);
+/**
+ * Reviewed marker subtrees (API-013): `data` (boundary search result, imported properties, arrow
+ * labels), point `stroke`, arrow `tooltip` and `connectorLine`, line/area `icon`, imported
+ * FeatureCollections under `feature`.
+ */
+export const REVIEWED_MARKER_PREFIXES = [
+  "area.data",
+  "line.data",
+  "point.data",
+  "arrow.data",
+  "point.stroke",
+  "arrow.tooltip",
+  "arrow.connectorLine",
+  "line.icon",
+  "area.icon",
+  "area.feature.features",
+  "area.feature.geometries",
+  "area.feature.crs",
+  "area.feature.name",
+  "area.feature.coordinates",
+  "line.feature.features",
+];
+/**
+ * Visualize keys outside the option catalog that are understood: custom basemap uploads (the
+ * server writes `basemapRegions`/`basemapProjection` with `basemap: "custom_upload"`).
+ */
+export const KNOWN_EXTRA_KEYS = new Set([
+  "basemapRegions",
+  "basemapProjection",
+  "basemapShowExtraOptions",
+  "basemapFilename",
 ]);
 
 const PLAN_TYPES: Record<string, string> = { "dual-axis": "PLAN-001", waterfall: "PLAN-002" };
@@ -244,10 +302,13 @@ let allKeys: Set<string> | undefined;
 /** Visualize keys any chart type of the catalog knows. */
 function anyTypeKnows(key: string): boolean {
   allKeys ??= new Set(Object.keys(defaults).flatMap((t) => [...optionsFor(t).keys()]));
-  return allKeys.has(key);
+  return allKeys.has(key) || KNOWN_EXTRA_KEYS.has(key);
 }
 
-const differs = (a: unknown, b: unknown) => JSON.stringify(a) !== JSON.stringify(b);
+/** Publishing adds ids to annotations that have none (QUIRK-036): ids are not compared. */
+const withoutIds = (v: unknown): unknown =>
+  Array.isArray(v) ? v.map((x) => (isObject(x) ? { ...x, id: undefined } : x)) : v;
+const differs = (a: unknown, b: unknown) => JSON.stringify(withoutIds(a)) !== JSON.stringify(withoutIds(b));
 
 export function riverSignals(input: SignalInput): Signal[] {
   const out: Signal[] = [];
@@ -279,7 +340,7 @@ export function riverSignals(input: SignalInput): Signal[] {
       add("unknown-key", `${chart.type} visualize.${k} = ${JSON.stringify(vis[k]).slice(0, 120)}`, [
         "DOC-009",
       ]);
-    const foreign = unknown.filter(anyTypeKnows);
+    const foreign = unknown.filter((k) => anyTypeKnows(k) && !KNOWN_EXTRA_KEYS.has(k));
     if (foreign.length)
       add(
         "other-type-keys",
@@ -311,7 +372,8 @@ export function riverSignals(input: SignalInput): Signal[] {
   if (chart.theme && !input.builtinThemes.has(chart.theme)) add("custom-theme", chart.theme, ["PLAN-006"]);
 
   // Maps
-  if (MAP_FAMILY.has(chart.type) && typeof vis.basemap === "string") {
+  // custom_upload: the geometry is inline (`src/charts/service.ts` writes it the same way).
+  if (MAP_FAMILY.has(chart.type) && typeof vis.basemap === "string" && vis.basemap !== "custom_upload") {
     if (input.basemapKeys === null)
       add("basemap", `basemap "${vis.basemap}" not in GET /v3/basemaps`, ["PLAN-009"]);
     else if (
@@ -324,7 +386,10 @@ export function riverSignals(input: SignalInput): Signal[] {
   if (input.markers) {
     const knownPaths = knownMarkerPaths();
     const unknown = [...markerPaths(input.markers)].filter(
-      (p) => !knownPaths.has(p) && !REVIEWED_MARKER_FIELDS.has(p),
+      (p) =>
+        !knownPaths.has(p) &&
+        !REVIEWED_MARKER_FIELDS.has(p) &&
+        !REVIEWED_MARKER_PREFIXES.some((x) => p === x || p.startsWith(`${x}.`)),
     );
     if (unknown.length) add("marker-key", unknown.sort().join(", "), ["API-013", "DOC-004"]);
   }
@@ -334,7 +399,7 @@ export function riverSignals(input: SignalInput): Signal[] {
   if (embed) {
     for (const k of Object.keys(embed)) if (!KNOWN_EMBED.has(k)) add("embed-field", k);
     for (const f of ["disableDatawrapperAttribution", "freezeAttribution"])
-      if (embed[f] === true) add("plan-feature", `embed ${f} = true`, ["PLAN-010"]);
+      if (embed[f] === true) add("attribution", `embed ${f} = true`, ["PLAN-010"]);
     const pub = isObject(embed.chart) ? embed.chart : {};
     const pubMeta = isObject(pub.metadata) ? pub.metadata : {};
     const unchanged =
