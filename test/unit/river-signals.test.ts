@@ -75,6 +75,17 @@ describe("riverSignals", () => {
     expect(kinds(base(map, { basemapKeys: ["ISO3"] }))).toEqual([]);
   });
 
+  it("accepts custom basemap uploads as the server writes them", () => {
+    const vis = {
+      basemap: "custom_upload",
+      basemapRegions: "all",
+      basemapProjection: "geoAzimuthalEqualArea",
+    };
+    expect(
+      kinds(base({ type: "d3-maps-choropleth", metadata: { visualize: vis } }, { basemapKeys: null })),
+    ).toEqual([]);
+  });
+
   it("reports marker fields the builder does not write", () => {
     const markers = [{ type: "point", title: "A", vignette: { enabled: true }, wikidata: "Q1" }];
     const s = riverSignals(base({ type: "locator-map" }, { markers })).find((x) => x.kind === "marker-key");
@@ -92,7 +103,7 @@ describe("riverSignals", () => {
 
   it("reports new embed fields and attribution flags", () => {
     const embed = { chart: {}, disableDatawrapperAttribution: true, newFlag: 1 };
-    expect(kinds(base({}, { embed }))).toEqual(["embed-field", "plan-feature"]);
+    expect(kinds(base({}, { embed }))).toEqual(["embed-field", "attribution"]);
   });
 });
 

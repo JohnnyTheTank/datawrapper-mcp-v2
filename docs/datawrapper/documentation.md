@@ -78,9 +78,9 @@ developer.datawrapper.de, the blog) is missing, wrong or outdated. Format:
 
 ### DOC-009 Not every `visualize` key per chart type is documented
 
-- **Area:** api · **Status:** open · **Evidence:** docs, bundle · **Last verified:** 2026-12-02 (docs check)
+- **Area:** api · **Status:** open · **Evidence:** docs, bundle, live · **Last verified:** 2026-12-02 (River scan)
 - **Docs:** The page "Visualization properties" of the developer reference describes the structure with one short `visualize` example and states that not every property of the 20+ types is explained yet (checked 2026-12-02).
-- **Actual:** The keys differ widely between types (bars `custom-range`, lines `custom-range-y`, scatter `y-axis.range`, pies `slice_order`, …). The server's catalog comes from Datawrapper's own `defaultMetadata` per type plus key usage in about 2,500 public charts.
+- **Actual:** The keys differ widely between types (bars `custom-range`, lines `custom-range-y`, scatter `y-axis.range`, pies `slice_order`, …). The server's catalog comes from Datawrapper's own `defaultMetadata` per type plus key usage in about 2,500 public charts. Charts published in 2026 also carry keys that no type's current `defaultMetadata` has (River scan, 1,330 charts, 2026-12-02): choropleth `max-height`, `map-key-auto`, `map-key-stops`; old line-chart keys (`labeling`, `line-symbols-*`, `line-dashes`, `line-widths`) on bar and line charts; donut `donut-hole`, `inside-labels`, `outside-labels`; `multipleSeriesMode`. Whether they still have an effect was not checked.
 - **Server handling:** `scripts/harvest-catalog.ts` writes `src/catalog/defaults.snapshot.json` and `src/catalog/observed.snapshot.json`; `optionsFor(type)` reads them (`src/catalog/style.ts`).
 - **Reported:** no
 - **Sources:** `src/catalog/options.ts` · CHANGELOG 1.3.0, 2.3.0
@@ -93,3 +93,12 @@ developer.datawrapper.de, the blog) is missing, wrong or outdated. Format:
 - **Server handling:** Not affected: `find_basemap` and region matching use the key `value` and `label` only (`src/maps/basemaps.ts`).
 - **Reported:** no
 - **Sources:** live batch 2026-12-02
+
+### DOC-011 `metadata.publish["show-in-river"]` is not documented
+
+- **Area:** publish · **Status:** open · **Evidence:** live · **Last verified:** 2026-12-02 (River scan)
+- **Docs:** Whether the developer reference names the key: not checked. The River scan found it in chart metadata.
+- **Actual:** Three charts with `show-in-river: false` (`Rlvla`, `Rw2V0`, `fd5L9`, two of them forks with `basedOnByline`) are listed by `GET /v3/river` on 2026-12-02. What the key controls is unknown.
+- **Server handling:** None; the server does not set it.
+- **Reported:** no
+- **Sources:** `research/river/README.md`
