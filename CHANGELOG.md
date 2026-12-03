@@ -1,5 +1,12 @@
 # Changelog — Datawrapper MCP V2
 
+## 2.9.1 — 2026-12-03
+
+### Option catalog from the Datawrapper API
+
+- The option catalog takes its defaults from `GET /v3/visualizations/{id}`. Before, they came from the embed page of a published chart, which keeps the defaults of that chart's last publish. `describe_chart_type` and the skill references show the current defaults. Election donuts list the `legend` style fields and the defaults of `color_key`, `label_text_slices` and `label_values_slices`.
+- `independentYScales` (small multiples of lines and columns) accepts Datawrapper's current object form `{enabled, rounded, extendToZero}` as a raw `visualize` key. 2.9.0 rejected it with "must be boolean". The plain boolean still works; `style.independent_scales` keeps writing it.
+
 ## 2.9.0 — 2026-12-01
 
 ### Claude Desktop extension

@@ -1,6 +1,6 @@
 {
   "name": "datawrapper-mcp",
-  "version": "2.9.0",
+  "version": "2.9.1",
   "description": "Datawrapper MCP V2: the most capable MCP server for Datawrapper — all 25 chart types, maps, tables, skills over MCP, interactive MCP App previews. Hosted at https://datawrapper-mcp.alpacatools.org/mcp or run locally.",
   "type": "module",
   "license": "MIT",
