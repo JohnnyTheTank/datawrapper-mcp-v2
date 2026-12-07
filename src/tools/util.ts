@@ -9,6 +9,7 @@ import {
   type ServerContext,
 } from "@modelcontextprotocol/server";
 import * as z from "zod/v4";
+import type { AppToolMeta } from "../app/meta.js";
 import { ChartInputError } from "../charts/service.js";
 import type { Config } from "../config.js";
 import { DatawrapperApiError, type DatawrapperClient } from "../dw/client.js";
@@ -18,6 +19,8 @@ export interface ToolEnv {
   config: Config;
   /** Returns the client for the current caller, or throws a helpful auth error. */
   client: () => DatawrapperClient;
+  /** `_meta` that links chart tools to the chart viewer (its URI carries a hash of the viewer HTML). */
+  appMeta: AppToolMeta;
 }
 
 /** The caller's `cacheScope`, or undefined when no token is available (then no tool reaches the API). */
