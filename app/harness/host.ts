@@ -87,6 +87,23 @@ async function mount(iframe: HTMLIFrameElement, index: number) {
       return result;
     }
     const data = await png();
+    if (name === "export_chart" && (args as { format?: string } | undefined)?.format === "pdf") {
+      // Minimal stand-in: the viewer only passes the bytes on to downloadFile.
+      const pdf = btoa("%PDF-1.4\n1 0 obj << /Type /Catalog >> endobj\ntrailer << /Root 1 0 R >>\n%%EOF\n");
+      return {
+        content: [
+          { type: "text", text: "Exported `AbC12` as PDF (1 KB)." },
+          {
+            type: "resource",
+            resource: {
+              uri: "datawrapper://charts/AbC12/export.pdf",
+              mimeType: "application/pdf",
+              blob: pdf,
+            },
+          },
+        ],
+      };
+    }
     if (name === "publish_chart") {
       return {
         content: [

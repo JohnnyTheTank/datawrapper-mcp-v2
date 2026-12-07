@@ -41,6 +41,7 @@
         <button type="button" id="live" title="Open the published chart" hidden>Live ↗</button>
         <button type="button" id="editor" title="Open in the Datawrapper editor">Edit ↗</button>
         <button type="button" id="export" title="Export as PNG">PNG ↓</button>
+        <button type="button" id="export-pdf" title="Export as PDF (needs a paid Datawrapper plan)">PDF ↓</button>
         <button type="button" id="publish" class="primary">Publish</button>
       </nav>
 
@@ -55,9 +56,15 @@
       </details>
 
       <details id="embed" class="dw-embed" hidden>
-        <summary>Embed code</summary>
-        <textarea id="embed-code" readonly rows="3" aria-label="Embed code"></textarea>
-        <button type="button" id="copy-embed">Copy</button>
+        <summary>URL &amp; embed code</summary>
+        <div class="dw-url" id="url-row" hidden>
+          <input id="public-url" type="text" readonly aria-label="Chart URL" />
+          <button type="button" id="copy-url">Copy URL</button>
+        </div>
+        <div id="embed-code-row" hidden>
+          <textarea id="embed-code" readonly rows="3" aria-label="Embed code"></textarea>
+          <button type="button" id="copy-embed">Copy embed code</button>
+        </div>
       </details>
 
       <dialog id="confirm">

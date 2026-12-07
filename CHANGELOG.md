@@ -1,5 +1,12 @@
 # Changelog — Datawrapper MCP V2
 
+## Unreleased
+
+### Chart viewer (MCP App)
+
+- "PDF ↓" next to "PNG ↓" exports the chart as PDF with the width, theme and chart-only setting shown and hands it to the host's download. PDF export needs a paid Datawrapper plan; on other plans the viewer shows the server's hint.
+- Published charts show their URL with a Copy button in the "URL & embed code" section, also when the viewer was opened with `preview_chart` (the embed code still comes only with a publish result).
+
 ## 2.9.1 — 2026-12-03
 
 ### Option catalog from the Datawrapper API
