@@ -370,10 +370,10 @@ ${urlBox("url-hero", url)}
 <p class="fine">Free and open source. Works with a free Datawrapper account.</p>
 </div>
 <div class="demo">
-<p class="bubble"><span class="who">You</span>Chart the CO₂ concentration at Mauna Loa since 1958 and show the trend in red.</p>
+<p class="bubble"><span class="who">You</span>Chart global temperature since 1880 and mark the 1.5 °C limit.</p>
 <figure class="shot">
-<p class="anno anno-publish">Publishing waits for your OK<small>Edit in Datawrapper, export PNG, switch to dark mode</small></p>
-<picture><source srcset="${asset("viewer-dark.webp")}" media="(prefers-color-scheme: dark)"><img src="${asset("viewer-light.webp")}" width="1366" height="782" alt="The chart viewer inside the chat showing a Datawrapper line chart of rising CO₂ concentration since 1958 in chart-only mode, with buttons for desktop and mobile preview, light and dark mode, chart-only toggle, editing, PNG export and publishing" fetchpriority="high"></picture>
+<p class="anno anno-publish">Publishing waits for your OK<small>Edit in Datawrapper, export PNG or PDF, switch to dark mode</small></p>
+<picture><source srcset="${asset("viewer-dark.webp")}" media="(prefers-color-scheme: dark)"><img src="${asset("viewer-light.webp")}" width="1486" height="916" alt="The chart viewer inside the chat showing a Datawrapper line chart of global temperature since 1880 in chart-only mode, with buttons for desktop and mobile preview, light and dark mode, chart-only toggle, editing, PNG and PDF export and publishing" fetchpriority="high"></picture>
 </figure>
 </div>
 </div>
