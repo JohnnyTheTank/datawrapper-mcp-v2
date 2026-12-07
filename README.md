@@ -304,7 +304,7 @@ The server ships expert guidance as [skills over MCP](https://modelcontextprotoc
 
 ## 🪟 Chart viewer
 
-In clients that support [MCP Apps](https://github.com/modelcontextprotocol/ext-apps) (claude.ai, Claude Desktop, ChatGPT, VS Code, Goose), creating, changing, previewing and publishing a chart (`create_chart`, `update_chart`, `preview_chart`, `publish_chart`) opens an interactive viewer in the conversation: **preview** with desktop/mobile, light/dark and chart-only toggles · **Edit ↗** in Datawrapper · **PNG ↓** export · **Publish** with confirmation, embed code and live link. Other clients get the same information as text plus a PNG preview.
+In clients that support [MCP Apps](https://github.com/modelcontextprotocol/ext-apps) (claude.ai, Claude Desktop, ChatGPT, VS Code, Goose), creating, changing, previewing and publishing a chart (`create_chart`, `update_chart`, `preview_chart`, `publish_chart`) opens an interactive viewer in the conversation: **preview** with desktop/mobile, light/dark and chart-only toggles · **edit** in Datawrapper · **PNG ↓ / PDF ↓** export · **Publish** with confirmation, embed code, live link and copyable URL. Other clients get the same information as text plus a PNG preview.
 
 ## 💻 Run locally
 

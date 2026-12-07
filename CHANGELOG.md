@@ -1,5 +1,12 @@
 # Changelog — Datawrapper MCP V2
 
+## Unreleased
+
+### Chart viewer (MCP App)
+
+- The toolbar fits on one line again: desktop/mobile, light/dark, refresh, open live chart and edit are icon buttons with tooltips and accessible names.
+- Published charts get a copy-link button next to the live link. It copies the chart URL and shows a check for a moment.
+
 ## 2.10.0 — 2026-12-07
 
 ### Chart viewer (MCP App)

@@ -2,7 +2,7 @@
  * Datawrapper chart viewer — an MCP App rendered inline by the host.
  *
  * - Always shows the PNG from the tool result (hosts such as Claude block third-party iframes,
- *   so published charts are opened via a host-mediated "Live ↗" link instead of being embedded).
+ *   so published charts are opened via a host-mediated "open published chart" link instead of being embedded).
  * - Buttons call the server's tools through the host, so host policies and approvals apply.
  * - Follows Claude directory layout rules: transparent background, host theme tokens, ≤ 500 px
  *   inline height, 44 px touch targets, safe-area insets, fullscreen when the host offers it.
@@ -52,6 +52,7 @@ const els = {
   confirmText: $("confirm-text"),
   publish: $<HTMLButtonElement>("publish"),
   live: $<HTMLButtonElement>("live"),
+  copyLink: $<HTMLButtonElement>("copy-link"),
   fullscreen: $<HTMLButtonElement>("fullscreen"),
   plain: $<HTMLButtonElement>("plain"),
 };
@@ -142,6 +143,7 @@ function render(result: ToolResult, { keepImage = false } = {}) {
   els.title.title = chart.title;
   els.publish.textContent = published ? "Republish" : "Publish";
   els.live.hidden = !(published && chart.public_url);
+  els.copyLink.hidden = els.live.hidden;
 
   const image =
     keepImage && !els.preview.hidden ? undefined : result.content?.find((c) => c.type === "image" && c.data);
@@ -157,8 +159,8 @@ function render(result: ToolResult, { keepImage = false } = {}) {
   } else if (els.preview.hidden) {
     showPlaceholder(
       published
-        ? "Published. Press Refresh for a preview or Live ↗ to open it."
-        : "Press Refresh to render a preview.",
+        ? "Published. Refresh (↻) renders a preview; ↗ opens the live chart."
+        : "Refresh (↻) renders a preview.",
     );
   }
 
@@ -334,17 +336,28 @@ els.publish.addEventListener("click", () => {
 for (const b of els.confirm.querySelectorAll<HTMLButtonElement>("[data-answer]")) {
   b.addEventListener("click", () => els.confirm.close(b.dataset.answer));
 }
-async function copyField(field: HTMLInputElement | HTMLTextAreaElement, what: string) {
+async function copyField(field: HTMLInputElement | HTMLTextAreaElement, what: string): Promise<boolean> {
   try {
     await navigator.clipboard.writeText(field.value);
     setMsg(`${what[0]!.toUpperCase()}${what.slice(1)} copied.`);
+    return true;
   } catch {
+    // The field may sit in the collapsed "URL & embed code" section: open it to show the selection.
+    els.embed.open = true;
     field.select();
     setMsg(`Press ⌘C / Ctrl+C to copy the selected ${what}.`);
+    return false;
   }
 }
 $("copy-embed").addEventListener("click", () => void copyField(els.embedCode, "embed code"));
 $("copy-url").addEventListener("click", () => void copyField(els.publicUrl, "chart URL"));
+let copiedTimer: ReturnType<typeof setTimeout> | undefined;
+els.copyLink.addEventListener("click", async () => {
+  if (!els.publicUrl.value || !(await copyField(els.publicUrl, "chart URL"))) return;
+  els.copyLink.classList.add("copied");
+  clearTimeout(copiedTimer);
+  copiedTimer = setTimeout(() => els.copyLink.classList.remove("copied"), 1500);
+});
 // One click selects the whole URL, ready for ⌘C.
 els.publicUrl.addEventListener("focus", () => els.publicUrl.select());
 els.fullscreen.addEventListener("click", () => {

@@ -22,12 +22,12 @@
 
       <nav class="dw-toolbar" aria-label="Chart actions">
         <div class="seg" role="group" aria-label="Width">
-          <button type="button" data-width="600" aria-pressed="true">Desktop</button>
-          <button type="button" data-width="360" aria-pressed="false">Mobile</button>
+          <button type="button" class="icon" data-width="600" aria-pressed="true" aria-label="Desktop width" title="Desktop width (600 px)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg></button>
+          <button type="button" class="icon" data-width="360" aria-pressed="false" aria-label="Mobile width" title="Mobile width (360 px)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="6" y="2" width="12" height="20" rx="2"/><path d="M12 18h.01"/></svg></button>
         </div>
         <div class="seg" role="group" aria-label="Theme">
-          <button type="button" data-dark="false" aria-pressed="true">Light</button>
-          <button type="button" data-dark="true" aria-pressed="false">Dark</button>
+          <button type="button" class="icon" data-dark="false" aria-pressed="true" aria-label="Light theme" title="Light theme"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg></button>
+          <button type="button" class="icon" data-dark="true" aria-pressed="false" aria-label="Dark theme" title="Dark theme"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg></button>
         </div>
         <button
           type="button"
@@ -37,9 +37,10 @@
           title="Show only the chart, without title, description, notes and source"
         >Chart only</button>
         <span class="spacer"></span>
-        <button type="button" id="refresh" title="Render a fresh preview">Refresh</button>
-        <button type="button" id="live" title="Open the published chart" hidden>Live ↗</button>
-        <button type="button" id="editor" title="Open in the Datawrapper editor">Edit ↗</button>
+        <button type="button" id="refresh" class="icon" aria-label="Refresh preview" title="Render a fresh preview"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M21 12a9 9 0 1 1-2.64-6.36L21 8"/><path d="M21 3v5h-5"/></svg></button>
+        <button type="button" id="live" class="icon" aria-label="Open published chart" title="Open the published chart" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M15 3h6v6M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg></button>
+        <button type="button" id="copy-link" class="icon" aria-label="Copy chart URL" title="Copy the chart URL" hidden><span class="i-default"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg></span><span class="i-done"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20 6 9 17l-5-5"/></svg></span></button>
+        <button type="button" id="editor" class="icon" aria-label="Open in the Datawrapper editor" title="Open in the Datawrapper editor"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M17 3a2.85 2.85 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/></svg></button>
         <button type="button" id="export" title="Export as PNG">PNG ↓</button>
         <button type="button" id="export-pdf" title="Export as PDF (needs a paid Datawrapper plan)">PDF ↓</button>
         <button type="button" id="publish" class="primary">Publish</button>

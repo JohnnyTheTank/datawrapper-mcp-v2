@@ -135,6 +135,24 @@ button.primary:hover:not(:disabled) {
 button.icon {
   min-width: 30px;
   padding: 4px 6px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+button svg {
+  display: block;
+  width: 16px;
+  height: 16px;
+  flex: none;
+}
+/* Copy link: a check replaces the link icon for a moment after copying. */
+#copy-link .i-done,
+#copy-link.copied .i-default {
+  display: none;
+}
+#copy-link.copied .i-done {
+  display: block;
+  color: var(--ok-fg);
 }
 .seg {
   display: inline-flex;
