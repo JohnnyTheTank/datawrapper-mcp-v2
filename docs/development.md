@@ -60,6 +60,8 @@ flowchart LR
   server -- "skill://" --> skills["8 skills"]
 ```
 
+The chart viewer is served as `ui://datawrapper/chart-viewer-<hash>.html`, where the hash comes from the built viewer HTML ([`src/app/meta.ts`](../src/app/meta.ts)). Clients may cache `ui://` resources by URI; a changed viewer therefore gets a new URI, and the chart tools link to it through their `_meta`.
+
 The option catalog in `src/catalog/` comes from Datawrapper's own `defaultMetadata` per chart type (`GET /v3/visualizations/{id}`, for plan-only types the embed page of a public chart) plus key usage in public charts ([`scripts/harvest-catalog.ts`](../scripts/harvest-catalog.ts)); styling, validation, `describe_chart_type` and the skill references are all generated from it.
 
 ## Claude Desktop extension (MCPB)

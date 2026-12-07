@@ -1,5 +1,11 @@
 # Changelog — Datawrapper MCP V2
 
+## Unreleased
+
+### Chart viewer (MCP App)
+
+- The viewer's `ui://` URI carries a hash of its HTML (`ui://datawrapper/chart-viewer-<hash>.html`), so a client that caches the viewer by URI loads the new one after an update. After 2.11.0, Claude still showed the old toolbar for the hosted server.
+
 ## 2.11.0 — 2026-12-07
 
 ### Chart viewer (MCP App)

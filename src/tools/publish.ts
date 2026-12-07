@@ -4,7 +4,6 @@ import { lstat, mkdir, open, realpath } from "node:fs/promises";
 import { isAbsolute, relative, resolve } from "node:path";
 import type { CallToolResult } from "@modelcontextprotocol/server";
 import * as z from "zod/v4";
-import { APP_TOOL_META } from "../app/meta.js";
 import { buildEmbed, flagWarnings, staticImageUrls, withIframeFlags } from "../charts/embed.js";
 import { renderPreview } from "../charts/preview.js";
 import { chartUrls } from "../charts/service.js";
@@ -102,7 +101,7 @@ export async function saveExport(
   return { file };
 }
 
-export function registerPublishTools({ server, client, config }: ToolEnv) {
+export function registerPublishTools({ server, client, config, appMeta }: ToolEnv) {
   // ------------------------------------------------------------------ publish_chart
   server.registerTool(
     "publish_chart",
@@ -124,7 +123,7 @@ export function registerPublishTools({ server, client, config }: ToolEnv) {
         idempotentHint: false,
         openWorldHint: true,
       },
-      _meta: APP_TOOL_META,
+      _meta: appMeta,
     },
     safe(async ({ chart_id, notify_webhooks, user_confirmed }, ctx) => {
       const c = client();

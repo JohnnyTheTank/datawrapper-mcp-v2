@@ -1,7 +1,6 @@
 /** Chart creation and editing tools. */
 import type { CallToolResult, ContentBlock, InputRequiredResult } from "@modelcontextprotocol/server";
 import * as z from "zod/v4";
-import { APP_TOOL_META } from "../app/meta.js";
 import { renderPreview } from "../charts/preview.js";
 import { chartUrls, createChart, editorUrl, updateChart } from "../charts/service.js";
 import { chartContentFields, compactContentFields, previewField } from "../charts/spec.js";
@@ -66,7 +65,7 @@ function externalUrls(input: { data?: unknown; metadata?: Record<string, unknown
   return [...new Set(urls.filter((u): u is string => typeof u === "string" && u.trim() !== ""))];
 }
 
-export function registerChartTools({ server, client, config }: ToolEnv) {
+export function registerChartTools({ server, client, config, appMeta }: ToolEnv) {
   /**
    * Setting a live-data URL makes Datawrapper's servers request it again and again, so the whole URL
    * (and anything encoded in it) reaches that site: a confirmed step, like publishing.
@@ -174,7 +173,7 @@ export function registerChartTools({ server, client, config }: ToolEnv) {
         idempotentHint: false,
         openWorldHint: true,
       },
-      _meta: APP_TOOL_META,
+      _meta: appMeta,
     },
     safe(async (input, ctx): Promise<CallToolResult | InputRequiredResult> => {
       const signal = ctx.mcpReq.signal;
@@ -253,7 +252,7 @@ export function registerChartTools({ server, client, config }: ToolEnv) {
         idempotentHint: false,
         openWorldHint: true,
       },
-      _meta: APP_TOOL_META,
+      _meta: appMeta,
     },
     safe(async (input, ctx): Promise<CallToolResult | InputRequiredResult> => {
       const signal = ctx.mcpReq.signal;
@@ -347,7 +346,7 @@ export function registerChartTools({ server, client, config }: ToolEnv) {
           ),
       }),
       annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: true },
-      _meta: APP_TOOL_META,
+      _meta: appMeta,
     },
     safe(async ({ chart_id, width, dark, plain, zoom }, ctx) => {
       const chart = await client().getChart(chart_id, ctx.mcpReq.signal);

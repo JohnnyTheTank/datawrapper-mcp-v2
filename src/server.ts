@@ -13,7 +13,7 @@ import {
 } from "@modelcontextprotocol/server";
 import { loadSkills } from "@modelcontextprotocol/server/ext/skills/node";
 import * as z from "zod/v4";
-import { CHART_VIEWER_URI } from "./app/meta.js";
+import { appToolMeta, chartViewerUri } from "./app/meta.js";
 import { visualizeJsonSchema } from "./catalog/options.js";
 import { CHART_TYPE_IDS, CHART_TYPES, getChartType } from "./catalog/registry.js";
 import type { Config } from "./config.js";
@@ -106,10 +106,13 @@ export async function createServer(deps: ServerDeps, reqCtx: McpRequestContext):
     },
   );
 
+  const html = await chartViewerHtml(config.appHtmlPath);
+  const viewerUri = chartViewerUri(html);
   let client: DatawrapperClient | undefined;
   const env: ToolEnv = {
     server,
     config,
+    appMeta: appToolMeta(viewerUri),
     client: () => {
       if (client) return client;
       const token = deps.tokenFor(reqCtx);
@@ -166,17 +169,16 @@ export async function createServer(deps: ServerDeps, reqCtx: McpRequestContext):
   registerResources(server, env);
   registerPrompts(server, env);
 
-  const html = await chartViewerHtml(config.appHtmlPath);
   if (html) {
     registerAppResource(
       server,
       "Chart viewer",
-      CHART_VIEWER_URI,
+      viewerUri,
       { description: "Interactive Datawrapper chart preview" },
       async () => ({
         contents: [
           {
-            uri: CHART_VIEWER_URI,
+            uri: viewerUri,
             mimeType: RESOURCE_MIME_TYPE,
             text: html,
             _meta: {
