@@ -22,7 +22,13 @@ npx vite --config app/harness/vite.config.ts   # chart-viewer dev harness (http:
 
 ## Chart-viewer harness
 
-The harness replays a sample result by default. Open `http://localhost:5199/?live=<chart_id>` to drive the viewer against your local server and a real chart: every button calls the real tools (Publish really publishes), and the token from `.env` stays in the Vite process. `?n=2` mounts two viewers (supersession), `?theme=dark` starts dark, `?fs=0` hides the fullscreen control.
+The harness replays a sample result by default. Open `http://localhost:5199/?live=<chart_id>` to drive the viewer against your local server and a real chart: every button calls the real tools (Publish really publishes), and the token from `.env` stays in the Vite process. `?n=2` mounts two viewers (supersession), `?theme=dark` starts dark, `?fs=0` hides the fullscreen control, `?maxh=640` sends an inline `containerDimensions.maxHeight` (the harness iframe itself stays 900 px high, like the viewer's own limit).
+
+### Host diagnostics
+
+Inline, the viewer card stays within 900 px, or within the host's `containerDimensions.maxHeight` when that is smaller. Claude's docs say the host caps inline apps and clips what exceeds the cap, but give no number. The image gets the height that header, toolbar and notes leave; it is only scaled down, never past its own size, and is otherwise limited by the card width.
+
+Three clicks or taps on the chart id open a hidden panel in the viewer, in every host. It shows what the host reports (name, platform, display mode, `containerDimensions` and how they changed), the iframe height against the content height the viewer sends (`→ host clips N px` when the host cuts the card), and the image size. The buttons switch the card height for a test: `Auto` (the rule above), `500` (the earlier limit) and `900` (ignores `maxHeight`, to see where a host clips). Each host context also goes to the console (`[datawrapper-viewer] host context`).
 
 ## Agent evals
 

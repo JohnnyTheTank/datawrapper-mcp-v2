@@ -20,6 +20,17 @@
         <button type="button" id="fullscreen" class="icon" title="Fullscreen" aria-label="Toggle fullscreen" hidden>⤢</button>
       </header>
 
+      <!-- Host diagnostics: three clicks/taps on the chart id show what the host reports about
+           the container (containerDimensions, display mode) and let you try other inline heights. -->
+      <section id="diag" class="dw-diag" hidden>
+        <div class="seg" role="group" aria-label="Inline height test">
+          <button type="button" data-cap="auto" aria-pressed="true" title="900 px, or the host's maxHeight when smaller">Auto</button>
+          <button type="button" data-cap="500" aria-pressed="false" title="500 px card (the earlier limit)">500</button>
+          <button type="button" data-cap="900" aria-pressed="false" title="900 px card, ignoring the host's maxHeight (shows where the host clips)">900</button>
+        </div>
+        <pre id="diag-text"></pre>
+      </section>
+
       <nav class="dw-toolbar" aria-label="Chart actions">
         <div class="seg" role="group" aria-label="Width">
           <button type="button" class="icon" data-width="600" aria-pressed="true" aria-label="Desktop width" title="Desktop width (600 px)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg></button>

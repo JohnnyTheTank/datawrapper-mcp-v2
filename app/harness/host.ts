@@ -64,6 +64,11 @@ async function mount(iframe: HTMLIFrameElement, index: number) {
         displayMode: "inline",
         availableDisplayModes: params.get("fs") === "0" ? ["inline"] : ["inline", "fullscreen"],
         safeAreaInsets: { top: 0, right: 0, bottom: 0, left: 0 },
+        // ?maxh=640 sends an inline maxHeight like a host that caps the card (diagnostics panel).
+        ...(params.get("maxh")
+          ? { containerDimensions: { maxWidth: 680, maxHeight: Number(params.get("maxh")) } }
+          : {}),
+        platform: "web",
       },
     },
   );
