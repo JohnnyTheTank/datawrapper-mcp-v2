@@ -226,11 +226,11 @@ button.toggle[aria-pressed="true"]::before {
   min-height: 140px;
   overflow: hidden;
 }
-/* Inline cards stay within ~500px in total; fullscreen gets the room. */
+/* Inline cards stay within 900 px (or the host's maxHeight) in total; fullscreen gets the room. */
 .dw-stage img {
   display: block;
   max-width: 100%;
-  /* --inline-max-h: what is left of the 500 px card after header, toolbar and notes (main.ts). */
+  /* --inline-max-h: what is left of the inline card after header, toolbar and notes (main.ts). */
   max-height: var(--inline-max-h, 300px);
   width: auto;
   height: auto;
@@ -334,6 +334,25 @@ summary {
 }
 .dw-msg.error {
   color: #c71e1d;
+}
+.dw-diag {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 11px;
+}
+.dw-diag[hidden] {
+  display: none;
+}
+.dw-diag pre {
+  margin: 0;
+  padding: 6px 8px;
+  border: 1px dashed var(--border);
+  border-radius: var(--radius);
+  white-space: pre-wrap;
+  word-break: break-all;
+  user-select: all;
+  -webkit-user-select: all;
 }
 :root[data-theme="dark"] .dw-msg.error {
   color: #ff8a80;

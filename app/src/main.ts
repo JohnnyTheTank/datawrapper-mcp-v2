@@ -4,7 +4,7 @@
  * - Always shows the PNG from the tool result (hosts such as Claude block third-party iframes,
  *   so published charts are opened via a host-mediated "open published chart" link instead of being embedded).
  * - Buttons call the server's tools through the host, so host policies and approvals apply.
- * - Follows Claude directory layout rules: transparent background, host theme tokens, ≤ 500 px
+ * - Follows Claude directory layout rules: transparent background, host theme tokens, ≤ 900 px
  *   inline height, 44 px touch targets, safe-area insets, fullscreen when the host offers it.
  */
 import type { McpUiHostContext } from "@modelcontextprotocol/ext-apps";
@@ -416,23 +416,111 @@ els.preview.addEventListener("load", () => {
   if (w && h) els.preview.style.setProperty("--ar", String(w / h));
 });
 
-// Inline cards stay within 500 px: the image gets whatever header, toolbar, warnings and
-// messages leave over (more on wide hosts with a one-line toolbar, less when it wraps).
-const INLINE_MAX = 500;
+// Inline cards stay within 900 px, or within the host's containerDimensions.maxHeight when that is
+// smaller (Claude caps inline apps and clips the rest, without documenting a number). The image
+// gets whatever header, toolbar, warnings and messages leave over; it is only scaled down, and
+// otherwise the card width limits it, so tall charts (tables, long bar lists) gain most.
+const INLINE_MAX = 900;
+/** Card height in use; the diagnostics panel can switch it for a test. */
+const inlineCap = { card: INLINE_MAX };
 function fitInline() {
   const img = els.preview.hidden ? 0 : els.preview.offsetHeight;
   const chrome = els.root.offsetHeight - img;
-  const room = Math.min(420, Math.max(200, INLINE_MAX - chrome));
+  const room = Math.max(200, inlineCap.card - chrome);
   const value = `${Math.floor(room)}px`;
   if (document.documentElement.style.getPropertyValue("--inline-max-h") !== value)
     document.documentElement.style.setProperty("--inline-max-h", value);
 }
 // Changing the image height does not change `chrome`, so this settles after one round.
-new ResizeObserver(fitInline).observe(els.root);
-els.preview.addEventListener("load", fitInline);
-app.onhostcontextchanged = (ctx) => applyHostContext(ctx);
+new ResizeObserver(() => {
+  fitInline();
+  updateDiag();
+}).observe(els.root);
+els.preview.addEventListener("load", () => {
+  fitInline();
+  updateDiag();
+});
+app.onhostcontextchanged = (ctx) => {
+  applyHostContext(ctx);
+  recordDims(app.getHostContext());
+};
+
+// ------------------------------------------------------------------ host diagnostics
+// Three clicks/taps on the chart id open a panel with what the host reports about the container,
+// to find out which inline height a host allows (Claude documents a cap but no number).
+const diag = {
+  el: $("diag"),
+  text: $("diag-text"),
+  /** containerDimensions as the host sent them over time (initial context, then each change). */
+  history: [] as string[],
+  cap: "auto" as "auto" | "500" | "900",
+};
+function recordDims(ctx: McpUiHostContext | undefined) {
+  const entry = `${new Date().toISOString().slice(11, 19)} ${ctx?.displayMode ?? "?"} ${JSON.stringify(ctx?.containerDimensions ?? null)}`;
+  if (diag.history.at(-1)?.slice(9) !== entry.slice(9)) diag.history.push(entry);
+  if (diag.history.length > 8) diag.history.shift();
+  console.info("[datawrapper-viewer] host context", ctx?.displayMode, ctx?.containerDimensions);
+  applyCap();
+  updateDiag();
+}
+function hostMaxHeight(): number | undefined {
+  const dims = app.getHostContext()?.containerDimensions as { maxHeight?: number } | undefined;
+  return typeof dims?.maxHeight === "number" && dims.maxHeight > 0 ? dims.maxHeight : undefined;
+}
+function applyCap() {
+  const host = hostMaxHeight();
+  inlineCap.card =
+    diag.cap === "500" ? 500 : diag.cap === "900" ? 900 : Math.min(INLINE_MAX, host ?? INLINE_MAX);
+  fitInline();
+}
+function updateDiag() {
+  if (diag.el.hidden) return;
+  const ctx = app.getHostContext();
+  const host = app.getHostVersion();
+  const doc = document.documentElement;
+  const img = els.preview;
+  const max = hostMaxHeight();
+  const lines = [
+    `host        ${host ? `${host.name} ${host.version}` : "?"} · platform ${ctx?.platform ?? "?"}`,
+    `userAgent   ${ctx?.userAgent ?? "—"}`,
+    `displayMode ${ctx?.displayMode ?? "?"} · available ${JSON.stringify(ctx?.availableDisplayModes ?? null)}`,
+    `container   ${JSON.stringify(ctx?.containerDimensions ?? null)}`,
+    `window      ${window.innerWidth}×${window.innerHeight} @${window.devicePixelRatio}x`,
+    `content     ${doc.scrollHeight} px (sent to host) · card ${els.root.offsetHeight} px · iframe ${window.innerHeight} px` +
+      (window.innerHeight < doc.scrollHeight - 1
+        ? ` → host clips ${doc.scrollHeight - window.innerHeight} px`
+        : " → fits"),
+    `card cap    ${diag.cap} → ${inlineCap.card} px` +
+      (max && doc.scrollHeight > max ? ` · content exceeds maxHeight by ${doc.scrollHeight - max} px` : ""),
+    `image       ${img.hidden ? "hidden" : `${img.offsetWidth}×${img.offsetHeight} shown, ${img.naturalWidth}×${img.naturalHeight} natural`}`,
+    `css vars    --inline-max-h ${doc.style.getPropertyValue("--inline-max-h") || "—"} · --stage-max-h ${doc.style.getPropertyValue("--stage-max-h") || "—"}`,
+    "history:",
+    ...diag.history.map((h) => `  ${h}`),
+  ];
+  const text = lines.join("\n");
+  if (diag.text.textContent !== text) diag.text.textContent = text;
+}
+let idClicks: number[] = [];
+els.id.addEventListener("click", () => {
+  const now = Date.now();
+  idClicks = [...idClicks.filter((t) => now - t < 800), now];
+  if (idClicks.length < 3) return;
+  idClicks = [];
+  diag.el.hidden = !diag.el.hidden;
+  updateDiag();
+});
+for (const btn of diag.el.querySelectorAll<HTMLButtonElement>("[data-cap]")) {
+  btn.addEventListener("click", () => {
+    diag.cap = btn.dataset.cap as typeof diag.cap;
+    for (const b of diag.el.querySelectorAll<HTMLButtonElement>("[data-cap]"))
+      b.setAttribute("aria-pressed", String(b === btn));
+    applyCap();
+    updateDiag();
+  });
+}
 
 (async () => {
   await app.connect();
   applyHostContext(app.getHostContext());
+  recordDims(app.getHostContext());
 })();

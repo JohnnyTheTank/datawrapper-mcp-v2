@@ -1,5 +1,12 @@
 # Changelog — Datawrapper MCP V2
 
+## Unreleased
+
+### Chart viewer (MCP App)
+
+- Taller inline card: up to 900 px instead of 500 px, or the host's `containerDimensions.maxHeight` when that is smaller. Charts now fill the card width inline where 500 px cut them short; tall charts (tables, long bar lists, portrait maps) gain most.
+- Hidden host diagnostics: three clicks or taps on the chart id show the container size, display mode and platform the host reports and whether the host clips the card, and let you try other card heights (500 px, 900 px).
+
 ## 2.11.1 — 2026-12-07
 
 ### Chart viewer (MCP App)
