@@ -88,8 +88,8 @@ for (const g of GALLERY)
 for (const scheme of ["light", "dark"]) {
   // Drop the screenshot's outer page margin so the viewer card sits on our own background.
   const trimmed = join(tmp, `viewer-${scheme}.png`);
-  run("magick", [join(src, `viewer-${scheme}.png`), "-crop", "1366x782+39+39", "+repage", trimmed]);
-  webp(trimmed, join(out, `viewer-${scheme}.webp`), 1366);
+  run("magick", [join(src, `viewer-${scheme}.png`), "-crop", "1486x916+39+39", "+repage", trimmed]);
+  webp(trimmed, join(out, `viewer-${scheme}.webp`), 1486);
 }
 
 // Open Graph image (1200×630): logo, name, claim, URL and three gallery charts.
