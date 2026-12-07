@@ -20,7 +20,13 @@ interface ChartInfo {
   public_url: string | null;
 }
 
-type Content = { type: string; text?: string; data?: string; mimeType?: string };
+type Content = {
+  type: string;
+  text?: string;
+  data?: string;
+  mimeType?: string;
+  resource?: { uri?: string; mimeType?: string; blob?: string };
+};
 type ToolResult = { content?: Content[]; structuredContent?: Record<string, unknown>; isError?: boolean };
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -38,6 +44,9 @@ const els = {
   warningList: $("warning-list"),
   embed: $<HTMLDetailsElement>("embed"),
   embedCode: $<HTMLTextAreaElement>("embed-code"),
+  embedCodeRow: $("embed-code-row"),
+  urlRow: $("url-row"),
+  publicUrl: $<HTMLInputElement>("public-url"),
   msg: $("msg"),
   confirm: $<HTMLDialogElement>("confirm"),
   confirmText: $("confirm-text"),
@@ -160,12 +169,16 @@ function render(result: ToolResult, { keepImage = false } = {}) {
   els.warningsSummary.textContent = `${warnings.length} warning${warnings.length === 1 ? "" : "s"}`;
   els.warnings.hidden = warnings.length === 0;
 
+  // The chart URL is known for every published chart; embed codes only come with publish results.
+  const url = published && chart.public_url ? chart.public_url : "";
+  els.publicUrl.value = url;
+  els.urlRow.hidden = !url;
   const codes = (sc.embed_codes as { id: string; code: string }[] | undefined) ?? [];
   const responsive = codes.find((c) => /responsive/i.test(c.id)) ?? codes[0];
-  if (responsive) {
-    els.embedCode.value = responsive.code;
-    els.embed.hidden = false;
-  }
+  if (responsive) els.embedCode.value = responsive.code;
+  if (!published) els.embedCode.value = "";
+  els.embedCodeRow.hidden = !els.embedCode.value;
+  els.embed.hidden = els.urlRow.hidden && els.embedCodeRow.hidden;
   if (!state.superseded) setMsg("");
 }
 
@@ -237,34 +250,47 @@ els.live.addEventListener("click", () => {
 $("editor").addEventListener("click", () => {
   if (state.chart) openExternal(state.chart.editor_url);
 });
-$("export").addEventListener("click", async () => {
+/** Export the chart as shown (width, theme, chart only) and hand the file to the host's download. */
+async function exportFile(format: "png" | "pdf") {
   if (!state.chart) return;
+  const id = state.chart.id;
+  const label = format.toUpperCase();
   const res = await call("export_chart", {
-    chart_id: state.chart.id,
-    format: "png",
+    chart_id: id,
+    format,
     width: state.width,
-    zoom: 2,
+    ...(format === "png" ? { zoom: 2 } : {}),
     dark: state.dark,
     plain: state.plain,
   });
-  const img = res?.content?.find((c) => c.type === "image" && c.data);
-  if (!img?.data) return;
+  if (!res || res.isError) return;
+  // PNG comes back as an image, PDF as an embedded resource.
+  const blob =
+    format === "png"
+      ? res.content?.find((c) => c.type === "image" && c.data)?.data
+      : res.content?.find((c) => c.type === "resource" && c.resource?.blob)?.resource?.blob;
+  if (!blob) {
+    setMsg(`The export returned no ${label} file.`, true);
+    return;
+  }
+  const mimeType = format === "png" ? "image/png" : "application/pdf";
   try {
     const r = await app.downloadFile({
-      contents: [
-        {
-          type: "resource",
-          resource: { uri: `file:///${state.chart.id}.png`, mimeType: "image/png", blob: img.data },
-        },
-      ],
+      contents: [{ type: "resource", resource: { uri: `file:///${id}.${format}`, mimeType, blob } }],
     });
     if (r.isError) throw new Error("download refused");
-    setMsg("PNG exported.");
+    setMsg(`${label} exported.`);
   } catch {
-    els.preview.src = `data:image/png;base64,${img.data}`;
-    setMsg("PNG exported (shown above; save it from there).");
+    if (format === "png") {
+      els.preview.src = `data:image/png;base64,${blob}`;
+      setMsg("PNG exported (shown above; save it from there).");
+    } else {
+      setMsg("This app cannot save files here. Ask Claude to export the chart as PDF.", true);
+    }
   }
-});
+}
+$("export").addEventListener("click", () => void exportFile("png"));
+$("export-pdf").addEventListener("click", () => void exportFile("pdf"));
 els.publish.addEventListener("click", () => {
   if (!state.chart || state.superseded) return;
   const again = state.chart.status === "published";
@@ -308,15 +334,19 @@ els.publish.addEventListener("click", () => {
 for (const b of els.confirm.querySelectorAll<HTMLButtonElement>("[data-answer]")) {
   b.addEventListener("click", () => els.confirm.close(b.dataset.answer));
 }
-$("copy-embed").addEventListener("click", async () => {
+async function copyField(field: HTMLInputElement | HTMLTextAreaElement, what: string) {
   try {
-    await navigator.clipboard.writeText(els.embedCode.value);
-    setMsg("Embed code copied.");
+    await navigator.clipboard.writeText(field.value);
+    setMsg(`${what[0]!.toUpperCase()}${what.slice(1)} copied.`);
   } catch {
-    els.embedCode.select();
-    setMsg("Press ⌘C / Ctrl+C to copy the selected embed code.");
+    field.select();
+    setMsg(`Press ⌘C / Ctrl+C to copy the selected ${what}.`);
   }
-});
+}
+$("copy-embed").addEventListener("click", () => void copyField(els.embedCode, "embed code"));
+$("copy-url").addEventListener("click", () => void copyField(els.publicUrl, "chart URL"));
+// One click selects the whole URL, ready for ⌘C.
+els.publicUrl.addEventListener("focus", () => els.publicUrl.select());
 els.fullscreen.addEventListener("click", () => {
   void app.requestDisplayMode({ mode: state.displayMode === "fullscreen" ? "inline" : "fullscreen" });
 });

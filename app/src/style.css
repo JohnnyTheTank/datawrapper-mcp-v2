@@ -269,7 +269,26 @@ summary {
   max-height: 120px;
   overflow: auto;
 }
-.dw-embed textarea {
+.dw-url {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  margin: 4px 0;
+}
+.dw-url[hidden] {
+  display: none;
+}
+.dw-url input {
+  flex: 1;
+  min-width: 0;
+  min-height: 30px;
+}
+.dw-url button {
+  margin: 0;
+  flex: none;
+}
+.dw-embed textarea,
+.dw-embed input {
   width: 100%;
   margin-top: 4px;
   font:
@@ -282,6 +301,9 @@ summary {
   border-radius: var(--radius);
   padding: 6px;
   resize: vertical;
+}
+.dw-embed input {
+  margin-top: 0;
 }
 .dw-embed button {
   margin: 6px 0 4px;
