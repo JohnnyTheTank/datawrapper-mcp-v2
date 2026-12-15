@@ -146,12 +146,12 @@ Defaults are Datawrapper's own; "Values" lists valid or commonly used values. Pr
 | `gridRowHeightMode` | string |  | `fixed`, `ratio` | Small multiples: panel height mode. |
 | `gridRowHeightRatio` | number |  |  | Small multiples: panel height as a share of its width. |
 | `independentYScales` | boolean \| object |  |  | Small multiples: every panel gets its own y scale (turns off custom range, ticks and log). Current form {enabled, rounded, extendToZero (lines only)}; a plain boolean still works. |
-| `sort` | object |  |  | Small multiples: sort the panels {enabled, by: 'start'\|'end'\|'diff'\|'change'\|'range'\|'title', reverse}. |
+| `sort` | object |  |  | Small multiples: sort the panels {enabled, by: 'start'\|'end'\|'diff'\|'change'\|'range'\|'title', reverse, series}. `series` is the line to sort by when panels have several lines; without it they are not sorted. |
 | `sort-areas` | string |  | `keep`, `asc`, `desc` | Area order. |
 | `stack-to-100` | boolean |  |  | Stack areas to 100% (shares). |
 | `xGridLabelAllColumns` | boolean |  |  | Small multiples: x-axis labels in every panel. |
 | `yGridLabelAllColumns` | boolean |  |  | Small multiples: y-axis labels in every panel. |
-| `areaFill` | object |  |  | Multiple lines: fill below each line {enabled, to, color, opacity, useLineColor, colorNegative}. |
+| `areaFill` | object |  |  | Multiple lines with one line per panel: fill below each line {enabled, to, color, opacity, useLineColor, colorNegative}. |
 | `stack-areas` | boolean |  |  | Stack the areas on top of each other. |
 | `tooltip-number-format` | string \| null | `null` | `0.0`, `0`, `0.0%`, `0,0` | Number format in tooltips. numeral.js format string: '0,0' thousands, '0.0' one decimal, '0.[0]' optional decimal, '0%' appends % (no multiplication: 7 → 7%; for 0–1 shares multiply first, e.g. number_divisor -2), '0.0a' abbreviate (1.2k), '$0,0' currency. For dates use dayjs tokens like 'YYYY', 'MMM YYYY'. |
 | `tooltip-x-format` | string \| null | `null` |  | Date/number format of the x value in tooltips, e.g. 'MMMM YYYY'. |

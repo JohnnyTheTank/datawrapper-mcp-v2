@@ -6,6 +6,7 @@
 import type { ChartTypeInfo } from "../catalog/registry.js";
 import type { Style } from "../catalog/style.js";
 import type { NormalizedData } from "../data/normalize.js";
+import type { PanelGroups } from "../data/panels.js";
 import { placeholders } from "./variables.js";
 
 export interface CheckInput {
@@ -65,6 +66,8 @@ export function runChecks(
   type: ChartTypeInfo,
   data: NormalizedData | undefined,
   input: CheckInput,
+  /** Grouped data of multiple-lines: the panels are values of a column. */
+  groups?: PanelGroups,
 ): string[] {
   const w: string[] = [];
   const style = input.style ?? {};
@@ -149,9 +152,10 @@ export function runChecks(
       w.push(
         `Column "${total.name}" is stacked on top of its own parts, which doubles every bar. Leave it out (hide_columns) — style.totals shows the sum.`,
       );
-    if ((type.id === "multiple-lines" || type.id === "multiple-columns") && numeric.length > 12)
+    const panels = groups?.panels.length ?? numeric.length;
+    if ((type.id === "multiple-lines" || type.id === "multiple-columns") && panels > 12)
       w.push(
-        `${numeric.length} panels: on a phone that is a long scroll. Show the ones the story needs (style.panels.hide) or say in the intro how the panels are sorted.`,
+        `${panels} panels: on a phone that is a long scroll. Show the ones the story needs (style.panels.hide) or say in the intro how the panels are sorted.`,
       );
     if (type.id === "d3-area" && inline.rowCount > 1 && inline.rowCount < 6)
       w.push(

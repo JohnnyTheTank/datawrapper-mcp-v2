@@ -1554,7 +1554,8 @@
     "enabled": false,
     "stack": false,
     "label_values": false
-   }
+   },
+   "shape": "extended-arc"
   },
   "axes": {
    "labels": {
@@ -1816,10 +1817,17 @@
    "color-category": {
     "map": {}
    },
-   "datasetType": "wide",
+   "datasetType": "auto",
    "stack-color-legend": false
   },
   "axes": {
+   "groups": {
+    "accepts": [
+     "text"
+    ],
+    "resolveOptional": true,
+    "preventMultipleUse": true
+   },
    "x": {
     "accepts": [
      "text",
@@ -1833,12 +1841,6 @@
     ],
     "multiple": true,
     "greedy": true
-   },
-   "groups": {
-    "accepts": [
-     "text"
-    ],
-    "optional": true
    }
   },
   "title": "multiple-lines / title",

@@ -1,0 +1,85 @@
+{
+  "tool": "update_chart",
+  "on": "multiple-lines-grouped",
+  "requests": [
+    {
+      "method": "GET",
+      "path": "/charts/snp01?openComments=true"
+    },
+    {
+      "method": "GET",
+      "path": "/charts/snp01/data"
+    },
+    {
+      "method": "PATCH",
+      "path": "/charts/snp01",
+      "body": {
+        "metadata": {
+          "visualize": {
+            "lines": {
+              "Lisbon": {
+                "symbols": {
+                  "enabled": true,
+                  "on": "every",
+                  "size": 3
+                },
+                "colorKey": false
+              },
+              "Berlin": {
+                "symbols": {
+                  "enabled": true,
+                  "on": "every",
+                  "size": 3
+                },
+                "colorKey": false
+              },
+              "Low": {
+                "symbols": {
+                  "enabled": false,
+                  "on": "every",
+                  "size": 3
+                },
+                "width": "invisible",
+                "directLabel": false,
+                "colorKey": false,
+                "valueLabels": {
+                  "enabled": false
+                }
+              },
+              "High": {
+                "symbols": {
+                  "enabled": false,
+                  "on": "every",
+                  "size": 3
+                },
+                "width": "invisible",
+                "directLabel": false,
+                "colorKey": false,
+                "valueLabels": {
+                  "enabled": false
+                }
+              }
+            },
+            "panels": {
+              "Temperature": {
+                "title": "Temperature<br>daily mean",
+                "overrideFormat": true,
+                "append": " °C",
+                "numberFormat": "0",
+                "showOnDesktop": false,
+                "showOnMobile": false
+              },
+              "Rainfall": {
+                "overrideFormat": true,
+                "prepend": "",
+                "append": " mm",
+                "numberFormat": "0",
+                "title": "Rain"
+              }
+            }
+          }
+        }
+      }
+    }
+  ]
+}

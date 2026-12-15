@@ -187,8 +187,10 @@ const TYPES: Base[] = [
     title: "Multiple line charts",
     family: "lines",
     aliases: ["small multiple lines", "multiple lines", "small multiples", "line small multiples"],
-    useFor: "Many series over time that would overlap in one chart: one small line chart per series.",
-    dataShape: "First column: dates/numbers (x). One numeric column per panel.",
+    useFor:
+      "Many series over time that would overlap in one chart: one small line chart per series. Also several lines per panel: the same series for several regions or measures, with confidence bands and units per panel.",
+    dataShape:
+      "One line per panel: first column dates/numbers (x), one numeric column per panel. Several lines per panel (grouped): date column, panel column (text; dates repeat for each panel), then one numeric column per line, e.g. 'Year,Panel,Men,Women\\n2020,Spain,14,17\\n2020,Italy,9,10'; detected automatically.",
     example: "Year,Spain,Italy,Greece\n2008,11,7,8\n2013,26,12,27",
     dataFormat: "csv",
   }),

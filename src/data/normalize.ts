@@ -471,6 +471,9 @@ export function pivotLong(
   return { headers: [spec.index, ...seriesKeys], rows: outRows };
 }
 
+/** How the hint below starts; chart types that read long data drop it. */
+export const LONG_FORMAT_HINT = "The data looks like long format";
+
 /** Long data (two key columns + one value column, keys repeating) needs a pivot for most charts. */
 function longFormatHint(headers: string[], rows: string[][], columns: ColumnProfile[]): string | undefined {
   if (rows.length < 4) return undefined;
@@ -493,7 +496,7 @@ function longFormatHint(headers: string[], rows: string[][], columns: ColumnProf
         b.distinct <= 50 &&
         (a.type === "date" || b.type !== "date")
       )
-        return `The data looks like long format (one row per ${a.name} and ${b.name}). Most charts need one column per series: pass data.pivot: {index: "${a.name}", columns: "${b.name}", values: "${numeric[0]!.name}"}.`;
+        return `${LONG_FORMAT_HINT} (one row per ${a.name} and ${b.name}). Most charts need one column per series: pass data.pivot: {index: "${a.name}", columns: "${b.name}", values: "${numeric[0]!.name}"}.`;
     }
   }
   return undefined;

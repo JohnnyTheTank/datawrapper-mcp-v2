@@ -70,9 +70,9 @@ it. Format: [README](README.md#entry-format).
 
 ### QUIRK-009 Multiple line charts ignore per-line symbols
 
-- **Area:** lines · **Status:** open · **Evidence:** live · **Last verified:** 2026-11-29 (v1.1.0)
-- **Observed:** On `multiple-lines` (small multiples) symbols set per line in `lines[column].symbols` are ignored; the chart-wide symbol setting applies.
-- **Server handling:** `line_symbols` uses the chart-wide setting there (`src/catalog/style.ts`).
+- **Area:** lines · **Status:** open · **Evidence:** live, bundle · **Last verified:** 2026-12-15 (grouped data live, wide data in the bundle)
+- **Observed:** On `multiple-lines` (small multiples) with one line per panel, symbols set per line in `lines[column].symbols` are ignored; the chart-wide symbol setting applies. With several lines per panel (grouped data, since 2026-12-14, QUIRK-040) it is the other way round: only the per-line setting applies.
+- **Server handling:** `line_symbols` uses the chart-wide setting for wide data and the per-line setting for grouped data (`src/catalog/style.ts`).
 - **Reported:** no
 - **Sources:** CHANGELOG 1.1.0
 
@@ -315,3 +315,11 @@ it. Format: [README](README.md#entry-format).
 - **Server handling:** `style.independent_scales` writes the boolean (`src/catalog/style-extras.ts`), which works with both runtimes. `scripts/harvest-catalog.ts` takes the defaults from `GET /v3/visualizations/{id}` since 2026-12-02 (embed defaults only for types the account cannot list), so `src/catalog/defaults.snapshot.json` has the object and a raw `visualize.independentYScales` object is accepted (`test/unit/core.test.ts`).
 - **Reported:** no
 - **Sources:** `research/river/README.md` · DOC-009
+
+### QUIRK-040 Multiple line charts have two data formats with different options
+
+- **Area:** lines · **Status:** open · **Evidence:** live, bundle, docs, blog · **Last verified:** 2026-12-15 (live, `multiple-lines.83e14701.js`)
+- **Observed:** Since 2026-12-14 `multiple-lines` takes grouped data (date, panel column, one value column per line) next to wide data (one column per panel). `visualize.datasetType` chooses `wide`, `grouped` or `auto` (the new default, before `wide`); the axis `groups` holds the panel column. From the bundle, `auto` means grouped when the table has a text column, at least 4 rows and 3 columns, and some pair of columns whose values repeat but whose combinations are more than 90 % distinct. The formats read different keys: grouped uses `custom-area-fills`, `lines[column].symbols`, `lines[column].colorKey` and the number format override in `panels[name]` (`overrideFormat`, `prepend`, `append`, `numberFormat`); wide uses `areaFill`, the chart-wide `symbols`, `lines[column].repeat` and `colorPanelTitles`. `panels` is keyed by column name in wide data and by panel value in grouped data. Grouped panels are only sorted when `sort.series` names a value column (bundle; its default is `null`), except by title. Rendered live: detection by `auto`, explicit `grouped` with a date and with a text x axis, fills, band, formats, sorting by a series, and the way back to wide data.
+- **Server handling:** `src/data/panels.ts` detects the format; `src/charts/service.ts` stores `axes.x`, `axes.groups` and `datasetType` explicitly and resets them when wide data follows; `src/catalog/style-extras.ts` always writes `sort.series` for grouped data and warns about options of the other format.
+- **Reported:** n/a
+- **Sources:** `test/unit/panels.test.ts` · QUIRK-009

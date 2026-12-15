@@ -987,6 +987,53 @@
       "budget": {
         "creates": 0
       }
+    },
+    {
+      "id": "grouped-panels",
+      "prompt": "Make small multiples with one panel per region. Each panel shows two lines, men and women, of the unemployment rate. Fill the gap between the two lines and sort the panels by the latest rate of women, highest first. Source: Example statistics.\nYear,Region,Men,Women\n2019,North,4.1,5.2\n2020,North,5.0,6.4\n2021,North,4.8,6.1\n2022,North,4.4,5.5\n2019,South,6.2,8.9\n2020,South,7.1,10.2\n2021,South,6.9,9.8\n2022,South,6.5,9.1\n2019,East,7.0,7.4\n2020,East,8.2,8.3\n2021,East,7.9,8.0\n2022,East,7.3,7.5",
+      "checks": [
+        {
+          "label": "type == multiple-lines",
+          "kind": "equals",
+          "path": "chart.type",
+          "value": "multiple-lines"
+        },
+        {
+          "label": "data stays grouped",
+          "kind": "contains",
+          "path": "chart.columns",
+          "value": "Region"
+        },
+        {
+          "label": "axes.groups == Region",
+          "kind": "equals",
+          "path": "chart.metadata.axes.groups",
+          "value": "Region"
+        },
+        {
+          "label": "one area fill",
+          "kind": "count",
+          "path": "chart.metadata.visualize.custom-area-fills",
+          "value": 1
+        },
+        {
+          "label": "sorted by Women",
+          "kind": "equals",
+          "path": "chart.metadata.visualize.sort.series",
+          "value": "Women"
+        },
+        {
+          "label": "highest first (not reversed)",
+          "kind": "equals",
+          "path": "chart.metadata.visualize.sort.reverse",
+          "value": true,
+          "not": true
+        }
+      ],
+      "budget": {
+        "creates": 1,
+        "max_tool_calls": 6
+      }
     }
   ]
 }

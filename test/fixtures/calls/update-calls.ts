@@ -100,6 +100,12 @@ export const UPDATE_CALLS: CorpusCall[] = [
       { type: "range", axis: "x", from: "2020", to: "2021", plot: "United States", label: "Covid" },
     ],
   }),
+  update("update-grouped-panels-style", "multiple-lines-grouped", "corpus", {
+    style: { panels: { hide: ["Temperature"], titles: { Rainfall: "Rain" } }, legend: false },
+  }),
+  update("update-grouped-panels-to-wide", "multiple-lines-grouped", "corpus", {
+    data: { csv: "Year,Spain,Italy\n2008,11,7\n2013,26,12\n2016,20,11\n2019,14,10" },
+  }),
   update("update-annotations-scatter", "gallery-wealth-health", "corpus", {
     annotations: [
       {

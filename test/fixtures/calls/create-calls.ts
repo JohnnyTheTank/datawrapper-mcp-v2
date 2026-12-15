@@ -603,6 +603,34 @@ export const CREATE_CALLS: CorpusCall[] = [
       number_format: "0.00",
     },
   }),
+  create("multiple-lines-grouped", "corpus", {
+    type: "multiple-lines",
+    title: "Lisbon is warmer than Berlin, but wetter in winter",
+    intro: "Monthly averages",
+    source_name: "Example data",
+    data: {
+      csv: "Month,Measure,Lisbon,Berlin,Low,High\n2025-01,Temperature,11.8,1.2,8.8,14.9\n2025-04,Temperature,15.6,9.9,11.9,19.8\n2025-07,Temperature,23.4,19.8,18.6,28.6\n2025-10,Temperature,18.6,10.1,15.1,22.5\n2025-01,Rainfall,100,42,,\n2025-04,Rainfall,68,33,,\n2025-07,Rainfall,4,57,,\n2025-10,Rainfall,101,37,,",
+    },
+    style: {
+      independent_scales: true,
+      series_colors: { Lisbon: "#a444be", Berlin: "#ff665b" },
+      area_fills: [{ from: "Berlin", to: "zero", color: "#ff665b", opacity: 0.1 }],
+      band: { lower: "Low", upper: "High", color: "#a444be" },
+      line_symbols: "every",
+      panels: {
+        per_row: 2,
+        per_row_mobile: 1,
+        sort_by: "end",
+        sort_series: "Lisbon",
+        titles: { Temperature: "Temperature<br>daily mean" },
+        formats: {
+          Temperature: { append: " °C", number_format: "0" },
+          Rainfall: { prepend: "", append: " mm", number_format: "0" },
+        },
+      },
+    },
+    annotations: [{ type: "line", axis: "y", at: 50, plot: "Rainfall", style: "dashed", label: "50 mm" }],
+  }),
   create("table-styled", "corpus", {
     type: "tables",
     title: "Bayern lead the table after 30 games",

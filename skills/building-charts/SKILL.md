@@ -54,7 +54,7 @@ Intent-level settings, mapped to the right option for each chart type:
 - `value_labels: true | "hover"`, `legend: true`, `grid: "off"`, `log_scale: true`
 - lines: `line_width`, `line_symbols: "last"`, `interpolation: "curved"`/`"step-after"`, `series_styles: {"Forecast": {dash: "dashed"}}`, `area_fills`, `band: {lower, upper}`
 - bars/columns: `group_by`, `color_by`, `overlays` (targets, error ranges), `totals` (stacked), `value_label_position`, `label_position: "above"` (long labels), `bar_thickness`, `mirror` (population pyramid)
-- small multiples: `panels: {per_row: 3, per_row_mobile: 2}`, `sort`, `independent_scales`
+- small multiples: `panels: {per_row: 3, per_row_mobile: 2}`, `sort`, `independent_scales`; several lines per panel (`multiple-lines` with grouped data `Date,Panel,A,B`): also `area_fills`, `band`, `panels: {sort_series, formats}` (recipe in references/recipes.md)
 - scatter: `trend_line`, `custom_lines` (y = x, quadrants), `symbols`, `labels: {always: [...]}`, `axis_position`
 - scatter extras: `size_legend: {title, layout: "nested", values: [100, 500, 1000], format: "0a", label_position: "below"}`; custom areas take `stroke` for their outline. Lines: `series_styles: {A: {value_labels: {max: 3, last_outside: true}, symbol_style: "hollow", symbol_size: 6}}` labels the first, the last and up to `max` values in between.
 - pies/donuts: `group_slices`, `center_label`, `slice_labels`, `as_percent`

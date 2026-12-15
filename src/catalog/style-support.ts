@@ -116,14 +116,23 @@ function samples(s: Json, field: string, cols: Columns, column: string): unknown
   return (options ?? [s]).filter((o) => o.type !== "null").map((o) => sample(o, field, cols, column));
 }
 
-function exampleData(typeId: string): NormalizedData | undefined {
+/** Second data format of a type that unlocks more fields (several lines per panel). */
+const GROUPED_EXAMPLE: Record<string, string> = {
+  "multiple-lines": "Year,Panel,A,B\n2020,North,1,2\n2021,North,2,3\n2020,South,4,5\n2021,South,5,7",
+};
+
+/** The type's example table(s); a field counts as supported when one of them supports it. */
+function exampleData(typeId: string): NormalizedData[] {
   const type = getChartType(typeId);
-  if (type?.dataFormat !== "csv") return undefined;
-  try {
-    return normalizeData({ csv: type.example });
-  } catch {
-    return undefined;
-  }
+  if (type?.dataFormat !== "csv") return [];
+  return [type.example, GROUPED_EXAMPLE[typeId]].flatMap((csv) => {
+    if (!csv) return [];
+    try {
+      return [normalizeData({ csv })];
+    } catch {
+      return [];
+    }
+  });
 }
 
 function hasEffect(
@@ -154,11 +163,7 @@ const cache = new Map<string, string[]>();
 export function styleFieldsFor(typeId: string): string[] {
   const hit = cache.get(typeId);
   if (hit) return hit;
-  const data = exampleData(typeId);
-  const cols: Columns = {
-    text: data?.headers[0] ?? "x",
-    numbers: data?.columns.filter((c) => c.type === "number").map((c) => c.name) ?? [],
-  };
+  const examples = exampleData(typeId);
   const props = schemaJson().properties ?? {};
   const out: string[] = [];
   for (const field of Object.keys(props)) {
@@ -167,26 +172,32 @@ export function styleFieldsFor(typeId: string): string[] {
       continue;
     }
     if (SAME_AS[field]) continue; // resolved below, once its partner is known
-    const column = cols.numbers[0] ?? cols.text;
-    const candidates: Record<string, unknown>[] = [
-      ...samples(props[field]!, field, cols, column).map((value) => ({ [field]: value })),
-      ...(EXTRA_SAMPLES[field]?.(cols) ?? []),
-    ];
-    // A field tried next to another one counts only when it adds something to that other field.
-    const supported = candidates.some((style) => {
-      const others = Object.fromEntries(Object.entries(style).filter(([k]) => k !== field));
-      if (!Object.keys(others).length) return hasEffect(typeId, style, data, field);
-      return (
-        hasEffect(typeId, style, data, field) &&
-        JSON.stringify(applyStyle(typeId, styleSchema.parse(style), data, [])) !==
-          JSON.stringify(applyStyle(typeId, styleSchema.parse(others), data, []))
-      );
-    });
-    if (supported) out.push(field);
+    const supports = (data: NormalizedData | undefined) => {
+      const cols: Columns = {
+        text: data?.headers[0] ?? "x",
+        numbers: data?.columns.filter((c) => c.type === "number").map((c) => c.name) ?? [],
+      };
+      const column = cols.numbers[0] ?? cols.text;
+      const candidates: Record<string, unknown>[] = [
+        ...samples(props[field]!, field, cols, column).map((value) => ({ [field]: value })),
+        ...(EXTRA_SAMPLES[field]?.(cols) ?? []),
+      ];
+      // A field tried next to another one counts only when it adds something to that other field.
+      return candidates.some((style) => {
+        const others = Object.fromEntries(Object.entries(style).filter(([k]) => k !== field));
+        if (!Object.keys(others).length) return hasEffect(typeId, style, data, field);
+        return (
+          hasEffect(typeId, style, data, field) &&
+          JSON.stringify(applyStyle(typeId, styleSchema.parse(style), data, [])) !==
+            JSON.stringify(applyStyle(typeId, styleSchema.parse(others), data, []))
+        );
+      });
+    };
+    if (examples.length ? examples.some(supports) : supports(undefined)) out.push(field);
   }
   const order = Object.keys(props);
   // A type without a data table (locator maps) has no columns, series or value axis to style.
-  if (!data) {
+  if (!examples.length) {
     const general = new Set(["dark_mode", "footer_buttons", "hide_title", "share_buttons"]);
     for (let i = out.length - 1; i >= 0; i--) if (!general.has(out[i]!)) out.splice(i, 1);
   }
