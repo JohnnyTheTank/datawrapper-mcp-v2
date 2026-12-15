@@ -1,8 +1,8 @@
 # Multiple line charts (`multiple-lines`)
 
-Many series over time that would overlap in one chart: one small line chart per series.
+Many series over time that would overlap in one chart: one small line chart per series. Also several lines per panel: the same series for several regions or measures, with confidence bands and units per panel.
 
-**Data:** First column: dates/numbers (x). One numeric column per panel.
+**Data:** One line per panel: first column dates/numbers (x), one numeric column per panel. Several lines per panel (grouped): date column, panel column (text; dates repeat for each panel), then one numeric column per line, e.g. 'Year,Panel,Men,Women\n2020,Spain,14,17\n2020,Italy,9,10'; detected automatically.
 
 ```
 Year,Spain,Italy,Greece
@@ -62,6 +62,18 @@ The fields of `style` (create_chart, update_chart) that this type supports; othe
 | `dark_mode` | "auto" \| "auto_keep_colors" \| "light" | 'auto' follows the reader's OS dark mode (colors adapted); 'auto_keep_colors' too but keeps your colors; 'light' always light. |
 | `footer_buttons` | "get-the-data" \| "download-image" \| "download-pdf" \| "download-svg"… | Footer links shown under the chart (others are hidden). |
 | `independent_scales` | boolean | Split bars and small multiples: one scale per column/panel (default shared; harder to compare). |
+| `area_fills` | {from, to, color, opacity, negative_color, interpolation}[] | Line charts: fill the area between two lines or a line and zero. |
+| `area_fills.from` | string | Column name. |
+| `area_fills.to` | string | Column name or 'zero' for the zero line. |
+| `area_fills.color` | string |  |
+| `area_fills.opacity` | number | Default 0.3. |
+| `area_fills.negative_color` | string | Second color where `from` is above `to` (the difference to − from is negative). |
+| `area_fills.interpolation` | "linear" \| "curved" \| "step-after" \| "step-before" | Match the lines' interpolation (step-after for step lines). |
+| `band` | {lower, upper, color, opacity} | Line charts: confidence band between two columns (fill + both bound lines hidden). |
+| `band.lower` | string | Column name. |
+| `band.upper` | string | Column name. |
+| `band.color` | string |  |
+| `band.opacity` | number |  |
 | `series_styles` | {…} | Line charts: per-series styling, e.g. {'Forecast': {dash: 'dashed'}, 'Average': {width: 'thin'}}; width 'invisible' + symbols 'every' draws dots only. |
 | `series_styles.width` | "thinnest" \| "thin" \| "medium" \| "thick" \| "invisible" |  |
 | `series_styles.dash` | "solid" \| "dashed" \| "dotted" |  |
@@ -73,16 +85,18 @@ The fields of `style` (create_chart, update_chart) that this type supports; othe
 | `series_styles.value_labels` | boolean \| {max, last_outside} | Label values on this line: true, false or {max, last_outside}. |
 | `connect_gaps` | boolean | Line charts: draw every line across empty cells (yearly next to monthly series). Default false: an empty cell breaks the line. |
 | `x_ticks` | number,string[] | Explicit x-axis ticks (lines, areas, columns, scatter). |
-| `panels` | {per_row, per_row_mobile, min_width, sort_by, reverse, labels_all_p… | Small multiples (multiple-lines/-columns): panel layout and order. |
+| `panels` | {per_row, per_row_mobile, min_width, sort_by, sort_series, reverse,… | Small multiples (multiple-lines/-columns): layout and order. Panels are value columns, or values of the panel column in grouped multiple-lines data (Date, Panel, A, B). |
 | `panels.per_row` | number | Panels per row on desktop. |
 | `panels.per_row_mobile` | number |  |
 | `panels.min_width` | number | Instead of per_row: minimum panel width in px. |
 | `panels.sort_by` | "start" \| "end" \| "difference" \| "change" \| "range" \| "title" |  |
-| `panels.reverse` | boolean |  |
+| `panels.sort_series` | string | Grouped data: line to sort by. |
+| `panels.reverse` | boolean | Lowest first (default: highest first). |
 | `panels.labels_all_panels` | boolean | Axis labels in every panel. |
 | `panels.repeat` | {column, color, dash, width, in_legend, own_panel}[] | multiple-lines: columns drawn as a reference line in every panel (total, average, benchmark). |
-| `panels.hide` | string[] | Columns that get no panel. |
-| `panels.titles` | {…} | Panel titles per column, e.g. {'DE': 'Germany<br>−18 %'} (HTML: b, i, br, span). |
+| `panels.hide` | string[] | Panels to drop. |
+| `panels.titles` | {…} | Titles per panel, e.g. {'DE': 'Germany<br>−18 %'} (HTML: b, i, br, span). |
+| `panels.formats` | {…} | Grouped data: units, {'Rain': {append: ' mm'}}. |
 | `hide_title` | boolean | Hide the title but keep it for search (e.g. when the article has a headline). |
 | `share_buttons` | boolean | Show social share buttons. |
 
@@ -92,7 +106,7 @@ Defaults are Datawrapper's own; "Values" lists valid or commonly used values. Pr
 
 | Key | Type | Default | Values | Description |
 |---|---|---|---|---|
-| `areaFill` | object | `{"enabled":false,"opacity":0.3,"colorNegative":"#E31A1C","to":"--ze…` |  | Multiple lines: fill below each line {enabled, to, color, opacity, useLineColor, colorNegative}. |
+| `areaFill` | object | `{"enabled":false,"opacity":0.3,"colorNegative":"#E31A1C","to":"--ze…` |  | Multiple lines with one line per panel: fill below each line {enabled, to, color, opacity, useLineColor, colorNegative}. |
 | `base-color` | number \| string | `0` |  | Default color of all bars/lines/symbols. Color as hex string ('#c71e1d') or integer index into the theme palette (0 = first palette color). |
 | `color-category` | object | `{"map":{}}` |  | Per-series/category colors: {map: {'<series or category>': '#hex'}, categoryLabels, categoryOrder, excludeFromKey}. Use the exact column header or category value as key. |
 | `colorPanelTitles` | boolean | `false` |  | Small multiples: color panel titles like their line. |
@@ -118,7 +132,7 @@ Defaults are Datawrapper's own; "Values" lists valid or commonly used values. Pr
 | `range-annotations` | array | `[]` |  | Highlighted x/y ranges or reference lines. Prefer the `annotations` helper. Range annotations carry no text — pair them with a text annotation. |
 | `scale-y` | string | `"linear"` | `linear`, `log` | Y axis scale. |
 | `show-tooltips` | boolean | `true` |  | Show tooltips on hover. |
-| `sort` | object | `{"enabled":false,"reverse":false,"by":"end","series":null}` |  | Small multiples: sort the panels {enabled, by: 'start'\|'end'\|'diff'\|'change'\|'range'\|'title', reverse}. |
+| `sort` | object | `{"enabled":false,"reverse":false,"by":"end","series":null}` |  | Small multiples: sort the panels {enabled, by: 'start'\|'end'\|'diff'\|'change'\|'range'\|'title', reverse, series}. `series` is the line to sort by when panels have several lines; without it they are not sorted. |
 | `text-annotations` | array | `[]` |  | Text labels placed on the chart. Prefer the create/update `annotations` helper — it fills required defaults. Arrays are replaced as a whole on PATCH. |
 | `x-grid` | string | `"off"` | `on`, `off`, `ticks` | Vertical grid lines / ticks. |
 | `x-grid-format` | string | `"auto"` | `auto`, `YYYY` | X axis label format ('auto' or format string). numeral.js format string: '0,0' thousands, '0.0' one decimal, '0.[0]' optional decimal, '0%' appends % (no multiplication: 7 → 7%; for 0–1 shares multiply first, e.g. number_divisor -2), '0.0a' abbreviate (1.2k), '$0,0' currency. For dates use dayjs tokens like 'YYYY', 'MMM YYYY'. |
@@ -140,6 +154,7 @@ Defaults are Datawrapper's own; "Values" lists valid or commonly used values. Pr
 | `tooltip-number-format` | string \| null | `null` |  | Number format in tooltips. numeral.js format string: '0,0' thousands, '0.0' one decimal, '0.[0]' optional decimal, '0%' appends % (no multiplication: 7 → 7%; for 0–1 shares multiply first, e.g. number_divisor -2), '0.0a' abbreviate (1.2k), '$0,0' currency. For dates use dayjs tokens like 'YYYY', 'MMM YYYY'. |
 | `stack-to-100` | boolean |  |  | Stack areas to 100% (shares). |
 | `tooltip-x-format` | string \| null | `null` |  | Date/number format of the x value in tooltips, e.g. 'MMMM YYYY'. |
+| `datasetType` | string | `"auto"` | `auto`, `wide`, `grouped` | Multiple lines: 'wide' = one column per panel, 'grouped' = several lines per panel (axes.groups holds the panel column), 'auto' = Datawrapper decides from the data. |
 | `chart-type-set` | boolean |  |  |  |
 | `independentYScalesRounded` | boolean | `true` |  |  |
 | `panels` | object | `{}` |  |  |
@@ -154,6 +169,5 @@ Defaults are Datawrapper's own; "Values" lists valid or commonly used values. Pr
 | `connect-bars` | boolean |  |  |  |
 | `normalize` | boolean |  |  |  |
 | `custom-colors` |  |  |  |  |
-| `datasetType` | string | `"wide"` |  |  |
 
 _Generated from Datawrapper's defaultMetadata and 2500 public charts (2026-12-02)._

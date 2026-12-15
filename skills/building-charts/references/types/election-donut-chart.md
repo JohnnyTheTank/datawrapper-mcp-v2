@@ -73,6 +73,7 @@ Defaults are Datawrapper's own; "Values" lists valid or commonly used values. Pr
 | `show_percent` | boolean |  |  | Convert the values to percentages of the total. |
 | `slice_order` | string |  | `descending`, `ascending`, `original` | Order of slices. |
 | `small_multiples` | object |  |  | Multiple pies/donuts: {min_col_grid_width, group_value_label: {enabled, type, total_text}}. |
+| `shape` | string | `"extended-arc"` |  | Election donut: form of the half circle (default 'extended-arc'). |
 | `number-format` | string | `"0,0.[00]"` | `0,0.[00]` |  |
 | `sort-values` | boolean | `true` |  |  |
 | `label_text_slices` | boolean | `true` |  |  |

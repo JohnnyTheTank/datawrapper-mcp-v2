@@ -74,16 +74,18 @@ The fields of `style` (create_chart, update_chart) that this type supports; othe
 | `bar_gap` | number | Columns: gap between columns in % (default 60). |
 | `independent_scales` | boolean | Split bars and small multiples: one scale per column/panel (default shared; harder to compare). |
 | `x_ticks` | number,string[] | Explicit x-axis ticks (lines, areas, columns, scatter). |
-| `panels` | {per_row, per_row_mobile, min_width, sort_by, reverse, labels_all_p… | Small multiples (multiple-lines/-columns): panel layout and order. |
+| `panels` | {per_row, per_row_mobile, min_width, sort_by, sort_series, reverse,… | Small multiples (multiple-lines/-columns): layout and order. Panels are value columns, or values of the panel column in grouped multiple-lines data (Date, Panel, A, B). |
 | `panels.per_row` | number | Panels per row on desktop. |
 | `panels.per_row_mobile` | number |  |
 | `panels.min_width` | number | Instead of per_row: minimum panel width in px. |
 | `panels.sort_by` | "start" \| "end" \| "difference" \| "change" \| "range" \| "title" |  |
-| `panels.reverse` | boolean |  |
+| `panels.sort_series` | string | Grouped data: line to sort by. |
+| `panels.reverse` | boolean | Lowest first (default: highest first). |
 | `panels.labels_all_panels` | boolean | Axis labels in every panel. |
 | `panels.repeat` | {column, color, dash, width, in_legend, own_panel}[] | multiple-lines: columns drawn as a reference line in every panel (total, average, benchmark). |
-| `panels.hide` | string[] | Columns that get no panel. |
-| `panels.titles` | {…} | Panel titles per column, e.g. {'DE': 'Germany<br>−18 %'} (HTML: b, i, br, span). |
+| `panels.hide` | string[] | Panels to drop. |
+| `panels.titles` | {…} | Titles per panel, e.g. {'DE': 'Germany<br>−18 %'} (HTML: b, i, br, span). |
+| `panels.formats` | {…} | Grouped data: units, {'Rain': {append: ' mm'}}. |
 | `hide_title` | boolean | Hide the title but keep it for search (e.g. when the article has a headline). |
 | `share_buttons` | boolean | Show social share buttons. |
 
@@ -122,7 +124,7 @@ Defaults are Datawrapper's own; "Values" lists valid or commonly used values. Pr
 | `rotate-labels` | string | `"auto"` | `auto`, `off` | Rotate x-axis labels of column charts ('auto' rotates long labels). |
 | `show-color-key` | boolean | `false` |  | Show a color legend (key) above the chart. |
 | `show-tooltips` | boolean | `true` |  | Show tooltips on hover. |
-| `sort` | object | `{"enabled":false,"reverse":false,"by":"end"}` |  | Small multiples: sort the panels {enabled, by: 'start'\|'end'\|'diff'\|'change'\|'range'\|'title', reverse}. |
+| `sort` | object | `{"enabled":false,"reverse":false,"by":"end"}` |  | Small multiples: sort the panels {enabled, by: 'start'\|'end'\|'diff'\|'change'\|'range'\|'title', reverse, series}. `series` is the line to sort by when panels have several lines; without it they are not sorted. |
 | `stack-color-legend` | boolean | `false` |  | Stack legend items vertically instead of inline. |
 | `text-annotations` | array | `[]` |  | Text labels placed on the chart. Prefer the create/update `annotations` helper — it fills required defaults. Arrays are replaced as a whole on PATCH. |
 | `valueLabels` | object | `{"enabled":false,"format":null,"placement":"outside","preventOverla…` |  | Column/line value labels: {enabled, show: 'always'\|'hover', placement: 'inside'\|'outside'\|'below', format, preventOverlap}. |

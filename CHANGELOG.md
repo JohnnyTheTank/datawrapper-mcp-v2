@@ -1,5 +1,14 @@
 # Changelog — Datawrapper MCP V2
 
+## Unreleased
+
+### Charts
+
+- Small multiple line charts with several lines per panel (new in Datawrapper since 2026-12-14): `multiple-lines` takes grouped data (`Date,Panel,A,B`), detected automatically. `style.area_fills` and `style.band` work there, `panels.titles` and `panels.hide` take the values of the panel column, and two new fields set the line to sort by (`panels.sort_series`) and units per panel (`panels.formats`). `analyze_data` suggests the type for such data.
+- `style.band` with `line_symbols` no longer draws symbols on the hidden bounds of the band.
+- `style.area_fills` and `style.band` on an update replace a fill between the same two lines instead of drawing it twice. `panels.reverse` says which order it gives.
+- Catalog defaults refreshed from the API: `multiple-lines` `datasetType: "auto"`, election donut `shape`.
+
 ## 2.11.2 — 2026-12-07
 
 ### Chart viewer (MCP App)

@@ -7,6 +7,7 @@
  */
 import * as z from "zod/v4";
 import type { NormalizedData } from "../data/normalize.js";
+import type { PanelGroups } from "../data/panels.js";
 import { keyed } from "../metadata/merge.js";
 import { annotationId } from "./annotations.js";
 
@@ -180,7 +181,8 @@ export const extraStyleFields = {
         .optional()
         .describe("Instead of per_row: minimum panel width in px."),
       sort_by: z.enum(["start", "end", "difference", "change", "range", "title"]).optional(),
-      reverse: z.boolean().optional(),
+      sort_series: col.optional().describe("Grouped data: line to sort by."),
+      reverse: z.boolean().optional().describe("Lowest first (default: highest first)."),
       labels_all_panels: z.boolean().optional().describe("Axis labels in every panel."),
       repeat: z
         .array(
@@ -198,14 +200,27 @@ export const extraStyleFields = {
         .describe(
           "multiple-lines: columns drawn as a reference line in every panel (total, average, benchmark).",
         ),
-      hide: z.array(col).optional().describe("Columns that get no panel."),
+      hide: z.array(z.string()).optional().describe("Panels to drop."),
       titles: z
         .record(z.string(), z.string())
         .optional()
-        .describe("Panel titles per column, e.g. {'DE': 'Germany<br>−18 %'} (HTML: b, i, br, span)."),
+        .describe("Titles per panel, e.g. {'DE': 'Germany<br>−18 %'} (HTML: b, i, br, span)."),
+      formats: z
+        .record(
+          z.string(),
+          z.object({
+            prepend: z.string().optional(),
+            append: z.string().optional(),
+            number_format: z.string().optional(),
+          }),
+        )
+        .optional()
+        .describe("Grouped data: units, {'Rain': {append: ' mm'}}."),
     })
     .optional()
-    .describe("Small multiples (multiple-lines/-columns): panel layout and order."),
+    .describe(
+      "Small multiples (multiple-lines/-columns): layout and order. Panels are value columns, or values of the panel column in grouped multiple-lines data (Date, Panel, A, B).",
+    ),
   // ---------------------------------------------------------------- scatter
   trend_line: z
     .union([
@@ -495,6 +510,12 @@ const PANEL_SORT = {
   title: "title",
 };
 
+/** Datawrapper sorts panels with several lines by one of them and not at all without `series`. */
+export function sortSeries(groups: PanelGroups, current: Record<string, unknown>): string | undefined {
+  const cur = (current.sort as { series?: unknown } | undefined)?.series;
+  return typeof cur === "string" && groups.series.includes(cur) ? cur : groups.series[0];
+}
+
 export function applyExtraStyle(
   typeId: string,
   style: ExtraStyle,
@@ -506,10 +527,13 @@ export function applyExtraStyle(
     has: (k: string) => boolean;
     objectWith: (k: string, patch: Record<string, unknown>) => Record<string, unknown>;
     family: string | undefined;
+    groups?: PanelGroups | null;
+    /** style.number_format, the chart-wide format. */
+    numberFormat?: string;
   },
 ): void {
   const v = p.visualize;
-  const { family } = h;
+  const { family, groups } = h;
   const headers = data?.headers ?? [];
   const known = (field: string, cols: string[]) => {
     if (!data) return cols;
@@ -519,6 +543,16 @@ export function applyExtraStyle(
         `style.${field}: ${missing.map((c) => `"${c}"`).join(", ")} not found in the columns (${headers.join(", ")}).`,
       );
     return cols.filter((c) => headers.includes(c));
+  };
+  /** Panel names: value columns, or the values of the panel column in grouped data. */
+  const knownPanels = (field: string, names: string[]) => {
+    if (!groups) return known(field, names);
+    const missing = names.filter((n) => !groups.panels.includes(n));
+    if (missing.length)
+      warnings.push(
+        `style.${field}: ${missing.map((n) => `"${n}"`).join(", ")} is not a panel (values of "${groups.group}": ${groups.panels.slice(0, 20).join(", ")}${groups.panels.length > 20 ? ", …" : ""}).`,
+      );
+    return names.filter((n) => groups.panels.includes(n));
   };
   const unsupported = (field: string) =>
     warnings.push(`style.${field} is not supported by ${typeId}; ignored.`);
@@ -640,7 +674,11 @@ export function applyExtraStyle(
   // ---------------------------------------------------------------- lines
   if (style.ridgeline && typeId !== "d3-lines") unsupported("ridgeline");
   if (style.area_fills || style.band) {
-    if (typeId !== "d3-lines") unsupported(style.band ? "band" : "area_fills");
+    if (typeId === "multiple-lines" && !groups)
+      warnings.push(
+        `style.${style.band ? "band" : "area_fills"} is not supported by multiple-lines with one line per panel; ignored. Use grouped data (columns: date, panel, then one column per line).`,
+      );
+    else if (typeId !== "d3-lines" && !groups) unsupported(style.band ? "band" : "area_fills");
     else {
       const fills = [...(style.area_fills ?? [])];
       if (style.band)
@@ -655,9 +693,14 @@ export function applyExtraStyle(
           known("area_fills", [f.from, ...(f.to === "zero" ? [] : [f.to])]).length ===
           (f.to === "zero" ? 1 : 2),
       );
-      const cur = Array.isArray(current["custom-area-fills"])
-        ? (current["custom-area-fills"] as unknown[])
-        : [];
+      // A fill between the same two lines replaces the old one; drawn twice it would be darker.
+      const same = (f: { from: string; to: string }, o: { from?: unknown; to?: unknown }) =>
+        o.from === f.from && o.to === (f.to === "zero" ? "--zero-baseline--" : f.to);
+      const cur = (
+        Array.isArray(current["custom-area-fills"])
+          ? (current["custom-area-fills"] as { from?: unknown; to?: unknown }[])
+          : []
+      ).filter((o) => !ok.some((f) => same(f, o)));
       v["custom-area-fills"] = [
         ...cur,
         ...ok.map((f) => ({
@@ -684,6 +727,8 @@ export function applyExtraStyle(
             directLabel: false,
             colorKey: false,
             valueLabels: { enabled: false },
+            // An invisible line still draws its symbols (style.line_symbols covers every column).
+            ...(line(c).symbols ? { symbols: { ...(line(c).symbols as object), enabled: false } } : {}),
           });
         }
       }
@@ -762,25 +807,40 @@ export function applyExtraStyle(
         v.gridColumnCount = pn.per_row;
       }
       if (pn.per_row_mobile !== undefined) v.gridColumnCountMobile = pn.per_row_mobile;
-      if (pn.sort_by || pn.reverse !== undefined)
+      if (pn.sort_series && !groups)
+        warnings.push("style.panels.sort_series needs grouped data (several lines per panel); ignored.");
+      const sortBySeries =
+        groups && pn.sort_series && known("panels.sort_series", [pn.sort_series]).length
+          ? pn.sort_series
+          : undefined;
+      if (pn.sort_by || pn.reverse !== undefined || sortBySeries)
         v.sort = {
           ...((current.sort as object) ?? {}),
           ...((v.sort as object) ?? {}),
           enabled: true,
           ...(pn.sort_by ? { by: PANEL_SORT[pn.sort_by] } : {}),
           ...(pn.reverse !== undefined ? { reverse: pn.reverse } : {}),
+          ...(groups ? { series: sortBySeries ?? sortSeries(groups, current) } : {}),
         };
       if (pn.labels_all_panels !== undefined) {
         v.xGridLabelAllColumns = pn.labels_all_panels;
         v.yGridLabelAllColumns = pn.labels_all_panels;
       }
-      if (pn.repeat || pn.hide || pn.titles) {
+      if (pn.formats && !groups)
+        warnings.push(
+          "style.panels.formats needs grouped data (several lines per panel); ignored. Use style.number_columns for a format per column.",
+        );
+      if (pn.repeat || pn.hide || pn.titles || pn.formats) {
         const curPanels = keyed(current.panels as Record<string, Record<string, unknown>>);
         const panels = keyed<Record<string, unknown>>();
         const panel = (c: string) => (panels[c] ??= { ...(curPanels[c] ?? {}) });
         const hide = (c: string) => Object.assign(panel(c), { showOnDesktop: false, showOnMobile: false });
         if (pn.repeat && typeId !== "multiple-lines")
           warnings.push("style.panels.repeat needs multiple-lines; ignored.");
+        else if (pn.repeat && groups)
+          warnings.push(
+            "style.panels.repeat: with grouped data every value column is drawn in every panel already; ignored. Style the reference line with series_styles and series_colors.",
+          );
         else if (pn.repeat) {
           const line = lines();
           for (const rp of pn.repeat) {
@@ -795,9 +855,20 @@ export function applyExtraStyle(
             if (!rp.own_panel) hide(rp.column);
           }
         }
-        for (const c of known("panels.hide", pn.hide ?? [])) hide(c);
+        for (const c of knownPanels("panels.hide", pn.hide ?? [])) hide(c);
         for (const [c, title] of Object.entries(pn.titles ?? {}))
-          if (known("panels.titles", [c]).length) panel(c).title = title;
+          if (knownPanels("panels.titles", [c]).length) panel(c).title = title;
+        for (const [c, f] of groups ? Object.entries(pn.formats ?? {}) : []) {
+          if (!knownPanels("panels.formats", [c]).length) continue;
+          // The override replaces the chart's format as a whole, so carry the chart's format over.
+          const numberFormat = f.number_format ?? h.numberFormat;
+          Object.assign(panel(c), {
+            overrideFormat: true,
+            ...(f.prepend !== undefined ? { prepend: f.prepend } : {}),
+            ...(f.append !== undefined ? { append: f.append } : {}),
+            ...(numberFormat ? { numberFormat } : {}),
+          });
+        }
         if (Object.keys(panels).length) v.panels = panels;
       }
     }

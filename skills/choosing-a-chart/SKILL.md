@@ -54,7 +54,7 @@ Start from the **message**, not the data. Write the sentence the reader should r
 - **Tables** when readers look up their own row (their country, their city), need exact numbers, or the columns have different units. A table with mini bars, a heatmap or sparklines often beats a row of small charts.
 - **Readability limits**: ~25 bars, ~8 lines (highlight 1–3), ~6 stacked segments, ~5 pie slices.
 - **Surveys**: answer scales (agree … disagree) as 100 % stacked bars, sorted by the answer the title is about, the neutral answer grey and in the middle; keep "don't know" visible. Long answer texts: shorten them and give the full wording in the notes. **Polls and samples**: show the uncertainty (`overlays` of type range, or a band on lines) and name the pollster, date and sample size; a lead inside the margin of error is not a lead.
-- **Small multiples**: same scale in all panels so heights compare (if panels need their own scale, say so in the intro); order the panels by what the title claims; a handful of panels reads better on a phone than twenty.
+- **Small multiples**: same scale in all panels so heights compare (if panels need their own scale, say so in the intro); order the panels by what the title claims; a handful of panels reads better on a phone than twenty. A panel can hold several lines (`multiple-lines` with a panel column): the same 2–3 series per region, or the same places in different measures.
 - **Log scale**: for growth rates and values over several orders of magnitude, when equal steps should mean equal percentage change. General readers misread it — say "each step is ten times the last" in the intro, and never use it for bars.
 - **One message per chart.** Two messages → two charts (copy_chart makes variants cheap).
 

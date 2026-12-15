@@ -9,7 +9,7 @@
  */
 import { didYouMean, MAX_SUGGESTION_LOOKUPS } from "../lib/text.js";
 import defaultsSnapshot from "./defaults.snapshot.json" with { type: "json" };
-import { keyDoc } from "./knowledge.js";
+import { isTypeOnlyKey, keyDoc } from "./knowledge.js";
 import observedSnapshot from "./observed.snapshot.json" with { type: "json" };
 import { CHART_TYPES, getChartType } from "./registry.js";
 
@@ -75,7 +75,7 @@ export function optionsFor(typeId: string): Map<string, OptionInfo> {
     if (out.has(key)) return;
     const d = defaults[key];
     const o = observed[key];
-    const doc = keyDoc(key);
+    const doc = keyDoc(key, typeId);
     const types = new Set<JsonType>();
     if (key in defaults && d !== null) types.add(jsonTypeOf(d));
     for (const t of o?.types ?? []) if (t !== "null") types.add(t as JsonType);
@@ -96,7 +96,7 @@ export function optionsFor(typeId: string): Map<string, OptionInfo> {
   const family = getChartType(typeId)?.family;
   const familyKeys = new Set(
     CHART_TYPES.filter((t) => family && t.family === family).flatMap((t) =>
-      Object.keys(DEFAULTS[t.id]?.visualize ?? {}),
+      Object.keys(DEFAULTS[t.id]?.visualize ?? {}).filter((k) => t.id === typeId || !isTypeOnlyKey(k, t.id)),
     ),
   );
   // Keys that only other families define are leftovers even in well-sampled types (split bars
@@ -170,7 +170,12 @@ export function checkVisualize(typeId: string, visualize: Record<string, unknown
         continue;
       }
     }
-    if (info.values && typeof value === "string" && keyDoc(key)?.values && !info.values.includes(value)) {
+    if (
+      info.values &&
+      typeof value === "string" &&
+      keyDoc(key, typeId)?.values &&
+      !info.values.includes(value)
+    ) {
       warnings.push(`visualize.${key} = "${value}" is unusual; known values: ${info.values.join(", ")}.`);
       warningKeys.push(key);
     }

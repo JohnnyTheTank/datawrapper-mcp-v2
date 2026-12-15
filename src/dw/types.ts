@@ -236,6 +236,9 @@ export interface BasemapKeyValues {
 export interface VisualizationAxis {
   accepts: ("text" | "number" | "date")[];
   optional?: boolean;
+  /** Datawrapper's visualization code decides per dataset whether the axis is needed (multiple-lines `groups`). */
+  resolveOptional?: boolean;
+  preventMultipleUse?: boolean;
   multiple?: boolean;
   greedy?: boolean;
   preferred?: string;

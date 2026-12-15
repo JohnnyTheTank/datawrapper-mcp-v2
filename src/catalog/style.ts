@@ -9,10 +9,11 @@
  */
 import * as z from "zod/v4";
 import type { NormalizedData } from "../data/normalize.js";
+import { type PanelGroups, panelGroups } from "../data/panels.js";
 import { keyed } from "../metadata/merge.js";
 import { defaultVisualize, optionsFor } from "./options.js";
 import { getChartType } from "./registry.js";
-import { applyExtraStyle, extraStyleFields } from "./style-extras.js";
+import { applyExtraStyle, extraStyleFields, sortSeries } from "./style-extras.js";
 
 const color = z
   .union([z.string(), z.number().int().min(0)])
@@ -262,6 +263,8 @@ export function applyStyle(
   warnings: string[],
   /** The chart's current metadata.visualize (updates), so object options keep their other fields. */
   current: Record<string, unknown> = {},
+  /** Grouped data of multiple-lines (several lines per panel); null = wide data. */
+  groups: PanelGroups | null | undefined = typeId === "multiple-lines" ? panelGroups(data) : null,
 ): MetadataPatch {
   const p = emptyPatch();
   if (!style) return p;
@@ -292,7 +295,8 @@ export function applyStyle(
     ...patch,
   });
   const numericCols = data?.columns.filter((c) => c.type === "number").map((c) => c.name) ?? [];
-  const seriesCols = data ? data.headers.slice(1).filter((h) => numericCols.includes(h)) : [];
+  const seriesCols =
+    groups?.series ?? (data ? data.headers.slice(1).filter((h) => numericCols.includes(h)) : []);
 
   if (style.base_color !== undefined) set("base_color", ["base-color", "symbol-color"], style.base_color);
   // Bullet bars and range plots color their two value columns with base-color / base-color2
@@ -489,7 +493,13 @@ export function applyStyle(
         title: "title",
       };
       const by = PANEL_BY[(style.sort_by ?? "end").toLowerCase()] ?? "end";
-      v.sort = { ...((current.sort as object) ?? {}), enabled: on, by, reverse: !desc };
+      v.sort = {
+        ...((current.sort as object) ?? {}),
+        enabled: on,
+        by,
+        reverse: !desc,
+        ...(groups ? { series: sortSeries(groups, current) } : {}),
+      };
     } else warnings.push(`style.sort is not supported by ${typeId}; sort the data rows instead.`);
   }
 
@@ -691,6 +701,13 @@ export function applyStyle(
       if (lg.position) ck.position = lg.position;
       v.color_key = objectWith("color_key", ck);
       warnUnused(["title", "labels", "custom_labels", "reverse", "interactive", "orientation"]);
+    } else if (groups) {
+      // Several lines per panel: the color key has one switch per line.
+      const lines = keyed(v.lines as Record<string, Record<string, unknown>>);
+      const cur = keyed(current.lines as Record<string, Record<string, unknown>>);
+      for (const c of seriesCols) (lines[c] ??= { ...(cur[c] ?? {}) }).colorKey = enabled;
+      v.lines = lines;
+      warnUnused(["title", "position", "labels", "custom_labels", "reverse", "interactive", "orientation"]);
     } else if (typeId === "d3-lines") {
       // Line charts label each line directly or in a color key above (per line).
       const lines = keyed(v.lines as Record<string, Record<string, unknown>>);
@@ -722,8 +739,9 @@ export function applyStyle(
   if (style.line_width || style.line_symbols) {
     if (family !== "lines") warnings.push("style.line_width/line_symbols only apply to line charts.");
     else {
-      // Multiple line charts have one global symbol setting; per-line symbols are ignored there.
-      const globalSymbols = typeId === "multiple-lines" && has("symbols");
+      // Multiple line charts with one line per panel have one global symbol setting and ignore
+      // per-line symbols; with several lines per panel it is the other way round.
+      const globalSymbols = typeId === "multiple-lines" && has("symbols") && !groups;
       if (globalSymbols && style.line_symbols) {
         v.symbols = objectWith("symbols", {
           enabled: style.line_symbols !== "none",
@@ -853,6 +871,12 @@ export function applyStyle(
     for (const b of style.footer_buttons) blocks[b] = true;
     p.publish.blocks = blocks;
   }
-  applyExtraStyle(typeId, style, data, warnings, current, p, { has, objectWith, family });
+  applyExtraStyle(typeId, style, data, warnings, current, p, {
+    has,
+    objectWith,
+    family,
+    groups,
+    numberFormat: style.number_format,
+  });
   return p;
 }

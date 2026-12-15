@@ -1,0 +1,40 @@
+{
+  "tool": "update_chart",
+  "on": "multiple-lines-grouped",
+  "requests": [
+    {
+      "method": "GET",
+      "path": "/charts/snp01?openComments=true"
+    },
+    {
+      "method": "PATCH",
+      "path": "/charts/snp01",
+      "body": {
+        "metadata": {
+          "visualize": {
+            "datasetType": "wide"
+          },
+          "axes": {
+            "groups": null,
+            "x": null
+          }
+        }
+      }
+    },
+    {
+      "method": "PUT",
+      "path": "/charts/snp01/data",
+      "lines": [
+        "Year,Spain,Italy",
+        "2008,11,7",
+        "2013,26,12",
+        "2016,20,11",
+        "2019,14,10"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/charts/snp01?openComments=true"
+    }
+  ]
+}

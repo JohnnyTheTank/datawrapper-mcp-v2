@@ -19,11 +19,13 @@ import {
   DataError,
   type DataInput,
   isBareMonthOrWeekdayColumn,
+  LONG_FORMAT_HINT,
   type NormalizedData,
   normalizeData,
   parseCsv,
   profileColumn,
 } from "../data/normalize.js";
+import { type PanelGroups, panelGroups } from "../data/panels.js";
 import { type DatawrapperClient, EDITOR_BASE_URL } from "../dw/client.js";
 import type { Chart, ChartMetadata } from "../dw/types.js";
 import { listBasemaps, matchRegions, searchBasemaps } from "../maps/basemaps.js";
@@ -260,6 +262,36 @@ function defaultAxes(type: ChartTypeInfo, data: NormalizedData): Record<string, 
     if (nums[2]) axes.size = nums[2].name;
   }
   return axes;
+}
+
+/**
+ * Small multiple lines: detect grouped data (several lines per panel) and store the choice. New
+ * data, axes or a new type set `axes.x`/`axes.groups` and `datasetType` explicitly, because
+ * Datawrapper's "auto" takes the first text column as the panels and needs four rows; wide data
+ * on a chart that was grouped resets them.
+ */
+function applyPanelGroups(
+  data: NormalizedData,
+  isNew: boolean,
+  input: ChartContentInput,
+  opts: { current?: ChartMetadata; typeChanged?: boolean },
+  meta: Record<string, Record<string, unknown>>,
+): PanelGroups | undefined {
+  const cur = opts.current;
+  const raw = input.visualize?.datasetType;
+  const stored = (cur?.visualize as Record<string, unknown> | undefined)?.datasetType;
+  const groups = panelGroups(data, { ...cur?.axes, ...input.axes }, raw ?? (isNew ? undefined : stored));
+  if (!isNew && !input.axes && !opts.typeChanged) return groups;
+  if (groups) {
+    meta.axes!.x ??= groups.x;
+    meta.axes!.groups ??= groups.group;
+    meta.visualize!.datasetType = "grouped";
+  } else if (cur?.axes?.groups || stored === "grouped") {
+    meta.visualize!.datasetType = "wide";
+    meta.axes!.groups = null;
+    if (typeof cur?.axes?.x === "string" && !data.headers.includes(cur.axes.x)) meta.axes!.x ??= null;
+  }
+  return groups;
 }
 
 /**
@@ -555,6 +587,14 @@ export async function buildChart(
 
   // ---------------------------------------------------------------- axes & data checks
   if (input.axes) Object.assign(meta.axes!, input.axes);
+  const groups =
+    type.id === "multiple-lines" && effectiveData
+      ? applyPanelGroups(effectiveData, !!data, input, opts, meta)
+      : undefined;
+  // Grouped data is what this type expects then, not long data that needs a pivot.
+  if (groups)
+    for (let i = warnings.length - 1; i >= 0; i--)
+      if (warnings[i]!.startsWith(LONG_FORMAT_HINT)) warnings.splice(i, 1);
   if (effectiveData && data) {
     const check = checkDataForType(type, effectiveData, { ...input.axes });
     if (!check.ok && !type.id.startsWith("d3-maps")) {
@@ -617,6 +657,7 @@ export async function buildChart(
     effectiveData,
     warnings,
     (opts.current?.visualize as Record<string, unknown> | undefined) ?? {},
+    groups ?? null,
   );
   for (const k of ["visualize", "describe", "data", "publish", "axes"] as const) {
     meta[k] = mergePatches(meta[k], sp[k]);
@@ -855,7 +896,7 @@ export async function buildChart(
     input.notes !== undefined ||
     input.language
   )
-    warnings.push(...runChecks(type, effectiveData, input));
+    warnings.push(...runChecks(type, effectiveData, input, groups));
   // Updated data: the screen-reader description may now describe old numbers.
   if (data && opts.current && input.alt_text === undefined && opts.current.describe?.["aria-description"])
     notes.push(

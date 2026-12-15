@@ -4,6 +4,7 @@
  */
 import type { ChartTypeInfo } from "../catalog/registry.js";
 import { type ColumnProfile, durationSeconds, type NormalizedData, parseNumber } from "./normalize.js";
+import { panelGroups } from "./panels.js";
 
 export interface Recommendation {
   type: string;
@@ -71,7 +72,15 @@ export function recommendCharts(data: NormalizedData): Recommendation[] {
     first && first !== geo && (first.type === "date" || (first.type === "number" && numeric.length > 1))
       ? first
       : dates[0];
-  if (xCol) {
+  // One row per date and panel with several value columns: only small multiples read this as it is.
+  const grouped = xCol ? panelGroups(data, { x: xCol.name }) : undefined;
+  if (grouped && grouped.series.length >= 2) {
+    recs.push({
+      type: "multiple-lines",
+      reason: `One row per "${grouped.x}" and "${grouped.group}" — small multiples with one panel per ${grouped.group} and ${grouped.series.length} lines in each.`,
+      axes: { x: grouped.x, groups: grouped.group, y: grouped.series },
+    });
+  } else if (xCol) {
     const series = numeric.filter((c) => c !== xCol);
     if (series.length >= 1) {
       if (n <= 24 && series.length === 1) {
@@ -226,7 +235,7 @@ export function checkDataForType(
 
   const used = new Set<string>();
   for (const [role, axis] of Object.entries(type.axes)) {
-    if (axis.optional) continue;
+    if (axis.optional || axis.resolveOptional) continue;
     const explicit = explicitAxes?.[role];
     if (explicit) {
       for (const name of Array.isArray(explicit) ? explicit : [explicit]) {

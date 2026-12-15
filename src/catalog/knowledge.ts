@@ -179,6 +179,11 @@ export const KEY_DOCS: Record<string, KeyDoc> = {
   compare: {
     description: "Column charts: compare with a second column (axes.column2): {enabled, differenceLabel}.",
   },
+  datasetType: {
+    description:
+      "Multiple lines: 'wide' = one column per panel, 'grouped' = several lines per panel (axes.groups holds the panel column), 'auto' = Datawrapper decides from the data.",
+    values: ["auto", "wide", "grouped"],
+  },
   gridLayout: {
     description: "Small multiples: fixed number of panels per row or a minimum panel width.",
     values: ["fixedCount", "minimumWidth"],
@@ -193,7 +198,7 @@ export const KEY_DOCS: Record<string, KeyDoc> = {
   gridRowHeightRatio: { description: "Small multiples: panel height as a share of its width." },
   sort: {
     description:
-      "Small multiples: sort the panels {enabled, by: 'start'|'end'|'diff'|'change'|'range'|'title', reverse}.",
+      "Small multiples: sort the panels {enabled, by: 'start'|'end'|'diff'|'change'|'range'|'title', reverse, series}. `series` is the line to sort by when panels have several lines; without it they are not sorted.",
   },
   independentYScales: {
     description:
@@ -204,7 +209,7 @@ export const KEY_DOCS: Record<string, KeyDoc> = {
   colorPanelTitles: { description: "Small multiples: color panel titles like their line." },
   areaFill: {
     description:
-      "Multiple lines: fill below each line {enabled, to, color, opacity, useLineColor, colorNegative}.",
+      "Multiple lines with one line per panel: fill below each line {enabled, to, color, opacity, useLineColor, colorNegative}.",
   },
   // ---- dots / ranges / arrows
   "thick-arrows": { description: "Thicker arrows in arrow plots." },
@@ -427,6 +432,18 @@ export const KEY_DOCS: Record<string, KeyDoc> = {
   sharing: { description: "Social sharing buttons: {enabled}." },
 };
 
-export function keyDoc(key: string): KeyDoc | undefined {
-  return KEY_DOCS[key];
+/** Keys that mean something else in one chart type than KEY_DOCS says. */
+const TYPE_KEY_DOCS: Record<string, Record<string, KeyDoc>> = {
+  "election-donut-chart": {
+    shape: { description: "Election donut: form of the half circle (default 'extended-arc')." },
+  },
+};
+
+export function keyDoc(key: string, typeId?: string): KeyDoc | undefined {
+  return (typeId ? TYPE_KEY_DOCS[typeId]?.[key] : undefined) ?? KEY_DOCS[key];
+}
+
+/** Whether `key` of this type has its own meaning, so related types must not inherit it. */
+export function isTypeOnlyKey(key: string, typeId: string): boolean {
+  return !!TYPE_KEY_DOCS[typeId]?.[key];
 }

@@ -15,7 +15,9 @@ import { measureTools } from "../../scripts/tool-budget.js";
 // more than names alone): agent evals needed both to update maps without extra calls.
 // Raised by 100 in 2.11.1: the viewer URI in the `_meta` of four tools carries a hash of the viewer
 // HTML, so hosts that cache `ui://` resources by URI load a changed viewer.
-const MAX_TOTAL = { full: 168_100, compact: 133_600 };
+// Raised by 900 / 400 for several lines per panel in multiple-lines (panels.sort_series and
+// panels.formats, and that panels are named by the panel column in grouped data).
+const MAX_TOTAL = { full: 169_000, compact: 134_000 };
 const MAX_OUTPUT_SCHEMAS = 11_000;
 const MAX_INSTRUCTIONS = 2_600;
 /** No tool besides the two chart builders may grow large unnoticed. */

@@ -1,0 +1,199 @@
+{
+  "tool": "create_chart",
+  "requests": [
+    {
+      "method": "POST",
+      "path": "/charts",
+      "body": {
+        "title": "Lisbon is warmer than Berlin, but wetter in winter",
+        "type": "multiple-lines",
+        "metadata": {
+          "describe": {
+            "intro": "Monthly averages",
+            "source-name": "Example data"
+          },
+          "visualize": {
+            "datasetType": "grouped",
+            "color-category": {
+              "map": {
+                "Lisbon": "#a444be",
+                "Berlin": "#ff665b"
+              }
+            },
+            "lines": {
+              "Lisbon": {
+                "symbols": {
+                  "enabled": true,
+                  "on": "every",
+                  "size": 3
+                }
+              },
+              "Berlin": {
+                "symbols": {
+                  "enabled": true,
+                  "on": "every",
+                  "size": 3
+                }
+              },
+              "Low": {
+                "symbols": {
+                  "enabled": false,
+                  "on": "every",
+                  "size": 3
+                },
+                "width": "invisible",
+                "directLabel": false,
+                "colorKey": false,
+                "valueLabels": {
+                  "enabled": false
+                }
+              },
+              "High": {
+                "symbols": {
+                  "enabled": false,
+                  "on": "every",
+                  "size": 3
+                },
+                "width": "invisible",
+                "directLabel": false,
+                "colorKey": false,
+                "valueLabels": {
+                  "enabled": false
+                }
+              }
+            },
+            "independentYScales": true,
+            "custom-area-fills": [
+              {
+                "id": "<id:1>",
+                "from": "Berlin",
+                "to": "--zero-baseline--",
+                "color": "#ff665b",
+                "opacity": 0.1,
+                "colorNegative": "#ff665b",
+                "useMixedColors": false,
+                "interpolation": "linear"
+              },
+              {
+                "id": "<id:2>",
+                "from": "Low",
+                "to": "High",
+                "color": "#a444be",
+                "opacity": 0.2,
+                "colorNegative": "#a444be",
+                "useMixedColors": false,
+                "interpolation": "linear"
+              }
+            ],
+            "gridLayout": "fixedCount",
+            "gridColumnCount": 2,
+            "gridColumnCountMobile": 1,
+            "sort": {
+              "enabled": true,
+              "by": "end",
+              "series": "Lisbon"
+            },
+            "panels": {
+              "Temperature": {
+                "title": "Temperature<br>daily mean",
+                "overrideFormat": true,
+                "append": " °C",
+                "numberFormat": "0"
+              },
+              "Rainfall": {
+                "overrideFormat": true,
+                "prepend": "",
+                "append": " mm",
+                "numberFormat": "0"
+              }
+            },
+            "text-annotations": [
+              {
+                "id": "<id:3>",
+                "text": "50 mm",
+                "position": {
+                  "yAxis": "y",
+                  "x": "2025/01/01",
+                  "y": "50",
+                  "plot": "Rainfall"
+                },
+                "dx": 0,
+                "dy": -2,
+                "bg": false,
+                "width": 20,
+                "align": "bl",
+                "bold": false,
+                "italic": false,
+                "underline": false,
+                "size": 12,
+                "showMobile": true,
+                "showDesktop": true,
+                "mobileFallback": true,
+                "connectorLine": {
+                  "enabled": false,
+                  "type": "straight",
+                  "circle": false,
+                  "stroke": 1,
+                  "arrowHead": "lines",
+                  "circleStyle": "solid",
+                  "circleRadius": 15,
+                  "inheritColor": false,
+                  "targetPadding": 4
+                }
+              }
+            ],
+            "range-annotations": [
+              {
+                "id": "<id:4>",
+                "type": "y",
+                "display": "line",
+                "color": "#333333",
+                "opacity": 100,
+                "strokeWidth": 1,
+                "strokeType": "dashed",
+                "pattern": {
+                  "gap": 3,
+                  "type": "solid",
+                  "width": 3
+                },
+                "showMobile": true,
+                "showDesktop": true,
+                "position": {
+                  "x0": "",
+                  "x1": "",
+                  "y0": "50",
+                  "y1": "50",
+                  "yAxis": "y",
+                  "plot": "Rainfall"
+                }
+              }
+            ]
+          },
+          "axes": {
+            "x": "Month",
+            "groups": "Measure"
+          }
+        }
+      }
+    },
+    {
+      "method": "PUT",
+      "path": "/charts/snp01/data",
+      "lines": [
+        "Month,Measure,Lisbon,Berlin,Low,High",
+        "2025-01,Temperature,11.8,1.2,8.8,14.9",
+        "2025-04,Temperature,15.6,9.9,11.9,19.8",
+        "2025-07,Temperature,23.4,19.8,18.6,28.6",
+        "2025-10,Temperature,18.6,10.1,15.1,22.5",
+        "2025-01,Rainfall,100,42,,",
+        "2025-04,Rainfall,68,33,,",
+        "2025-07,Rainfall,4,57,,",
+        "2025-10,Rainfall,101,37,,"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/charts/snp01?openComments=true"
+    }
+  ]
+}
