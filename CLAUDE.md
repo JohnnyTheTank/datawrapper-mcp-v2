@@ -1,6 +1,6 @@
 # Datawrapper MCP V2 (npm: `datawrapper-mcp`) — notes for coding agents
 
-MCP server for Datawrapper on `@modelcontextprotocol/server` v2 (spec 2026-07-28), Zod 4 (`import * as z from "zod/v4"`), Node ≥ 22, ESM.
+MCP server for Datawrapper on `@modelcontextprotocol/server` v2 (spec 2026-07-28), Zod 4 (`import * as z from "zod/v4"`), Node ≥ 22.12, ESM.
 
 ## Commands
 - `npm test` — unit + in-process integration tests (fake Datawrapper API via `test/helpers.ts`)

@@ -4,7 +4,7 @@ Working on the server itself. To use it, start with the [README](../README.md).
 
 ## Setup and commands
 
-Node.js 22+.
+Node.js 22.12+.
 
 ```bash
 npm install
