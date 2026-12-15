@@ -1,6 +1,6 @@
 # Changelog — Datawrapper MCP V2
 
-## Unreleased
+## 2.12.0 — 2026-12-15
 
 ### Charts
 
@@ -8,6 +8,10 @@
 - `style.band` with `line_symbols` no longer draws symbols on the hidden bounds of the band.
 - `style.area_fills` and `style.band` on an update replace a fill between the same two lines instead of drawing it twice. `panels.reverse` says which order it gives.
 - Catalog defaults refreshed from the API: `multiple-lines` `datasetType: "auto"`, election donut `shape`.
+
+### Requirements
+
+- Node.js 22.12 or newer (before: 22.0), because the HTTP server now uses Hono 5.
 
 ## 2.11.2 — 2026-12-07
 
