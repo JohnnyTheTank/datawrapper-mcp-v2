@@ -312,7 +312,7 @@ Keep the token on your machine, save exports to disk (`export_chart` with `save_
 
 **Claude Desktop:** download [`datawrapper-mcp.mcpb`](https://github.com/JohnnyTheTank/datawrapper-mcp-v2/releases/latest/download/datawrapper-mcp.mcpb) and open it (or drop it on *Settings → Extensions*). Claude Desktop asks for your token, keeps it in the system keychain and brings its own Node.js. Exports go to `~/Downloads/Datawrapper` unless you pick another folder.
 
-**Other clients** need Node.js 22+ and start the same command with your token in `DATAWRAPPER_API_KEY`:
+**Other clients** need Node.js 22.12+ and start the same command with your token in `DATAWRAPPER_API_KEY`:
 
 ```json
 {

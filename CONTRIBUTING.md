@@ -12,7 +12,7 @@ through [SECURITY.md](SECURITY.md), not public issues.
 ## Pull requests
 
 1. For larger changes (new tools, schema or security changes), open an issue first.
-2. Set up the project as described in [docs/development.md](docs/development.md) (Node.js 22+, `npm install`).
+2. Set up the project as described in [docs/development.md](docs/development.md) (Node.js 22.12+, `npm install`).
 3. Make the change with tests (see below) and run `npm run lint && npm run typecheck && npm test`.
 4. Sign off every commit (see below) and open a pull request against `main`.
 5. CI must pass: lint, type check, build, tests, and the generated README tool list and skill references must be up to date.
@@ -41,7 +41,7 @@ Signed-off-by: Your Name <you@example.com>
 
 ## Coding standards
 
-- TypeScript in strict mode (`tsconfig.json`), ES modules, Node.js 22+, Zod 4 (`import * as z from "zod/v4"`).
+- TypeScript in strict mode (`tsconfig.json`), ES modules, Node.js 22.12+, Zod 4 (`import * as z from "zod/v4"`).
 - Formatting and lint rules come from [Biome](https://biomejs.dev/) ([`biome.json`](biome.json));
   `npm run lint` enforces them in CI, and `npx biome check --write .` fixes most findings.
 - Project rules for tools, schemas, the option catalog and the hosted pages are collected in
