@@ -351,14 +351,14 @@ export function registerDiscoveryTools({ server, client }: ToolEnv) {
               },
               signal,
             );
-      // The API has no type filter: scan up to 5 pages of 100 and filter here. Aliases ("bar") resolve
+      // The API has no type filter (API-004): scan up to 2 pages of 500 (its maximum) and filter here. Aliases ("bar") resolve
       // to type ids; unknown values (e.g. plan-only types) filter literally.
       const typeId = a.type ? (resolveChartType(a.type).type?.id ?? a.type) : undefined;
       const list: Chart[] = [];
       let scanned = offset;
       let total = 0;
-      scan: for (let i = 0; i < (typeId ? 5 : 1); i++) {
-        const res = await page(scanned, typeId ? 100 : limit);
+      scan: for (let i = 0; i < (typeId ? 2 : 1); i++) {
+        const res = await page(scanned, typeId ? 500 : limit);
         total = res.total;
         if (!res.list.length) break;
         for (const ch of res.list) {

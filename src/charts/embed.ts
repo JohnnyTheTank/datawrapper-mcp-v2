@@ -131,7 +131,10 @@ export function buildEmbed(
   return code;
 }
 
-/** Static PNGs Datawrapper creates on every publish (custom formats: Image Publishing, Pro plans). */
+/**
+ * Static PNGs Datawrapper creates when publishing (custom formats: Image Publishing, Pro plans).
+ * Not every publish has all three (API-012): check that a file exists before naming it.
+ */
 export function staticImageUrls(id: string): { full: string; plain: string; plain_small: string } {
   const base = `https://datawrapper.dwcdn.net/${id}`;
   return { full: `${base}/full.png`, plain: `${base}/plain.png`, plain_small: `${base}/plain_s.png` };

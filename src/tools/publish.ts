@@ -316,15 +316,25 @@ export function registerPublishTools({ server, client, config, appMeta }: ToolEn
             "The script embed needs a chart published after 2023-03-03; republish the chart first.",
           );
         const share = display.find((d) => d.id === "standalone")?.url;
-        // Every publish puts PNGs next to the chart (verified live): newsletters, RSS, social, print.
-        const images = staticImageUrls(chart_id);
-        const hasImages = await c.publicFileExists(images.full, signal);
+        // Publishing usually puts PNGs next to the chart, but not always (API-012: none for a test
+        // chart on 2026-12-19, `plain_s.png` missing for River charts): list only those that exist.
+        const all = staticImageUrls(chart_id);
+        const exists = await Promise.all(Object.values(all).map((u) => c.publicFileExists(u, signal)));
+        const images = Object.fromEntries(Object.entries(all).filter((_, i) => exists[i])) as Partial<
+          typeof all
+        >;
+        const hasImages = images.full !== undefined || images.plain !== undefined;
+        const imageList = [
+          images.full,
+          images.plain && `${images.plain} (without header/footer)`,
+          images.plain_small && `${images.plain_small} (small)`,
+        ].filter(Boolean);
         const body = [
           `Embed code${out.length > 1 ? "s" : ""} for \`${chart_id}\` (version ${chart.publicVersion}):`,
           ...out.map((o) => `**${o.variant}**\n\`\`\`html\n${o.code}\n\`\`\``),
           `Public URL: ${urls.public_url}${share ? `\nShare page: ${share}` : ""}`,
           hasImages
-            ? `Static images (for newsletters, RSS, social posts and print fallbacks; they follow each republish): ${images.full} · ${images.plain} (without header/footer) · ${images.plain_small}`
+            ? `Static images (for newsletters, RSS, social posts and print fallbacks; they follow each republish): ${imageList.join(" · ")}`
             : "",
           warnings.length ? `Notes:\n${bullet(warnings)}` : "",
         ]

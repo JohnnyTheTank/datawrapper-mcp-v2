@@ -84,6 +84,28 @@ describe("get_embed_code", () => {
     expect(api.calls.find((c) => c.path === "/oembed")).toBeDefined();
   });
 
+  it("names only the static images that exist (API-012)", async () => {
+    const api = fakeApi([
+      ({ method, path }) =>
+        method === "HEAD" && (path === "/Lu1E0/full.png" || path === "/Lu1E0/plain.png")
+          ? new Response(null, { status: 200 })
+          : undefined,
+      ...embedRoutes,
+    ]);
+    session = await connect(api);
+    const res = await session.call("get_embed_code", { chart_id: "Lu1E0" });
+    const sc = res.structuredContent as { static_images: Record<string, string> | null };
+    expect(Object.keys(sc.static_images ?? {})).toEqual(["full", "plain"]);
+    expect(res.text).toContain("Lu1E0/plain.png (without header/footer)");
+    expect(res.text).not.toContain("plain_s.png");
+
+    await session.close();
+    session = await connect(fakeApi(embedRoutes));
+    const res2 = await session.call("get_embed_code", { chart_id: "Lu1E0" });
+    expect((res2.structuredContent as { static_images: unknown }).static_images).toBeNull();
+    expect(res2.text).not.toContain("Static images");
+  });
+
   it("refuses unpublished charts without extra calls", async () => {
     const api = fakeApi([
       ({ path }) =>
@@ -212,10 +234,10 @@ describe("folders, batch copy, comments", () => {
 });
 
 describe("search_charts", () => {
-  const charts = Array.from({ length: 250 }, (_, i) => ({
+  const charts = Array.from({ length: 1200 }, (_, i) => ({
     id: `c${String(i).padStart(4, "0")}`,
     title: `Chart ${i}`,
-    type: i % 60 === 59 ? "locator-map" : "d3-bars",
+    type: i % 300 === 299 ? "locator-map" : "d3-bars",
     metadata: {},
   }));
   const page = (query: URLSearchParams) => {
@@ -229,8 +251,9 @@ describe("search_charts", () => {
     session = await connect(api);
     const res = await session.call("search_charts", { type: "locator-map", limit: 3 });
     const sc = res.structuredContent as { charts: { id: string }[]; next_offset: number };
-    expect(sc.charts.map((c) => c.id)).toEqual(["c0059", "c0119", "c0179"]);
-    expect(sc.next_offset).toBe(180);
+    // Pages of 500 (the API's maximum, API-004), at most two.
+    expect(sc.charts.map((c) => c.id)).toEqual(["c0299", "c0599", "c0899"]);
+    expect(sc.next_offset).toBe(900);
     expect(api.calls.filter((c) => c.path === "/charts")).toHaveLength(2);
   });
 

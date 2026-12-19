@@ -19,6 +19,7 @@ import { type Chart, dataChecks } from "./lib/chart-checks.js";
 import {
   auth,
   cached,
+  chartFromEmbed,
   fetchEmbedJson,
   fetchText,
   get,
@@ -121,21 +122,17 @@ async function scanOne(t: string, item: RiverItem, builtinThemes: Set<string>): 
     status = res.status;
     return res.text;
   });
-  const chart = raw ? (JSON.parse(raw) as Chart) : undefined;
-  if (!chart)
-    return {
-      item,
-      type: "",
-      signals: riverSignals({ status, builtinThemes }),
-      server: [],
-      retry: transient(status),
-    };
+  if (!raw && transient(status))
+    return { item, type: "", signals: riverSignals({ status, builtinThemes }), server: [], retry: true };
 
   const embedRaw = await cached(`${CACHE}/embed/${id}.json`, async () => {
     const doc = await fetchEmbedJson(id).catch(() => undefined);
     return doc ? JSON.stringify(doc) : undefined;
   });
   const embed = embedRaw ? (JSON.parse(embedRaw) as Record<string, unknown>) : undefined;
+  // Other users' charts: the API answers 404 since 2026-12 (API-007); the embed page has them.
+  const chart = raw ? (JSON.parse(raw) as Chart) : (chartFromEmbed(embed) as Chart | undefined);
+  if (!chart) return { item, type: "", signals: riverSignals({ status, builtinThemes }), server: [] };
 
   let markers: unknown[] | undefined;
   const server: Signal[] = [];

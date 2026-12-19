@@ -35,7 +35,7 @@ editor has. Format: [README](README.md#entry-format).
 - **Area:** api · **Status:** open · **Evidence:** live · **Last verified:** 2026-12-19 (live recheck)
 - **Wanted:** `GET /v3/charts?type=d3-bars`. **Recheck 2026-12-19:** `type` is still rejected (400); `limit` now goes up to 500.
 - **Today:** `GET /v3/charts` filters by search text, folder, team, workspace, user, published and deleted state, not by chart type.
-- **Server handling:** `search_charts(type)` scans up to 5 pages of 100 charts and filters locally, `next_offset` resumes (`src/tools/discovery.ts`).
+- **Server handling:** `search_charts(type)` scans up to 2 pages of 500 charts (the largest `limit`, 501 answers 400) and filters locally, `next_offset` resumes (`src/tools/discovery.ts`).
 - **Reported:** no
 - **Sources:** CHANGELOG 1.2.0 · `test/integration/api-v12.test.ts`
 
@@ -62,7 +62,7 @@ editor has. Format: [README](README.md#entry-format).
 - **Area:** locator-map · **Status:** cannot reproduce · **Evidence:** live · **Last verified:** 2026-12-19 (live recheck)
 - **Wanted:** Read access to the marker JSON of published maps (as the published chart uses it), to learn keys such as vignettes or icon backgrounds from real maps. **Recheck 2026-12-19:** Changed: `GET /v3/charts/{id}` of other users' maps now answers 404 too, `/data` 403. Their markers are public only under the version path (`dwcdn.net/fsa85/5/dataset.json`), not at `/fsa85/dataset.json`.
 - **Today:** `GET /v3/charts/{id}/data` answers 403 for maps of other users, but the published marker JSON is public at `<publicUrl>dataset.json` (2026-12-02: three River maps and five blog maps, all readable; `dataset.csv` is 404 for locator maps). `GET /v3/charts/{id}` returns their metadata. The earlier note "charts of others are not readable" did not hold.
-- **Server handling:** `npm run river-scan` reads the published markers and reports fields the marker builder does not write (`scripts/river-scan.ts`, `scripts/lib/river-signals.ts`).
+- **Server handling:** `npm run river-scan` reads the published markers and reports fields the marker builder does not write (`scripts/river-scan.ts`, `scripts/lib/river-signals.ts`). Where `GET /v3/charts/{id}` answers 404, the River scripts take the chart from the published embed page (`chartFromEmbed` in `scripts/lib/dw-read.ts`).
 - **Reported:** n/a
 - **Sources:** `research/blog/findings.md` (F-016) · `research/river/README.md`
 
@@ -107,7 +107,7 @@ editor has. Format: [README](README.md#entry-format).
 - **Area:** publish · **Status:** open · **Evidence:** live · **Last verified:** 2026-12-19 (live recheck)
 - **Wanted:** The chart (or the publish answer) lists the image files the publish created. **Recheck 2026-12-19:** Changed: for a published test chart none of `full.png`, `plain.png`, `plain_s.png` existed within 10 minutes; River charts have `full.png` and `plain.png` but `plain_s.png` is 404 for all 5 checked. The web-component `<noscript>` points at `full.png`. `GET /charts/{id}/display-urls` lists only the standalone URL.
 - **Today:** Every publish creates `full.png`, `plain.png` and `plain_s.png` on the CDN, but the API does not name them; whether they exist (or which custom formats exist, PLAN-005) is only found by requesting them.
-- **Server handling:** `get_embed_code` sends a HEAD request per file (`publicFileExists` in `src/dw/client.ts`).
+- **Server handling:** `get_embed_code` sends a HEAD request per file and names only the files that exist (`publicFileExists` in `src/dw/client.ts`, `src/tools/publish.ts`).
 - **Reported:** no
 - **Sources:** CHANGELOG 1.3.0, 2.3.0
 

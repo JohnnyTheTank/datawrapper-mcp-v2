@@ -12,6 +12,13 @@ From Datawrapper's changelog of October to December 2026:
 - Range highlights and reference lines: `mobile: "hide"` shows them on desktop only, `"only"` on mobile only, like text annotations. Their labels follow.
 - Catalog defaults refreshed from the API: election donut `donut-shape` (was `shape`) and `majorityLine`, `group.color` for pies, `independentYScales` object for multiple columns.
 
+From the recheck of all Datawrapper notes (2026-12-19):
+
+- Locator maps: `icon_background` also takes a color (`"#c71e1d"`); Datawrapper renders colored discs again (BUG-001).
+- `get_embed_code` names only the static images that exist; a publish does not always create all three (API-012).
+- `search_charts` with `type` scans up to 1,000 charts in two calls (pages of 500) instead of 500 in five.
+- River scripts read other users' charts from their published embed page, since `GET /v3/charts/{id}` answers 404 for them (API-007).
+
 ## 2.12.0 — 2026-12-15
 
 ### Charts

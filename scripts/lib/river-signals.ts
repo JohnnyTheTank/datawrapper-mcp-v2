@@ -19,7 +19,7 @@ export interface Signal {
 }
 
 export interface SignalInput {
-  /** HTTP status of GET /v3/charts/{id}. */
+  /** HTTP status of GET /v3/charts/{id}; with another status `chart` comes from the embed page. */
   status: number;
   chart?: Chart;
   /** The document of the published embed page (`fetchEmbedJson`). */
@@ -325,8 +325,8 @@ export function riverSignals(input: SignalInput): Signal[] {
   const add = (kind: string, detail: string, refs?: string[]) =>
     out.push({ kind, detail, ...(refs ? { refs } : {}) });
   const { chart } = input;
-  if (input.status !== 200 || !chart) {
-    add("unreadable", `GET /v3/charts/{id} answered ${input.status}`, ["API-007"]);
+  if (!chart) {
+    add("unreadable", `GET /v3/charts/{id} answered ${input.status}, no embed page`, ["API-007"]);
     return out;
   }
   const meta = chart.metadata ?? {};
