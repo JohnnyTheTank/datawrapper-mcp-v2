@@ -1,6 +1,6 @@
 # Changelog — Datawrapper MCP V2
 
-## Unreleased
+## 2.13.0 — 2026-12-19
 
 ### Charts
 
