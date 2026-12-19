@@ -61,7 +61,8 @@ The fields of `style` (create_chart, update_chart) that this type supports; othe
 | `tooltip.sticky` | boolean |  |
 | `dark_mode` | "auto" \| "auto_keep_colors" \| "light" | 'auto' follows the reader's OS dark mode (colors adapted); 'auto_keep_colors' too but keeps your colors; 'light' always light. |
 | `footer_buttons` | "get-the-data" \| "download-image" \| "download-pdf" \| "download-svg"… | Footer links shown under the chart (others are hidden). |
-| `independent_scales` | boolean | Split bars and small multiples: one scale per column/panel (default shared; harder to compare). |
+| `independent_scales` | boolean \| {extend_to_zero} | Split bars and small multiples: one scale per column/panel (default shared; harder to compare). Multiple lines: {extend_to_zero}. |
+| `independent_scales.extend_to_zero` | boolean |  |
 | `area_fills` | {from, to, color, opacity, negative_color, interpolation}[] | Line charts: fill the area between two lines or a line and zero. |
 | `area_fills.from` | string | Column name. |
 | `area_fills.to` | string | Column name or 'zero' for the zero line. |
@@ -152,22 +153,21 @@ Defaults are Datawrapper's own; "Values" lists valid or commonly used values. Pr
 | `stack-color-legend` | boolean | `false` |  | Stack legend items vertically instead of inline. |
 | `show-color-key` | boolean |  |  | Show a color legend (key) above the chart. |
 | `tooltip-number-format` | string \| null | `null` |  | Number format in tooltips. numeral.js format string: '0,0' thousands, '0.0' one decimal, '0.[0]' optional decimal, '0%' appends % (no multiplication: 7 → 7%; for 0–1 shares multiply first, e.g. number_divisor -2), '0.0a' abbreviate (1.2k), '$0,0' currency. For dates use dayjs tokens like 'YYYY', 'MMM YYYY'. |
-| `stack-to-100` | boolean |  |  | Stack areas to 100% (shares). |
 | `tooltip-x-format` | string \| null | `null` |  | Date/number format of the x value in tooltips, e.g. 'MMMM YYYY'. |
 | `datasetType` | string | `"auto"` | `auto`, `wide`, `grouped` | Multiple lines: 'wide' = one column per panel, 'grouped' = several lines per panel (axes.groups holds the panel column), 'auto' = Datawrapper decides from the data. |
 | `chart-type-set` | boolean |  |  |  |
-| `independentYScalesRounded` | boolean | `true` |  |  |
 | `panels` | object | `{}` |  |  |
 | `panelSortIndexes` | object | `{}` |  |  |
 | `symbols` | object | `{"enabled":false,"on":"both","size":3.5,"opacity":1,"shape":"circle…` |  |  |
 | `syncMultipleTooltips` | boolean | `true` |  |  |
+| `independentYScalesRounded` | boolean |  |  |  |
 | `label-margin` | number |  |  |  |
-| `variate-colors` | boolean |  |  |  |
 | `text-annotations[]` | object |  |  |  |
-| `reverse-color-legend` | boolean |  |  |  |
+| `variate-colors` | boolean |  |  |  |
 | `range-annotations[]` | object |  |  |  |
+| `reverse-color-legend` | boolean |  |  |  |
 | `connect-bars` | boolean |  |  |  |
 | `normalize` | boolean |  |  |  |
 | `custom-colors` |  |  |  |  |
 
-_Generated from Datawrapper's defaultMetadata and 2500 public charts (2026-12-02)._
+_Generated from Datawrapper's defaultMetadata and 2500 public charts (2026-12-19)._

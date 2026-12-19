@@ -100,18 +100,18 @@ Defaults are Datawrapper's own; "Values" lists valid or commonly used values. Pr
 | `show-color-key` | boolean | `false` |  | Show a color legend (key) above the chart. |
 | `text-annotations` | array | `[]` |  | Text labels placed on the chart. Prefer the create/update `annotations` helper — it fills required defaults. Arrays are replaced as a whole on PATCH. |
 | `x-grid-format` | string | `"auto"` | `auto`, `YYYY` | X axis label format ('auto' or format string). numeral.js format string: '0,0' thousands, '0.0' one decimal, '0.[0]' optional decimal, '0%' appends % (no multiplication: 7 → 7%; for 0–1 shares multiply first, e.g. number_divisor -2), '0.0a' abbreviate (1.2k), '$0,0' currency. For dates use dayjs tokens like 'YYYY', 'MMM YYYY'. |
+| `rotate-labels` | string \| boolean | `"auto"` | `auto` | Rotate x-axis labels of column charts ('auto' rotates long labels). |
 | `compare` | object | `{"enabled":false,"differenceLabel":true}` |  | Column charts: compare with a second column (axes.column2): {enabled, differenceLabel}. |
 | `overlays` | array | `[]` |  | Bar/column overlays: [{id, type: 'value' (one column, e.g. a target) \| 'range' (from/to columns, e.g. a confidence interval), from: '<column>', to: '<column>' (range only; value overlays use `to`), title, color, opacity (0–1), pattern: 'solid'\|'diagonal-up'\|'diagonal-down', labelDirectly, showInColorKey}]. Prefer style.overlays. |
 | `reverse-order` | boolean | `false` |  | Reverse the order of bars/rows. |
-| `rotate-labels` | string \| boolean | `"auto"` | `auto`, `off` | Rotate x-axis labels of column charts ('auto' rotates long labels). |
 | `sort-by` | string | `"first"` | `first` | Sort criterion (depends on chart type, e.g. 'end', 'start', 'difference', 'change'). |
 | `stack-color-legend` | boolean | `false` |  | Stack legend items vertically instead of inline. |
 | `xGridAlignment` | string | `"baseline"` | `baseline` | Column charts: x labels at the zero line or below the chart. |
 | `custom-range-y` | array |  |  | Y axis range as [min, max]; use '' for automatic, e.g. [0, ''] to start at zero. |
 | `x-grid` | string |  | `on`, `off`, `ticks` | Vertical grid lines / ticks. |
+| `y-grid` | string |  | `on`, `off`, `ticks` | Horizontal grid lines. |
 | `custom-ticks-y` | string |  |  | Comma-separated explicit y ticks, e.g. '0,25,50,75,100'. Empty = automatic. |
 | `show-tooltips` | boolean |  |  | Show tooltips on hover. |
-| `y-grid` | string |  | `on`, `off`, `ticks` | Horizontal grid lines. |
 | `y-grid-label-align` | string |  | `left`, `right` | Alignment of y axis labels. |
 | `y-grid-labels` | string |  | `auto`, `inside`, `outside`, `off` | Where y axis labels sit. |
 | `categoryLabels` | object |  |  | Column/line charts: label series directly or in a color key: {enabled, position: 'direct'\|'color-key'}. |
@@ -143,10 +143,11 @@ Defaults are Datawrapper's own; "Values" lists valid or commonly used values. Pr
 | `reverse-color-legend` | boolean |  |  |  |
 | `category` | string |  | `direct` |  |
 | `label-space` | number |  |  |  |
-| `text-annotations[]` | object |  |  |  |
 | `panels` | object |  |  |  |
 | `panelSortIndexes` | object |  |  |  |
 | `syncMultipleTooltips` | boolean |  |  |  |
+| `text-annotations[]` | object |  |  |  |
+| `independentYScalesRounded` | boolean |  |  |  |
 | `custom-colors` |  |  |  |  |
 
-_Generated from Datawrapper's defaultMetadata and 2500 public charts (2026-12-02)._
+_Generated from Datawrapper's defaultMetadata and 2500 public charts (2026-12-19)._

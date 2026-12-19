@@ -86,7 +86,7 @@ Defaults are Datawrapper's own; "Values" lists valid or commonly used values. Pr
 | `dark-mode-invert` | boolean |  |  | Automatically adapt custom colors for dark mode. |
 | `highlighted-series` | array |  |  | Series (column names) to highlight; all others are drawn in grey. Great for focusing on 1–3 lines. |
 | `highlighted-values` | array |  |  | Category values (row labels) to highlight in bar/column charts. |
-| `value-label-format` | string | `"0,0.[00]"` | `0,0.[00]`, `0.0`, `0.00`, `0.0%`, `0%`, `0.00%`, `0` | Format of value labels. numeral.js format string: '0,0' thousands, '0.0' one decimal, '0.[0]' optional decimal, '0%' appends % (no multiplication: 7 → 7%; for 0–1 shares multiply first, e.g. number_divisor -2), '0.0a' abbreviate (1.2k), '$0,0' currency. For dates use dayjs tokens like 'YYYY', 'MMM YYYY'. |
+| `value-label-format` | string | `"0,0.[00]"` | `0,0.[00]`, `0.0`, `0.00`, `0.0%`, `0%`, `0.00%`, `0`, `0,0` | Format of value labels. numeral.js format string: '0,0' thousands, '0.0' one decimal, '0.[0]' optional decimal, '0%' appends % (no multiplication: 7 → 7%; for 0–1 shares multiply first, e.g. number_divisor -2), '0.0a' abbreviate (1.2k), '$0,0' currency. For dates use dayjs tokens like 'YYYY', 'MMM YYYY'. |
 | `base-color` | number \| string | `0` |  | Default color of all bars/lines/symbols. Color as hex string ('#c71e1d') or integer index into the theme palette (0 = first palette color). |
 | `custom-range` | array | `["",""]` |  | Value axis range [min, max] for bar charts; '' = auto. |
 | `range-annotations` | array | `[]` |  | Highlighted x/y ranges or reference lines. Prefer the `annotations` helper. Range annotations carry no text — pair them with a text annotation. |
@@ -114,10 +114,10 @@ Defaults are Datawrapper's own; "Values" lists valid or commonly used values. Pr
 | `tick-position` | string | `"top"` | `top`, `bottom` | Axis tick position. |
 | `range-extent` | string |  | `nice`, `custom`, `data` | Axis extent. |
 | `thick-arrows` | boolean |  |  | Thicker arrows in arrow plots. |
-| `value-label-mode` | string |  | `left`, `diverging` | Stacked bars: 'diverging' centers the bars on a neutral category (Likert scales). |
 | `stack-percentages` | boolean |  |  | Show stacked bars as percentages of the row total. |
 | `totals-labels` | boolean |  |  | Stacked bars: show the row total next to each bar. |
 | `totals-labels-position` | string |  | `before`, `after` | Stacked bars: where the total goes. |
+| `value-label-mode` | string |  | `left`, `diverging` | Stacked bars: 'diverging' centers the bars on a neutral category (Likert scales). |
 | `axis-label-format` | string \| null | `null` |  | Axis label format. numeral.js format string: '0,0' thousands, '0.0' one decimal, '0.[0]' optional decimal, '0%' appends % (no multiplication: 7 → 7%; for 0–1 shares multiply first, e.g. number_divisor -2), '0.0a' abbreviate (1.2k), '$0,0' currency. For dates use dayjs tokens like 'YYYY', 'MMM YYYY'. |
 | `force-grid` | boolean | `false` |  |  |
 | `date-label-format` | string | `"YYYY"` | `YYYY` |  |
@@ -127,4 +127,4 @@ Defaults are Datawrapper's own; "Values" lists valid or commonly used values. Pr
 | `compact-group-labels` | boolean |  |  |  |
 | `custom-colors` |  |  |  |  |
 
-_Generated from Datawrapper's defaultMetadata and 2500 public charts (2026-12-02)._
+_Generated from Datawrapper's defaultMetadata and 2500 public charts (2026-12-19)._

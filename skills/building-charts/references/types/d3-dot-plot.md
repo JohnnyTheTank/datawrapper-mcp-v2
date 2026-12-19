@@ -94,7 +94,10 @@ Defaults are Datawrapper's own; "Values" lists valid or commonly used values. Pr
 | `legendType` | string |  | `labelFirstRange` | Range plots: 'labelFirstRange' labels the first range instead of a key. |
 | `axis-label-format` | string \| null | `null` | `0` | Axis label format. numeral.js format string: '0,0' thousands, '0.0' one decimal, '0.[0]' optional decimal, '0%' appends % (no multiplication: 7 → 7%; for 0–1 shares multiply first, e.g. number_divisor -2), '0.0a' abbreviate (1.2k), '$0,0' currency. For dates use dayjs tokens like 'YYYY', 'MMM YYYY'. |
 | `date-label-format` | string | `"YYYY"` | `YYYY` |  |
+| `chart-type-set` | boolean |  |  |  |
+| `label-margin` | number |  |  |  |
 | `base-color2` | number \| string |  |  |  |
+| `independentYScalesRounded` | boolean |  |  |  |
 | `custom-colors` | object |  |  |  |
 
-_Generated from Datawrapper's defaultMetadata and 2500 public charts (2026-12-02)._
+_Generated from Datawrapper's defaultMetadata and 2500 public charts (2026-12-19)._

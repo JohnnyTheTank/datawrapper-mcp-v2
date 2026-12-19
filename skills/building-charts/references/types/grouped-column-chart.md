@@ -79,10 +79,6 @@ Defaults are Datawrapper's own; "Values" lists valid or commonly used values. Pr
 | `color-by-column` | boolean | `false` |  | Color bars by a category column (set axes.colors to the column). |
 | `color-category` | object | `{"map":{},"categoryOrder":[],"categoryLabels":{},"excludeFromKey":[]}` |  | Per-series/category colors: {map: {'<series or category>': '#hex'}, categoryLabels, categoryOrder, excludeFromKey}. Use the exact column header or category value as key. |
 | `custom-range` | array | `["",""]` |  | Value axis range [min, max] for bar charts; '' = auto. |
-| `custom-range-x` | array |  |  | X axis range as [min, max]; '' for automatic. |
-| `custom-range-y` | array |  |  | Y axis range as [min, max]; use '' for automatic, e.g. [0, ''] to start at zero. |
-| `custom-ticks-x` | string |  |  | Comma-separated explicit x ticks (numbers or dates). Empty = automatic. |
-| `custom-ticks-y` | string |  |  | Comma-separated explicit y ticks, e.g. '0,25,50,75,100'. Empty = automatic. |
 | `overlays` | array |  |  | Bar/column overlays: [{id, type: 'value' (one column, e.g. a target) \| 'range' (from/to columns, e.g. a confidence interval), from: '<column>', to: '<column>' (range only; value overlays use `to`), title, color, opacity (0–1), pattern: 'solid'\|'diagonal-up'\|'diagonal-down', labelDirectly, showInColorKey}]. Prefer style.overlays. |
 | `plotHeightFixed` | number | `300` |  | Plot height in px when plotHeightMode = 'fixed'. |
 | `plotHeightMode` | string | `"fixed"` | `fixed`, `ratio` | How the plot height is determined. |
@@ -92,16 +88,20 @@ Defaults are Datawrapper's own; "Values" lists valid or commonly used values. Pr
 | `rotate-labels` | string | `"auto"` | `auto`, `on` | Rotate x-axis labels of column charts ('auto' rotates long labels). |
 | `series-padding` | number | `60` |  | Grouped columns: gap between the groups in percent. |
 | `show-color-key` | boolean | `false` |  | Show a color legend (key) above the chart. |
-| `show-tooltips` | boolean |  |  | Show tooltips on hover. |
 | `sort-by` | string | `"first"` | `first`, `last` | Sort criterion (depends on chart type, e.g. 'end', 'start', 'difference', 'change'). |
 | `stack-color-legend` | boolean | `false` |  | Stack legend items vertically instead of inline. |
 | `text-annotations` | array | `[]` |  | Text labels placed on the chart. Prefer the create/update `annotations` helper — it fills required defaults. Arrays are replaced as a whole on PATCH. |
 | `valueLabels` | object | `{"enabled":true,"preventOverlap":true,"format":null,"placement":"ou…` |  | Column/line value labels: {enabled, show: 'always'\|'hover', placement: 'inside'\|'outside'\|'below', format, preventOverlap}. |
+| `xGridAlignment` | string | `"baseline"` | `baseline` | Column charts: x labels at the zero line or below the chart. |
+| `y-grid-format` | string | `"0,0.[00]"` | `auto`, `0,0.[00]` | Y axis label format ('auto' or numeral.js format string: '0,0' thousands, '0.0' one decimal, '0.[0]' optional decimal, '0%' appends % (no multiplication: 7 → 7%; for 0–1 shares multiply first, e.g. number_divisor -2), '0.0a' abbreviate (1.2k), '$0,0' currency. For dates use dayjs tokens like 'YYYY', 'MMM YYYY'.) |
+| `custom-range-x` | array |  |  | X axis range as [min, max]; '' for automatic. |
+| `custom-range-y` | array |  |  | Y axis range as [min, max]; use '' for automatic, e.g. [0, ''] to start at zero. |
+| `custom-ticks-x` | string |  |  | Comma-separated explicit x ticks (numbers or dates). Empty = automatic. |
+| `custom-ticks-y` | string |  |  | Comma-separated explicit y ticks, e.g. '0,25,50,75,100'. Empty = automatic. |
+| `show-tooltips` | boolean |  |  | Show tooltips on hover. |
 | `x-grid` | string |  | `on`, `off`, `ticks` | Vertical grid lines / ticks. |
 | `x-grid-format` | string |  | `auto` | X axis label format ('auto' or format string). numeral.js format string: '0,0' thousands, '0.0' one decimal, '0.[0]' optional decimal, '0%' appends % (no multiplication: 7 → 7%; for 0–1 shares multiply first, e.g. number_divisor -2), '0.0a' abbreviate (1.2k), '$0,0' currency. For dates use dayjs tokens like 'YYYY', 'MMM YYYY'. |
-| `xGridAlignment` | string | `"baseline"` | `baseline` | Column charts: x labels at the zero line or below the chart. |
 | `y-grid` | string |  | `on`, `off`, `ticks` | Horizontal grid lines. |
-| `y-grid-format` | string | `"0,0.[00]"` | `auto` | Y axis label format ('auto' or numeral.js format string: '0,0' thousands, '0.0' one decimal, '0.[0]' optional decimal, '0%' appends % (no multiplication: 7 → 7%; for 0–1 shares multiply first, e.g. number_divisor -2), '0.0a' abbreviate (1.2k), '$0,0' currency. For dates use dayjs tokens like 'YYYY', 'MMM YYYY'.) |
 | `y-grid-label-align` | string |  | `left`, `right` | Alignment of y axis labels. |
 | `y-grid-labels` | string |  | `auto`, `inside`, `outside`, `off` | Where y axis labels sit. |
 | `bar-padding` | number |  |  | Gap between columns in percent of the column width (default 60). |
@@ -116,7 +116,7 @@ Defaults are Datawrapper's own; "Values" lists valid or commonly used values. Pr
 | `gridRowHeightFixed` | number |  |  | Small multiples: panel height in px. |
 | `gridRowHeightMode` | string |  | `fixed`, `ratio` | Small multiples: panel height mode. |
 | `gridRowHeightRatio` | number |  |  | Small multiples: panel height as a share of its width. |
-| `independentYScales` | boolean |  |  | Small multiples: every panel gets its own y scale (turns off custom range, ticks and log). Current form {enabled, rounded, extendToZero (lines only)}; a plain boolean still works. |
+| `independentYScales` | boolean \| object |  |  | Small multiples: every panel gets its own y scale (turns off custom range, ticks and log). Current form {enabled, rounded, extendToZero (lines only)}; a plain boolean still works. |
 | `sort` | object |  |  | Small multiples: sort the panels {enabled, by: 'start'\|'end'\|'diff'\|'change'\|'range'\|'title', reverse, series}. `series` is the line to sort by when panels have several lines; without it they are not sorted. |
 | `xGridLabelAllColumns` | boolean |  |  | Small multiples: x-axis labels in every panel. |
 | `yGridLabelAllColumns` | boolean |  |  | Small multiples: y-axis labels in every panel. |
@@ -129,19 +129,19 @@ Defaults are Datawrapper's own; "Values" lists valid or commonly used values. Pr
 | `yAxisLabels` | object | `{"enabled":true,"placement":"outside","alignment":"left"}` |  |  |
 | `chart-type-set` | boolean |  |  |  |
 | `label-margin` | number |  |  |  |
-| `absolute-scale` | boolean |  |  |  |
 | `reverse-color-legend` | boolean |  |  |  |
+| `absolute-scale` | boolean |  |  |  |
 | `category` | string |  | `direct` |  |
 | `label-space` | number |  |  |  |
 | `disable-tabs` | boolean |  |  |  |
-| `independentYScalesRounded` | boolean |  |  |  |
 | `panels` | object |  |  |  |
 | `panelSortIndexes` | object |  |  |  |
 | `syncMultipleTooltips` | boolean |  |  |  |
+| `independentYScalesRounded` | boolean |  |  |  |
 | `connect-bars` | boolean |  |  |  |
 | `normalize` | boolean |  |  |  |
 | `highlights` | array |  |  |  |
 | `x-grid-labels` | string |  | `on` |  |
 | `custom-colors` |  |  |  |  |
 
-_Generated from Datawrapper's defaultMetadata and 2500 public charts (2026-12-02)._
+_Generated from Datawrapper's defaultMetadata and 2500 public charts (2026-12-19)._

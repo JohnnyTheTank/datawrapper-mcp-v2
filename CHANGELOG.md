@@ -1,5 +1,17 @@
 # Changelog — Datawrapper MCP V2
 
+## Unreleased
+
+### Charts
+
+From Datawrapper's changelog of October to December 2026:
+
+- Election donuts: `style.majority_line` draws the line at the absolute majority (half of all seats + 1, computed by Datawrapper), optionally with a label (`{label: "Majority"}`) and without the number (`{value: false}`). `style.semicircle` gives the flat half circle. `style.value_labels: false` now hides the seat numbers and `style.slice_labels: "none"` all slice labels (before: ignored).
+- Pies and donuts: `style.group_slices.color` colors the "Other" slice, and `style.series_colors: {"Other": "#ccc"}` does the same when no row is called "Other". Datawrapper keeps that color in `group.color`, not in the color map.
+- Small multiple lines: `style.independent_scales: {extend_to_zero: true}` starts every panel at zero. Updates keep the stored object's other fields.
+- Range highlights and reference lines: `mobile: "hide"` shows them on desktop only, `"only"` on mobile only, like text annotations. Their labels follow.
+- Catalog defaults refreshed from the API: election donut `donut-shape` (was `shape`) and `majorityLine`, `group.color` for pies, `independentYScales` object for multiple columns.
+
 ## 2.12.0 — 2026-12-15
 
 ### Charts

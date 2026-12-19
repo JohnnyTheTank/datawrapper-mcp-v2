@@ -318,6 +318,17 @@ export function applyStyle(
         : objectWith(k, { map: style.series_colors }),
     );
   }
+  // Pies: the grouped "Other" slice takes its color from group.color, not color-category.map.
+  if (style.series_colors && family === "pies" && has("group")) {
+    const cur = isPlainObject(current.group) ? (current.group as Record<string, unknown>) : {};
+    const otherLabel = style.group_slices?.label ?? (typeof cur.text === "string" ? cur.text : undefined);
+    const rowLabels = new Set(data?.rows.map((row) => (row[0] ?? "").trim()) ?? []);
+    for (const [name, c] of Object.entries(style.series_colors)) {
+      if (rowLabels.has(name.trim())) continue;
+      if (name === otherLabel || /^\(?other\)?$/i.test(name.trim()))
+        v.group = objectWith("group", { color: c });
+    }
+  }
   if (style.highlight && typeId === "tables") {
     // Tables highlight rows (by index in the data) with bold text and a light background.
     const labels = data?.rows.map((row) => (row[0] ?? "").trim()) ?? [];
@@ -514,7 +525,7 @@ export function applyStyle(
             : "style.value_labels: multiple line charts don't draw value labels in Datawrapper (values show in tooltips); ignored. Use line_symbols or a text annotation for key values.",
         );
     } else if (typeId === "election-donut-chart") {
-      if (!on) warnings.push("style.value_labels: election donuts always label seats; ignored.");
+      v.label_values_slices = on;
     } else if (family === "lines") {
       // Line charts: global switch + per-line switch.
       v.valueLabels = { enabled: on, show, placement: "outside", preventOverlap: true };

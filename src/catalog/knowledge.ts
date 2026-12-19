@@ -247,7 +247,7 @@ export const KEY_DOCS: Record<string, KeyDoc> = {
   pie_size: { description: "Pie size: {inside_labels: % of width (default 75), outside_labels: %}." },
   group: {
     description:
-      "Group slices into 'Other': {num_slices: maximum number of slices (default 5), text: label}.",
+      "Group slices into 'Other': {num_slices: maximum number of slices (default 5), text: label, color: color of the 'Other' slice (needs color-by-column: true)}.",
   },
   show_percent: { description: "Convert the values to percentages of the total." },
   color_key: {
@@ -435,7 +435,14 @@ export const KEY_DOCS: Record<string, KeyDoc> = {
 /** Keys that mean something else in one chart type than KEY_DOCS says. */
 const TYPE_KEY_DOCS: Record<string, Record<string, KeyDoc>> = {
   "election-donut-chart": {
-    shape: { description: "Election donut: form of the half circle (default 'extended-arc')." },
+    "donut-shape": {
+      description:
+        "Election donut: 'extended-arc' (default, wider than a half circle) or 'semicircle' (flat bottom).",
+    },
+    majorityLine: {
+      description:
+        "Election donut: line at the seats for an absolute majority (half of all seats + 1, computed) {enabled, label, showLabel, showValue}.",
+    },
   },
 };
 

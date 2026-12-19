@@ -20,7 +20,8 @@
             "label_values_slices": true,
             "group": {
               "num_slices": 5,
-              "text": "Everything else"
+              "text": "Everything else",
+              "color": null
             },
             "donut_center_label": {
               "enabled": true,

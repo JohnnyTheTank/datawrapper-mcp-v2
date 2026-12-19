@@ -101,13 +101,13 @@ Defaults are Datawrapper's own; "Values" lists valid or commonly used values. Pr
 | `valueLabels` | object | `{"enabled":true,"preventOverlap":true,"format":null,"placement":"ou…` |  | Column/line value labels: {enabled, show: 'always'\|'hover', placement: 'inside'\|'outside'\|'below', format, preventOverlap}. |
 | `x-grid-format` | string | `"auto"` | `auto` | X axis label format ('auto' or format string). numeral.js format string: '0,0' thousands, '0.0' one decimal, '0.[0]' optional decimal, '0%' appends % (no multiplication: 7 → 7%; for 0–1 shares multiply first, e.g. number_divisor -2), '0.0a' abbreviate (1.2k), '$0,0' currency. For dates use dayjs tokens like 'YYYY', 'MMM YYYY'. |
 | `xGridAlignment` | string | `"baseline"` | `baseline` | Column charts: x labels at the zero line or below the chart. |
-| `y-grid-format` | string | `"0,0.[00]"` | `auto`, `0`, `0%` | Y axis label format ('auto' or numeral.js format string: '0,0' thousands, '0.0' one decimal, '0.[0]' optional decimal, '0%' appends % (no multiplication: 7 → 7%; for 0–1 shares multiply first, e.g. number_divisor -2), '0.0a' abbreviate (1.2k), '$0,0' currency. For dates use dayjs tokens like 'YYYY', 'MMM YYYY'.) |
+| `y-grid-format` | string | `"0,0.[00]"` | `auto`, `0%`, `0` | Y axis label format ('auto' or numeral.js format string: '0,0' thousands, '0.0' one decimal, '0.[0]' optional decimal, '0%' appends % (no multiplication: 7 → 7%; for 0–1 shares multiply first, e.g. number_divisor -2), '0.0a' abbreviate (1.2k), '$0,0' currency. For dates use dayjs tokens like 'YYYY', 'MMM YYYY'.) |
+| `color-by-column` | boolean |  |  | Color bars by a category column (set axes.colors to the column). |
 | `show-tooltips` | boolean |  |  | Show tooltips on hover. |
 | `x-grid` | string |  | `on`, `off`, `ticks` | Vertical grid lines / ticks. |
 | `y-grid` | string |  | `on`, `off`, `ticks` | Horizontal grid lines. |
 | `y-grid-label-align` | string |  | `left`, `right` | Alignment of y axis labels. |
 | `y-grid-labels` | string |  | `auto`, `inside`, `outside`, `off` | Where y axis labels sit. |
-| `color-by-column` | boolean |  |  | Color bars by a category column (set axes.colors to the column). |
 | `custom-range-y` | array |  |  | Y axis range as [min, max]; use '' for automatic, e.g. [0, ''] to start at zero. |
 | `custom-ticks-y` | string |  |  | Comma-separated explicit y ticks, e.g. '0,25,50,75,100'. Empty = automatic. |
 | `series-padding` | number |  |  | Grouped columns: gap between the groups in percent. |
@@ -149,4 +149,4 @@ Defaults are Datawrapper's own; "Values" lists valid or commonly used values. Pr
 | `variate-colors` | boolean |  |  |  |
 | `custom-colors` |  |  |  |  |
 
-_Generated from Datawrapper's defaultMetadata and 2500 public charts (2026-12-02)._
+_Generated from Datawrapper's defaultMetadata and 2500 public charts (2026-12-19)._
