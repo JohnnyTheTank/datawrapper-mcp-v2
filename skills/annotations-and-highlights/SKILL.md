@@ -30,7 +30,7 @@ Works in `create_chart` and `update_chart` (appended by default).
 - `align` is the anchor of the text box: `bc` (bottom-center) sits _above_ the point, `tc` below, `ml` to the right, `mr` to the left.
 - With an offset, `arrow: true` draws a connector from the text to the point (x/y is the arrow's end). Style it: `arrow: {curve: "curveRight", head: "triangle", circle: true}` (a circle marks the point; its size is fixed in px).
 - `width` is % of chart width (default 20) — shorten text rather than widening. `underline: true`, `background: true` (halo for text over lines).
-- On small screens text annotations fall back to footnotes (`mobile: "fallback"`, default); `mobile: "hide"` shows one on desktop only, `mobile: "only"` on phones only — pair a long desktop text with a short mobile copy.
+- On small screens text annotations fall back to footnotes (`mobile: "fallback"`, default); `mobile: "hide"` shows one on desktop only, `mobile: "only"` on phones only — pair a long desktop text with a short mobile copy. Ranges and reference lines take `mobile: "hide"` / `"only"` too (with their label).
 - **Bar, dot, range and arrow plots** have a horizontal value axis: `x` = value, `y` = the category label of the row; they take vertical ranges/lines only (`axis: "x"`).
 - Axis title trick (Datawrapper has no axis titles): a text annotation at the top tick, `align: "tl"`, small negative `dy`, `background: true` — e.g. "Unemployment in %".
 

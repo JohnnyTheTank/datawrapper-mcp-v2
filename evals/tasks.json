@@ -1034,6 +1034,98 @@
         "creates": 1,
         "max_tool_calls": 6
       }
+    },
+    {
+      "id": "election-majority",
+      "prompt": "Seat distribution of the new parliament as a flat half circle, with a line that shows how many seats a majority needs. Source: Federal Returning Officer.\nParty,Seats\nCDU/CSU,208\nAfD,152\nSPD,120\nGrüne,85\nLinke,64",
+      "checks": [
+        {
+          "label": "type == election-donut-chart",
+          "kind": "equals",
+          "path": "chart.type",
+          "value": "election-donut-chart"
+        },
+        {
+          "label": "majority line on",
+          "kind": "equals",
+          "path": "chart.metadata.visualize.majorityLine.enabled",
+          "value": true
+        },
+        {
+          "label": "flat half circle",
+          "kind": "equals",
+          "path": "chart.metadata.visualize.donut-shape",
+          "value": "semicircle"
+        }
+      ],
+      "budget": {
+        "creates": 1,
+        "max_tool_calls": 5
+      }
+    },
+    {
+      "id": "donut-other-grey",
+      "prompt": "Donut chart of our website traffic by browser. Show the four biggest browsers and put the rest into a grey 'Other' slice. Source: Web analytics.\nBrowser,Share\nChrome,61\nSafari,19\nEdge,6\nFirefox,4\nSamsung Internet,3\nOpera,2\nBrave,1",
+      "checks": [
+        {
+          "label": "type == d3-donuts",
+          "kind": "equals",
+          "path": "chart.type",
+          "value": "d3-donuts"
+        },
+        {
+          "label": "five slices: four browsers and 'Other'",
+          "kind": "any",
+          "of": [
+            {
+              "label": "grouped by Datawrapper into 5 slices",
+              "kind": "equals",
+              "path": "chart.metadata.visualize.group.num_slices",
+              "value": 5
+            },
+            {
+              "label": "or 5 rows with 'Other' in the data",
+              "kind": "count",
+              "path": "chart.rows",
+              "value": 5
+            }
+          ]
+        },
+        {
+          "label": "the 'Other' slice is grey",
+          "kind": "any",
+          "of": [
+            {
+              "label": "group.color is grey",
+              "kind": "custom",
+              "name": "color-is",
+              "path": "chart.metadata.visualize.group.color",
+              "args": {
+                "family": "grey"
+              }
+            },
+            {
+              "label": "or the 'Other' row is grey",
+              "kind": "custom",
+              "name": "color-is",
+              "path": "chart.metadata.visualize.color-category.map.Other",
+              "args": {
+                "family": "grey"
+              }
+            }
+          ]
+        },
+        {
+          "label": "color-by-column on",
+          "kind": "equals",
+          "path": "chart.metadata.visualize.color-by-column",
+          "value": true
+        }
+      ],
+      "budget": {
+        "creates": 1,
+        "max_tool_calls": 5
+      }
     }
   ]
 }

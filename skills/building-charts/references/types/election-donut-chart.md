@@ -28,6 +28,7 @@ The fields of `style` (create_chart, update_chart) that this type supports; othe
 | `series_colors` | {…} | Colors per series/category: {'Germany': '#c71e1d'}. Keys are column names (lines, columns) or category values (bars, pies, scatter color column, categorical maps). Readers tell about 7 colors apart; grey reads as context or as a rest category ('Other', 'No data'). |
 | `highlight` | string[] | Series (column names) or categories (row labels) to highlight; everything else turns grey. One to three highlighted items keep a chart with many series readable. |
 | `sort` | "desc" \| "asc" \| "none" | Sort bars/columns/ranges/slices/table rows by value. |
+| `value_labels` | boolean \| "always" \| "hover" \| "off" | Show value labels on bars/columns/lines/pies (true = always, 'hover', false = off). |
 | `number_format` | string | numeral.js format for values, e.g. '0,0', '0.0', '0.[00]', '0%' (adds a % sign; values are not multiplied — 0–1 shares also need number_divisor: -2), '0.0a' (1.2k). |
 | `number_prepend` | string | Text before numbers, e.g. '$' or '€ '. |
 | `number_append` | string | Text after numbers, e.g. ' %' or ' Mio.'. |
@@ -44,6 +45,11 @@ The fields of `style` (create_chart, update_chart) that this type supports; othe
 | `legend.interactive` | boolean | Maps/tables: highlight regions on hover over the legend. |
 | `dark_mode` | "auto" \| "auto_keep_colors" \| "light" | 'auto' follows the reader's OS dark mode (colors adapted); 'auto_keep_colors' too but keeps your colors; 'light' always light. |
 | `footer_buttons` | "get-the-data" \| "download-image" \| "download-pdf" \| "download-svg"… | Footer links shown under the chart (others are hidden). |
+| `slice_labels` | "inside" \| "outside" \| "none" | Pies/donuts: where slice labels go. |
+| `majority_line` | boolean \| {label, value} | Election donuts: line at the absolute majority (computed). |
+| `majority_line.label` | string |  |
+| `majority_line.value` | boolean |  |
+| `semicircle` | boolean | Election donuts: flat half circle. |
 | `hide_title` | boolean | Hide the title but keep it for search (e.g. when the article has a headline). |
 | `share_buttons` | boolean | Show social share buttons. |
 
@@ -54,15 +60,15 @@ Defaults are Datawrapper's own; "Values" lists valid or commonly used values. Pr
 | Key | Type | Default | Values | Description |
 |---|---|---|---|---|
 | `base-color` | number \| string | `0` |  | Default color of all bars/lines/symbols. Color as hex string ('#c71e1d') or integer index into the theme palette (0 = first palette color). |
-| `color-category` | object | `{"map":{}}` |  | Per-series/category colors: {map: {'<series or category>': '#hex'}, categoryLabels, categoryOrder, excludeFromKey}. Use the exact column header or category value as key. |
+| `color-category` | object | `{"map":{},"categoryLabels":{}}` |  | Per-series/category colors: {map: {'<series or category>': '#hex'}, categoryLabels, categoryOrder, excludeFromKey}. Use the exact column header or category value as key. |
 | `dark-mode-invert` | boolean |  |  | Automatically adapt custom colors for dark mode. |
-| `group` | object | `{"num_slices":5,"text":null}` |  | Group slices into 'Other': {num_slices: maximum number of slices (default 5), text: label}. |
+| `group` | object | `{"num_slices":5,"text":null,"color":null}` |  | Group slices into 'Other': {num_slices: maximum number of slices (default 5), text: label, color: color of the 'Other' slice (needs color-by-column: true)}. |
 | `highlighted-series` | array |  |  | Series (column names) to highlight; all others are drawn in grey. Great for focusing on 1–3 lines. |
 | `highlighted-values` | array |  |  | Category values (row labels) to highlight in bar/column charts. |
 | `overlays` | array |  |  | Bar/column overlays: [{id, type: 'value' (one column, e.g. a target) \| 'range' (from/to columns, e.g. a confidence interval), from: '<column>', to: '<column>' (range only; value overlays use `to`), title, color, opacity (0–1), pattern: 'solid'\|'diagonal-up'\|'diagonal-down', labelDirectly, showInColorKey}]. Prefer style.overlays. |
 | `range-annotations` | array |  |  | Highlighted x/y ranges or reference lines. Prefer the `annotations` helper. Range annotations carry no text — pair them with a text annotation. |
 | `text-annotations` | array |  |  | Text labels placed on the chart. Prefer the create/update `annotations` helper — it fills required defaults. Arrays are replaced as a whole on PATCH. |
-| `color-by-column` | boolean |  |  | Color bars by a category column (set axes.colors to the column). |
+| `color-by-column` | boolean | `false` |  | Color bars by a category column (set axes.colors to the column). |
 | `value-label-format` | string |  | `0,0.[00]` | Format of value labels. numeral.js format string: '0,0' thousands, '0.0' one decimal, '0.[0]' optional decimal, '0%' appends % (no multiplication: 7 → 7%; for 0–1 shares multiply first, e.g. number_divisor -2), '0.0a' abbreviate (1.2k), '$0,0' currency. For dates use dayjs tokens like 'YYYY', 'MMM YYYY'. |
 | `color_key` | object | `{"enabled":false,"stack":false,"label_values":false}` |  | Pie/donut color key: {enabled, position: 'top'\|'bottom'\|'left'\|'right', stack, label_values}. |
 | `donut_center_label` | object |  |  | Donut center: {enabled, type: 'total'\|'single'\|'custom', total_text, single_selected_row, custom_text}. |
@@ -73,11 +79,12 @@ Defaults are Datawrapper's own; "Values" lists valid or commonly used values. Pr
 | `show_percent` | boolean |  |  | Convert the values to percentages of the total. |
 | `slice_order` | string |  | `descending`, `ascending`, `original` | Order of slices. |
 | `small_multiples` | object |  |  | Multiple pies/donuts: {min_col_grid_width, group_value_label: {enabled, type, total_text}}. |
-| `shape` | string | `"extended-arc"` |  | Election donut: form of the half circle (default 'extended-arc'). |
+| `donut-shape` | string | `"extended-arc"` |  | Election donut: 'extended-arc' (default, wider than a half circle) or 'semicircle' (flat bottom). |
+| `majorityLine` | object | `{"enabled":false,"label":"","showLabel":false,"showValue":true}` |  | Election donut: line at the seats for an absolute majority (half of all seats + 1, computed) {enabled, label, showLabel, showValue}. |
 | `number-format` | string | `"0,0.[00]"` | `0,0.[00]` |  |
 | `sort-values` | boolean | `true` |  |  |
 | `label_text_slices` | boolean | `true` |  |  |
 | `label_values_slices` | boolean | `true` |  |  |
 | `custom-colors` |  |  |  |  |
 
-_Generated from Datawrapper's defaultMetadata and 2500 public charts (2026-12-02)._
+_Generated from Datawrapper's defaultMetadata and 2500 public charts (2026-12-19)._

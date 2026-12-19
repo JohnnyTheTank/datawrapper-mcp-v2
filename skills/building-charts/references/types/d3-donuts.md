@@ -45,9 +45,10 @@ The fields of `style` (create_chart, update_chart) that this type supports; othe
 | `legend.interactive` | boolean | Maps/tables: highlight regions on hover over the legend. |
 | `dark_mode` | "auto" \| "auto_keep_colors" \| "light" | 'auto' follows the reader's OS dark mode (colors adapted); 'auto_keep_colors' too but keeps your colors; 'light' always light. |
 | `footer_buttons` | "get-the-data" \| "download-image" \| "download-pdf" \| "download-svg"… | Footer links shown under the chart (others are hidden). |
-| `group_slices` | {max, label} | Pies/donuts: show at most `max` slices, the rest as one 'Other' slice. Pies read well with up to 5 slices. |
+| `group_slices` | {max, label, color} | Pies/donuts: at most `max` slices, counting the 'Other' slice that takes the rest. Pies read well with up to 5 slices. |
 | `group_slices.max` | number |  |
 | `group_slices.label` | string | Default 'Other'. |
+| `group_slices.color` | string |  |
 | `center_label` | boolean \| {type, text} | Donuts: text in the center (the total by default). |
 | `center_label.type` | "total" \| "custom" |  |
 | `center_label.text` | string |  |
@@ -71,7 +72,7 @@ Defaults are Datawrapper's own; "Values" lists valid or commonly used values. Pr
 | `dark-mode-invert` | boolean |  |  | Automatically adapt custom colors for dark mode. |
 | `donut_center_label` | object | `{"enabled":false,"type":"total","total_text":null,"single_selected_…` |  | Donut center: {enabled, type: 'total'\|'single'\|'custom', total_text, single_selected_row, custom_text}. |
 | `donut_hole_size` | number | `50` |  | Donut inner radius in % (default 50). |
-| `group` | object | `{"num_slices":5,"text":null}` |  | Group slices into 'Other': {num_slices: maximum number of slices (default 5), text: label}. |
+| `group` | object | `{"num_slices":5,"text":null,"color":null}` |  | Group slices into 'Other': {num_slices: maximum number of slices (default 5), text: label, color: color of the 'Other' slice (needs color-by-column: true)}. |
 | `highlighted-series` | array |  |  | Series (column names) to highlight; all others are drawn in grey. Great for focusing on 1–3 lines. |
 | `highlighted-values` | array |  |  | Category values (row labels) to highlight in bar/column charts. |
 | `inside_labels` | object | `{"enabled":true}` |  | Labels inside the slices: {enabled}. Text/values via label_text_slices / label_values_slices. |
@@ -91,6 +92,7 @@ Defaults are Datawrapper's own; "Values" lists valid or commonly used values. Pr
 | `rotation_angle` | number |  |  |  |
 | `sort-values` | boolean |  |  |  |
 | `number-format` | string |  | `0,0.[00]` |  |
-| `custom-colors` | object |  |  |  |
+| `independentYScalesRounded` | boolean |  |  |  |
+| `custom-colors` |  |  |  |  |
 
-_Generated from Datawrapper's defaultMetadata and 2500 public charts (2026-12-02)._
+_Generated from Datawrapper's defaultMetadata and 2500 public charts (2026-12-19)._

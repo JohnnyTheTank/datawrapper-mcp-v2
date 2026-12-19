@@ -7,6 +7,8 @@ import * as z from "zod/v4";
 import type { NormalizedData } from "../data/normalize.js";
 
 const pos = z.union([z.number(), z.string()]);
+// Like text annotations: 'hide' = desktop only, 'only' = mobile only.
+const shownOn = z.enum(["show", "hide", "only"]).optional();
 
 export const annotationSchema = z.discriminatedUnion("type", [
   z
@@ -110,6 +112,7 @@ export const annotationSchema = z.discriminatedUnion("type", [
         .string()
         .optional()
         .describe("Optional text; creates a matching text annotation (range annotations have no text)."),
+      mobile: shownOn,
       plot: z.string().optional(),
     })
     .describe("A shaded range (e.g. a recession period)."),
@@ -124,6 +127,7 @@ export const annotationSchema = z.discriminatedUnion("type", [
       width: z.union([z.literal(1), z.literal(2), z.literal(3)]).optional(),
       style: z.enum(["solid", "dashed", "dotted"]).optional().describe("Default 'dashed'."),
       label: z.string().optional().describe("Optional text placed next to the line."),
+      mobile: shownOn,
       plot: z.string().optional(),
     })
     .describe("A reference line (target, average, event)."),
@@ -297,6 +301,7 @@ export function buildAnnotations(inputs: AnnotationInput[], ctx: Context): Built
       width?: 1 | 2 | 3;
       style?: "solid" | "dashed" | "dotted";
       plot?: string;
+      mobile?: "show" | "hide" | "only";
     },
   ): Record<string, unknown> => {
     const fmt = (val: string | number) => (axis === "x" ? toDatePosition(val, xIsDate) : String(val));
@@ -324,8 +329,8 @@ export function buildAnnotations(inputs: AnnotationInput[], ctx: Context): Built
       strokeWidth: opts.width ?? 1,
       strokeType: opts.style ?? (display === "line" ? "dashed" : "solid"),
       pattern: { gap: 3, type: opts.pattern ?? "solid", width: 3 },
-      showMobile: true,
-      showDesktop: true,
+      showMobile: opts.mobile !== "hide",
+      showDesktop: opts.mobile !== "only",
       position,
     };
   };
@@ -366,6 +371,7 @@ export function buildAnnotations(inputs: AnnotationInput[], ctx: Context): Built
     align: "tl" | "bl",
     color: string | undefined,
     plot: string | undefined,
+    mobile?: "show" | "hide" | "only",
   ) => {
     if (x === undefined || y === undefined) {
       warnings.push(
@@ -385,6 +391,7 @@ export function buildAnnotations(inputs: AnnotationInput[], ctx: Context): Built
         size: 12,
         color,
         plot,
+        ...(mobile ? { mobile } : {}),
       }),
     );
   };
@@ -406,6 +413,7 @@ export function buildAnnotations(inputs: AnnotationInput[], ctx: Context): Built
           opacity: a.opacity,
           pattern: a.pattern,
           plot: a.plot,
+          mobile: a.mobile,
         }),
       );
       if (a.label) {
@@ -418,8 +426,9 @@ export function buildAnnotations(inputs: AnnotationInput[], ctx: Context): Built
             isBars || ctx.yRange?.[1] != null ? "tl" : "bl",
             undefined,
             a.plot,
+            a.mobile,
           );
-        else label(a.label, xFirst, a.to, "bl", undefined, a.plot);
+        else label(a.label, xFirst, a.to, "bl", undefined, a.plot, a.mobile);
       }
     } else {
       range.push(
@@ -428,11 +437,12 @@ export function buildAnnotations(inputs: AnnotationInput[], ctx: Context): Built
           width: a.width,
           style: a.style,
           plot: a.plot,
+          mobile: a.mobile,
         }),
       );
       if (a.label) {
-        if (a.axis === "y") label(a.label, xFirst, a.at, "bl", a.color, a.plot);
-        else label(a.label, a.at, isBars ? labels[0] : yMax, "tl", a.color, a.plot);
+        if (a.axis === "y") label(a.label, xFirst, a.at, "bl", a.color, a.plot, a.mobile);
+        else label(a.label, a.at, isBars ? labels[0] : yMax, "tl", a.color, a.plot, a.mobile);
       }
     }
   }

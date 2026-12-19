@@ -17,7 +17,10 @@ import { measureTools } from "../../scripts/tool-budget.js";
 // HTML, so hosts that cache `ui://` resources by URI load a changed viewer.
 // Raised by 900 / 400 for several lines per panel in multiple-lines (panels.sort_series and
 // panels.formats, and that panels are named by the panel column in grouped data).
-const MAX_TOTAL = { full: 169_000, compact: 134_000 };
+// Raised by 1,200 / 700 for Datawrapper's changelog of October to December 2026: majority line and
+// semicircle of election donuts, the color of the 'Other' slice, extend_to_zero, and range
+// highlights and reference lines per device.
+const MAX_TOTAL = { full: 170_200, compact: 134_700 };
 const MAX_OUTPUT_SCHEMAS = 11_000;
 const MAX_INSTRUCTIONS = 2_600;
 /** No tool besides the two chart builders may grow large unnoticed. */

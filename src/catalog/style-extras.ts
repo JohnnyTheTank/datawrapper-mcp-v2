@@ -67,10 +67,10 @@ export const extraStyleFields = {
     .optional()
     .describe("Split bars: mirror the first column to the left (population pyramid)."),
   independent_scales: z
-    .boolean()
+    .union([z.boolean(), z.object({ extend_to_zero: z.boolean().optional() })])
     .optional()
     .describe(
-      "Split bars and small multiples: one scale per column/panel (default shared; harder to compare).",
+      "Split bars and small multiples: one scale per column/panel (default shared; harder to compare). Multiple lines: {extend_to_zero}.",
     ),
   flags: z
     .union([z.boolean(), z.enum(["4x3", "1x1", "circle"])])
@@ -304,10 +304,11 @@ export const extraStyleFields = {
     .object({
       max: z.number().int().min(1).max(50),
       label: z.string().optional().describe("Default 'Other'."),
+      color: z.string().optional(),
     })
     .optional()
     .describe(
-      "Pies/donuts: show at most `max` slices, the rest as one 'Other' slice. Pies read well with up to 5 slices.",
+      "Pies/donuts: at most `max` slices, counting the 'Other' slice that takes the rest. Pies read well with up to 5 slices.",
     ),
   center_label: z
     .union([
@@ -320,6 +321,11 @@ export const extraStyleFields = {
     .enum(["inside", "outside", "none"])
     .optional()
     .describe("Pies/donuts: where slice labels go."),
+  majority_line: z
+    .union([z.boolean(), z.object({ label: z.string().optional(), value: z.boolean().optional() })])
+    .optional()
+    .describe("Election donuts: line at the absolute majority (computed)."),
+  semicircle: z.boolean().optional().describe("Election donuts: flat half circle."),
   as_percent: z.boolean().optional().describe("Pies/donuts: convert absolute values to percentages."),
   donut_hole_size: z.number().min(10).max(90).optional().describe("Donuts: inner radius in % (default 50)."),
   pie_size: z
@@ -655,10 +661,29 @@ export function applyExtraStyle(
     else unsupported("mirror");
   }
   if (style.independent_scales !== undefined) {
-    if (typeId === "d3-bars-split") v["independent-scales"] = style.independent_scales;
+    const is = style.independent_scales;
+    if (typeId === "d3-bars-split") v["independent-scales"] = is !== false;
     else if (typeId === "multiple-lines" || typeId === "multiple-columns") {
-      v.independentYScales = style.independent_scales;
-      if (style.independent_scales)
+      // The object form only where it adds something: older multiple-columns runtimes read any
+      // object as "on" (QUIRK-039).
+      // A chart that already has the object keeps its other fields (extendToZero, rounded).
+      if (
+        typeId === "multiple-lines" &&
+        (typeof is === "object" ||
+          (!!current.independentYScales && typeof current.independentYScales === "object"))
+      )
+        v.independentYScales = h.objectWith("independentYScales", {
+          enabled: is !== false,
+          ...(typeof is === "object" && is.extend_to_zero !== undefined
+            ? { extendToZero: is.extend_to_zero }
+            : {}),
+        });
+      else {
+        if (typeof is === "object" && is.extend_to_zero !== undefined)
+          warnings.push("style.independent_scales.extend_to_zero: only multiple-lines has it; ignored.");
+        v.independentYScales = is !== false;
+      }
+      if (is !== false)
         warnings.push(
           "style.independent_scales: panels can no longer be compared by height; custom ranges, ticks and log scale are turned off.",
         );
@@ -965,7 +990,38 @@ export function applyExtraStyle(
     v.group = h.objectWith("group", {
       num_slices: style.group_slices.max,
       ...(style.group_slices.label !== undefined ? { text: style.group_slices.label } : {}),
+      ...(style.group_slices.color !== undefined ? { color: style.group_slices.color } : {}),
     });
+    // Datawrapper applies group.color only with color-by-column, like color-category.map.
+    if (style.group_slices.color !== undefined) v["color-by-column"] = true;
+  }
+  const election = typeId === "election-donut-chart";
+  if (style.majority_line !== undefined) {
+    if (!election) unsupported("majority_line");
+    else {
+      const ml = style.majority_line;
+      v.majorityLine = h.objectWith("majorityLine", {
+        enabled: ml !== false,
+        ...(typeof ml === "object" && ml.label !== undefined
+          ? { label: ml.label, showLabel: ml.label !== "" }
+          : {}),
+        ...(typeof ml === "object" && ml.value !== undefined ? { showValue: ml.value } : {}),
+      });
+    }
+  }
+  if (style.semicircle !== undefined) {
+    if (!election) unsupported("semicircle");
+    else v["donut-shape"] = style.semicircle ? "semicircle" : "extended-arc";
+  }
+  if (style.slice_labels && election) {
+    if (style.slice_labels === "outside")
+      warnings.push(
+        "style.slice_labels: election donuts label inside the slices or not at all; 'outside' ignored.",
+      );
+    else {
+      v.label_text_slices = style.slice_labels === "inside";
+      if (style.slice_labels === "none") v.label_values_slices = false;
+    }
   }
   if (style.center_label !== undefined) {
     if (!/donut/.test(typeId) || typeId === "election-donut-chart") unsupported("center_label");
@@ -981,7 +1037,7 @@ export function applyExtraStyle(
       });
     }
   }
-  if (style.slice_labels && piesOnly("slice_labels")) {
+  if (style.slice_labels && !election && piesOnly("slice_labels")) {
     v.inside_labels = h.objectWith("inside_labels", { enabled: style.slice_labels === "inside" });
     v.outside_labels = h.objectWith("outside_labels", { enabled: style.slice_labels === "outside" });
     if (style.slice_labels === "outside")

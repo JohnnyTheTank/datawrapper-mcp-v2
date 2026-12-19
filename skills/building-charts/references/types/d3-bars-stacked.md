@@ -88,7 +88,7 @@ Defaults are Datawrapper's own; "Values" lists valid or commonly used values. Pr
 | `highlighted-series` | array |  |  | Series (column names) to highlight; all others are drawn in grey. Great for focusing on 1–3 lines. |
 | `highlighted-values` | array |  |  | Category values (row labels) to highlight in bar/column charts. |
 | `show-color-key` | boolean | `true` |  | Show a color legend (key) above the chart. |
-| `value-label-format` | string | `"0,0.[00]"` | `0,0.[00]`, `0%`, `0.0%`, `0,0`, `0.[0]a`, `0` | Format of value labels. numeral.js format string: '0,0' thousands, '0.0' one decimal, '0.[0]' optional decimal, '0%' appends % (no multiplication: 7 → 7%; for 0–1 shares multiply first, e.g. number_divisor -2), '0.0a' abbreviate (1.2k), '$0,0' currency. For dates use dayjs tokens like 'YYYY', 'MMM YYYY'. |
+| `value-label-format` | string | `"0,0.[00]"` | `0,0.[00]`, `0%`, `0`, `0.0%`, `0.[0]a`, `0,0` | Format of value labels. numeral.js format string: '0,0' thousands, '0.0' one decimal, '0.[0]' optional decimal, '0%' appends % (no multiplication: 7 → 7%; for 0–1 shares multiply first, e.g. number_divisor -2), '0.0a' abbreviate (1.2k), '$0,0' currency. For dates use dayjs tokens like 'YYYY', 'MMM YYYY'. |
 | `base-color` | number \| string | `0` |  | Default color of all bars/lines/symbols. Color as hex string ('#c71e1d') or integer index into the theme palette (0 = first palette color). |
 | `block-labels` | boolean | `false` |  | Put category labels on their own line above the bar (good for long labels). |
 | `show-value-labels` | boolean | `true` |  | Show value labels (bars, dot/range/arrow plots). Column charts use valueLabels.show instead. |
@@ -130,7 +130,7 @@ Defaults are Datawrapper's own; "Values" lists valid or commonly used values. Pr
 | `label-margin` | number |  |  |  |
 | `compact-group-labels` | boolean |  |  |  |
 | `stack-show-absolute` | boolean | `false` |  |  |
-| `base-color2` | number \| string |  |  |  |
+| `base-color2` | number |  |  |  |
 | `custom-colors` |  |  |  |  |
 
-_Generated from Datawrapper's defaultMetadata and 2500 public charts (2026-12-02)._
+_Generated from Datawrapper's defaultMetadata and 2500 public charts (2026-12-19)._

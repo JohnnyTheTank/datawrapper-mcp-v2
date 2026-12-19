@@ -134,10 +134,10 @@ Defaults are Datawrapper's own; "Values" lists valid or commonly used values. Pr
 | `tooltip-x-format` | null | `null` |  | Date/number format of the x value in tooltips, e.g. 'MMMM YYYY'. |
 | `area-separator-color` | number \| string | `0` |  |  |
 | `chart-type-set` | boolean |  |  |  |
-| `label-margin` | number |  |  |  |
 | `reverse-color-legend` | boolean | `false` |  |  |
-| `text-annotations[]` | object |  |  |  |
+| `label-margin` | number |  |  |  |
 | `custom-colors` | object |  |  |  |
+| `text-annotations[]` | object |  |  |  |
 | `variate-colors` | boolean |  |  |  |
 | `independentYScalesRounded` | boolean |  |  |  |
 | `panels` | object |  |  |  |
@@ -146,4 +146,4 @@ Defaults are Datawrapper's own; "Values" lists valid or commonly used values. Pr
 | `range-annotations[]` | object |  |  |  |
 | `symbols` | object |  |  |  |
 
-_Generated from Datawrapper's defaultMetadata and 2500 public charts (2026-12-02)._
+_Generated from Datawrapper's defaultMetadata and 2500 public charts (2026-12-19)._

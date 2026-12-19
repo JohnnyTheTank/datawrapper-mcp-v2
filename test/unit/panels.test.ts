@@ -150,8 +150,10 @@ describe("recommendations", () => {
 
 describe("catalog refresh of 2026-12-15", () => {
   it("keeps the election donut's shape apart from the scatter option of the same name", () => {
-    expect(optionsFor("election-donut-chart").get("shape")?.description).toMatch(/Election donut/);
-    expect(checkVisualize("election-donut-chart", { shape: "extended-arc" }).warnings).toEqual([]);
+    // Renamed to donut-shape on 2026-12-09; Datawrapper's migration still reads the old key.
+    expect(optionsFor("election-donut-chart").get("donut-shape")?.description).toMatch(/semicircle/);
+    expect(checkVisualize("election-donut-chart", { "donut-shape": "semicircle" }).warnings).toEqual([]);
+    expect(optionsFor("election-donut-chart").get("majorityLine")?.description).toMatch(/absolute majority/);
     expect(optionsFor("d3-pies").has("shape")).toBe(false);
     expect(optionsFor("d3-scatter-plot").get("shape")?.values).toEqual(["fixed", "dynamic"]);
   });

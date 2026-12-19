@@ -67,7 +67,8 @@ The fields of `style` (create_chart, update_chart) that this type supports; othe
 | `label_position` | "left" \| "right" \| "above" \| "direct" | Bars: category labels left/right or 'above' the bar (long labels); range/arrow plots: 'direct'. |
 | `bar_thickness` | "normal" \| "thick" | Bars: thicker bars. |
 | `mirror` | boolean | Split bars: mirror the first column to the left (population pyramid). |
-| `independent_scales` | boolean | Split bars and small multiples: one scale per column/panel (default shared; harder to compare). |
+| `independent_scales` | boolean \| {extend_to_zero} | Split bars and small multiples: one scale per column/panel (default shared; harder to compare). Multiple lines: {extend_to_zero}. |
+| `independent_scales.extend_to_zero` | boolean |  |
 | `flags` | boolean \| "4x3" \| "1x1" \| "circle" | Replace two-letter ISO codes in colons (:de:, :jp:) anywhere in labels with flags (bars, dot/range/arrow plots; tables: first column unless table.flags). Country names are not replaced. |
 | `hide_title` | boolean | Hide the title but keep it for search (e.g. when the article has a headline). |
 | `share_buttons` | boolean | Show social share buttons. |
@@ -105,7 +106,7 @@ Defaults are Datawrapper's own; "Values" lists valid or commonly used values. Pr
 | `thick` | boolean | `false` |  | Thicker bars. |
 | `tick-position` | string | `"top"` | `top`, `bottom` | Axis tick position. |
 | `value-label-alignment` | string | `"left"` | `left`, `right` | Value label position for bars. |
-| `value-label-format` | string | `"0,0.[00]"` | `0,0.[00]`, `0%`, `0`, `0.0`, `0.0%` | Format of value labels. numeral.js format string: '0,0' thousands, '0.0' one decimal, '0.[0]' optional decimal, '0%' appends % (no multiplication: 7 → 7%; for 0–1 shares multiply first, e.g. number_divisor -2), '0.0a' abbreviate (1.2k), '$0,0' currency. For dates use dayjs tokens like 'YYYY', 'MMM YYYY'. |
+| `value-label-format` | string | `"0,0.[00]"` | `0,0.[00]`, `0`, `0%`, `0.0`, `0.0%` | Format of value labels. numeral.js format string: '0,0' thousands, '0.0' one decimal, '0.[0]' optional decimal, '0%' appends % (no multiplication: 7 → 7%; for 0–1 shares multiply first, e.g. number_divisor -2), '0.0a' abbreviate (1.2k), '$0,0' currency. For dates use dayjs tokens like 'YYYY', 'MMM YYYY'. |
 | `block-labels` | boolean |  |  | Put category labels on their own line above the bar (good for long labels). |
 | `custom-grid-lines` | string |  |  | Comma-separated values where vertical grid lines are drawn. |
 | `show-category-labels` | boolean |  |  | Show category labels. |
@@ -122,8 +123,9 @@ Defaults are Datawrapper's own; "Values" lists valid or commonly used values. Pr
 | `force-grid` | boolean |  |  |  |
 | `label-margin` | number |  |  |  |
 | `value-label-visibility` | string |  | `always` |  |
+| `independentYScalesRounded` | boolean |  |  |  |
 | `base-color2` | number |  |  |  |
 | `rotation_angle` | number |  |  |  |
 | `custom-colors` |  |  |  |  |
 
-_Generated from Datawrapper's defaultMetadata and 2500 public charts (2026-12-02)._
+_Generated from Datawrapper's defaultMetadata and 2500 public charts (2026-12-19)._

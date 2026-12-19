@@ -124,7 +124,8 @@ Defaults are Datawrapper's own; "Values" lists valid or commonly used values. Pr
 | `compact-group-labels` | boolean |  |  |  |
 | `base-color2` | number \| string |  |  |  |
 | `connect-bars` | boolean |  |  |  |
+| `independentYScalesRounded` | boolean |  |  |  |
 | `normalize` | boolean |  |  |  |
 | `custom-colors` |  |  |  |  |
 
-_Generated from Datawrapper's defaultMetadata and 2500 public charts (2026-12-02)._
+_Generated from Datawrapper's defaultMetadata and 2500 public charts (2026-12-19)._

@@ -47,9 +47,10 @@ The fields of `style` (create_chart, update_chart) that this type supports; othe
 | `legend.interactive` | boolean | Maps/tables: highlight regions on hover over the legend. |
 | `dark_mode` | "auto" \| "auto_keep_colors" \| "light" | 'auto' follows the reader's OS dark mode (colors adapted); 'auto_keep_colors' too but keeps your colors; 'light' always light. |
 | `footer_buttons` | "get-the-data" \| "download-image" \| "download-pdf" \| "download-svg"… | Footer links shown under the chart (others are hidden). |
-| `group_slices` | {max, label} | Pies/donuts: show at most `max` slices, the rest as one 'Other' slice. Pies read well with up to 5 slices. |
+| `group_slices` | {max, label, color} | Pies/donuts: at most `max` slices, counting the 'Other' slice that takes the rest. Pies read well with up to 5 slices. |
 | `group_slices.max` | number |  |
 | `group_slices.label` | string | Default 'Other'. |
+| `group_slices.color` | string |  |
 | `slice_labels` | "inside" \| "outside" \| "none" | Pies/donuts: where slice labels go. |
 | `as_percent` | boolean | Pies/donuts: convert absolute values to percentages. |
 | `pie_size` | number | Pies/donuts: size in % of the width (default 75). |
@@ -70,7 +71,7 @@ Defaults are Datawrapper's own; "Values" lists valid or commonly used values. Pr
 | `color-by-column` | boolean | `false` |  | Color bars by a category column (set axes.colors to the column). |
 | `color-category` | object | `{"map":{},"categoryLabels":{}}` |  | Per-series/category colors: {map: {'<series or category>': '#hex'}, categoryLabels, categoryOrder, excludeFromKey}. Use the exact column header or category value as key. |
 | `donut_center_label` | object |  |  | Donut center: {enabled, type: 'total'\|'single'\|'custom', total_text, single_selected_row, custom_text}. |
-| `group` | object | `{"num_slices":5,"text":null}` |  | Group slices into 'Other': {num_slices: maximum number of slices (default 5), text: label}. |
+| `group` | object | `{"num_slices":5,"text":null,"color":null}` |  | Group slices into 'Other': {num_slices: maximum number of slices (default 5), text: label, color: color of the 'Other' slice (needs color-by-column: true)}. |
 | `inside_labels` | object | `{"enabled":true}` |  | Labels inside the slices: {enabled}. Text/values via label_text_slices / label_values_slices. |
 | `outside_labels` | object | `{"enabled":false,"edge":false,"color":false}` |  | Labels outside the slices {enabled, edge, color}; turns the color key off. |
 | `overlays` | array |  |  | Bar/column overlays: [{id, type: 'value' (one column, e.g. a target) \| 'range' (from/to columns, e.g. a confidence interval), from: '<column>', to: '<column>' (range only; value overlays use `to`), title, color, opacity (0–1), pattern: 'solid'\|'diagonal-up'\|'diagonal-down', labelDirectly, showInColorKey}]. Prefer style.overlays. |
@@ -82,13 +83,13 @@ Defaults are Datawrapper's own; "Values" lists valid or commonly used values. Pr
 | `text-annotations` | array |  |  | Text labels placed on the chart. Prefer the create/update `annotations` helper — it fills required defaults. Arrays are replaced as a whole on PATCH. |
 | `value-label-format` | string | `"0,0.[00]"` | `0,0.[00]` | Format of value labels. numeral.js format string: '0,0' thousands, '0.0' one decimal, '0.[0]' optional decimal, '0%' appends % (no multiplication: 7 → 7%; for 0–1 shares multiply first, e.g. number_divisor -2), '0.0a' abbreviate (1.2k), '$0,0' currency. For dates use dayjs tokens like 'YYYY', 'MMM YYYY'. |
 | `donut_hole_size` | number |  |  | Donut inner radius in % (default 50). |
+| `chart-type-set` | boolean |  |  |  |
 | `label_text_slices` | boolean | `true` |  |  |
 | `label_values_slices` | boolean | `true` |  |  |
-| `chart-type-set` | boolean |  |  |  |
 | `label-margin` | number |  |  |  |
 | `rotation_angle` | number |  |  |  |
 | `sort-values` | boolean |  |  |  |
 | `number-format` | string |  | `0,0.[00]` |  |
 | `custom-colors` |  |  |  |  |
 
-_Generated from Datawrapper's defaultMetadata and 2500 public charts (2026-12-02)._
+_Generated from Datawrapper's defaultMetadata and 2500 public charts (2026-12-19)._

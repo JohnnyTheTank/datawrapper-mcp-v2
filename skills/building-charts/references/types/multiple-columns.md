@@ -72,7 +72,8 @@ The fields of `style` (create_chart, update_chart) that this type supports; othe
 | `overlays.in_legend` | boolean | Show in the color key (default true). |
 | `value_label_position` | "inside" \| "outside" \| "below" \| "left" \| "right" | Columns: inside/outside/below; bars: left/right. |
 | `bar_gap` | number | Columns: gap between columns in % (default 60). |
-| `independent_scales` | boolean | Split bars and small multiples: one scale per column/panel (default shared; harder to compare). |
+| `independent_scales` | boolean \| {extend_to_zero} | Split bars and small multiples: one scale per column/panel (default shared; harder to compare). Multiple lines: {extend_to_zero}. |
+| `independent_scales.extend_to_zero` | boolean |  |
 | `x_ticks` | number,string[] | Explicit x-axis ticks (lines, areas, columns, scatter). |
 | `panels` | {per_row, per_row_mobile, min_width, sort_by, sort_series, reverse,… | Small multiples (multiple-lines/-columns): layout and order. Panels are value columns, or values of the panel column in grouped multiple-lines data (Date, Panel, A, B). |
 | `panels.per_row` | number | Panels per row on desktop. |
@@ -147,30 +148,30 @@ Defaults are Datawrapper's own; "Values" lists valid or commonly used values. Pr
 | `tooltip-x-format` | string \| null | `null` |  | Date/number format of the x value in tooltips, e.g. 'MMMM YYYY'. |
 | `chart-type-set` | boolean |  |  |  |
 | `highlights` | array | `[]` |  |  |
-| `independentYScalesRounded` | boolean | `true` |  |  |
-| `label-margin` | number |  |  |  |
 | `negativeColor` | object | `{"enabled":false,"value":null}` |  |  |
 | `panels` | object | `{}` |  |  |
 | `panelSortIndexes` | object | `{}` |  |  |
 | `syncMultipleTooltips` | boolean | `true` |  |  |
 | `x-grid-labels` | string | `"on"` | `on` |  |
+| `label-margin` | number |  |  |  |
+| `independentYScalesRounded` | boolean |  |  |  |
 | `absolute-scale` | boolean |  |  |  |
 | `custom-ticks` | string |  |  |  |
 | `grid-lines` | string |  | `show` |  |
 | `grid-lines-x` | object |  |  |  |
-| `reverse-color-legend` | boolean |  |  |  |
 | `sort-values` | boolean |  |  |  |
 | `yAxisLabels` | object |  |  |  |
 | `category` | string |  | `direct` |  |
 | `color-key` | boolean |  |  |  |
 | `label-space` | number |  |  |  |
+| `reverse-color-legend` | boolean |  |  |  |
 | `disable-tabs` | boolean |  |  |  |
 | `text-annotations[]` | object |  |  |  |
-| `rotation_angle` | number |  |  |  |
 | `connect-bars` | boolean |  |  |  |
 | `normalize` | boolean |  |  |  |
+| `rotation_angle` | number |  |  |  |
+| `range-annotations[]` | object |  |  |  |
 | `overlays[]` | object |  |  |  |
-| `variate-colors` | boolean |  |  |  |
 | `custom-colors` |  |  |  |  |
 
-_Generated from Datawrapper's defaultMetadata and 2500 public charts (2026-12-02)._
+_Generated from Datawrapper's defaultMetadata and 2500 public charts (2026-12-19)._

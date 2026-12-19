@@ -94,10 +94,14 @@ Defaults are Datawrapper's own; "Values" lists valid or commonly used values. Pr
 | `value-label-format` | string | `"0,0.[00]"` | `0%`, `0,0.[00]` | Format of value labels. numeral.js format string: '0,0' thousands, '0.0' one decimal, '0.[0]' optional decimal, '0%' appends % (no multiplication: 7 → 7%; for 0–1 shares multiply first, e.g. number_divisor -2), '0.0a' abbreviate (1.2k), '$0,0' currency. For dates use dayjs tokens like 'YYYY', 'MMM YYYY'. |
 | `show-arrow-key` | boolean | `false` |  | Arrow plots: label the first arrow with the column names (start → end). |
 | `fixed-range-color` | string |  |  | Range line color with range-color 'fixed'. Color as hex string ('#c71e1d') or integer index into the theme palette (0 = first palette color). |
-| `axis-label-format` | null | `null` |  | Axis label format. numeral.js format string: '0,0' thousands, '0.0' one decimal, '0.[0]' optional decimal, '0%' appends % (no multiplication: 7 → 7%; for 0–1 shares multiply first, e.g. number_divisor -2), '0.0a' abbreviate (1.2k), '$0,0' currency. For dates use dayjs tokens like 'YYYY', 'MMM YYYY'. |
+| `axis-label-format` | string \| null | `null` |  | Axis label format. numeral.js format string: '0,0' thousands, '0.0' one decimal, '0.[0]' optional decimal, '0%' appends % (no multiplication: 7 → 7%; for 0–1 shares multiply first, e.g. number_divisor -2), '0.0a' abbreviate (1.2k), '$0,0' currency. For dates use dayjs tokens like 'YYYY', 'MMM YYYY'. |
+| `highlight-range` | boolean |  |  | Dot plots: draw the range between the dots. |
+| `legendType` | string |  |  | Range plots: 'labelFirstRange' labels the first range instead of a key. |
+| `range-color` | string |  |  | Range plots: color of the range line. |
+| `range-ends` | object |  |  | Range plots: end markers {enabled, shape: 'circle'\|'line'}. |
 | `date-label-format` | string | `"YYYY"` | `YYYY` |  |
 | `valueLabelFormatPercentage` | string | `"0.[0]%"` | `0.[0]%` |  |
 | `custom-colors` | object |  |  |  |
 | `base-color2` | number |  |  |  |
 
-_Generated from Datawrapper's defaultMetadata and 2500 public charts (2026-12-02)._
+_Generated from Datawrapper's defaultMetadata and 2500 public charts (2026-12-19)._

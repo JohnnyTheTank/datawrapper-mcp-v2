@@ -21,7 +21,8 @@
                 "SSW": "#003c8f",
                 "CDU/CSU": "#32302e",
                 "AfD": "#009ee0"
-              }
+              },
+              "categoryLabels": {}
             },
             "color-by-column": true,
             "group": {

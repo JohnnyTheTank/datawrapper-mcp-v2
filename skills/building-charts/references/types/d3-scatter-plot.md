@@ -165,4 +165,4 @@ Defaults are Datawrapper's own; "Values" lists valid or commonly used values. Pr
 | `size-legend-values` | array \| null | `null` |  |  |
 | `custom-colors` |  |  |  |  |
 
-_Generated from Datawrapper's defaultMetadata and 2500 public charts (2026-12-02)._
+_Generated from Datawrapper's defaultMetadata and 2500 public charts (2026-12-19)._

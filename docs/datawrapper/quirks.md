@@ -310,9 +310,10 @@ it. Format: [README](README.md#entry-format).
 
 ### QUIRK-039 `independentYScales` became an object
 
-- **Area:** catalog · **Status:** open · **Evidence:** live, bundle · **Last verified:** 2026-12-02 (River scan)
+- **Area:** catalog · **Status:** open · **Evidence:** live, bundle · **Last verified:** 2026-12-19 (`GET /v3/visualizations`, live multiple-lines preview)
 - **Observed:** On 2026-11-29 `GET /v3/visualizations` gave `independentYScales: false` and `independentYScalesRounded: true` for multiple-lines and multiple-columns. On 2026-12-02 it gives `independentYScales: {enabled, rounded, extendToZero}` (multiple-columns without `extendToZero`), and a multiple-lines chart published that day stores the object. The multiple-lines runtime of 2026-12-02 turns an old boolean into the object (`rounded` from `independentYScalesRounded`, default true; `extendToZero` from `independentYScalesExtendToZero`) and drops the old keys, so booleans keep working. The newest multiple-columns runtime seen (a chart published 2026-10-16) still reads the key as a plain truthy value next to `independentYScalesRounded`, where an object, even `{enabled: false}`, would switch independent scales on; the current multiple-columns runtime was not checked (it would take a publish). Embed pages carry the frozen `defaultMetadata` of their last publish, so a harvest from River charts alone keeps the old shape until a new chart of the type is published.
-- **Server handling:** `style.independent_scales` writes the boolean (`src/catalog/style-extras.ts`), which works with both runtimes. `scripts/harvest-catalog.ts` takes the defaults from `GET /v3/visualizations/{id}` since 2026-12-02 (embed defaults only for types the account cannot list), so `src/catalog/defaults.snapshot.json` has the object and a raw `visualize.independentYScales` object is accepted (`test/unit/core.test.ts`).
+  On 2026-12-19 `GET /v3/visualizations/multiple-columns` no longer lists `independentYScalesRounded`, only the object `{enabled, rounded}`. Since 2026-10-30 (Datawrapper changelog) `extendToZero` starts every multiple-lines panel at zero; a live preview on 2026-12-19 showed it.
+- **Server handling:** `style.independent_scales: true/false` writes the boolean (`src/catalog/style-extras.ts`), which works with both runtimes; `{extend_to_zero}` writes the object for multiple-lines only, and an update of a multiple-lines chart that already has the object keeps its fields. Multiple columns always get the boolean. `scripts/harvest-catalog.ts` takes the defaults from `GET /v3/visualizations/{id}` since 2026-12-02 (embed defaults only for types the account cannot list), so `src/catalog/defaults.snapshot.json` has the object and a raw `visualize.independentYScales` object is accepted (`test/unit/core.test.ts`).
 - **Reported:** no
 - **Sources:** `research/river/README.md` · DOC-009
 
@@ -323,3 +324,19 @@ it. Format: [README](README.md#entry-format).
 - **Server handling:** `src/data/panels.ts` detects the format; `src/charts/service.ts` stores `axes.x`, `axes.groups` and `datasetType` explicitly and resets them when wide data follows; `src/catalog/style-extras.ts` always writes `sort.series` for grouped data and warns about options of the other format.
 - **Reported:** n/a
 - **Sources:** `test/unit/panels.test.ts` · QUIRK-009
+
+### QUIRK-041 The election donut's `shape` became `donut-shape`, its majority line has no value
+
+- **Area:** pies · **Status:** open · **Evidence:** live, bundle · **Last verified:** 2026-12-19 (live, `election-donut-chart.js`)
+- **Observed:** Since 2026-12-09 the election donut reads `donut-shape` (`extended-arc`, the default, or `semicircle` with a flat bottom); `GET /v3/visualizations/election-donut-chart` no longer lists `shape`. The runtime and the editor's migration move an old `shape` to `donut-shape`, so stored charts keep their form. The majority line (2026-12-15) is `majorityLine: {enabled, label, showLabel, showValue}`; its position is always half of the shown seats + 1 (`Math.floor(total / 2) + 1`), there is no field for another threshold (e.g. a two-thirds majority). The label text defaults to the translated "majority" but shows only with `showLabel: true`; the number shows by default. Rendered live: semicircle, line at 315 of 629 seats with the label "Mehrheit".
+- **Server handling:** `style.semicircle` and `style.majority_line` (`src/catalog/style-extras.ts`); a label switches `showLabel` on. Other thresholds need a text annotation.
+- **Reported:** n/a
+- **Sources:** Datawrapper changelog 2026-12-09 and 2026-12-15 · `test/unit/changelog-2026-12.test.ts`
+
+### QUIRK-042 The color of the "Other" slice is `group.color` and needs `color-by-column`
+
+- **Area:** pies · **Status:** open · **Evidence:** live, bundle · **Last verified:** 2026-12-19 (live, `d3-pies.js`)
+- **Observed:** Since 2026-12-15 pies, donuts and election donuts color the grouped "Other" slice with `group.color` (default `null`). Like `color-category.map`, it applies only with `color-by-column: true`. Before, the color sat in `color-category.map` under the group's label (`group.text` or `(other)`); the migration moves it to `group.color` only when `group` has no `color` key, and new charts get `color: null` from the defaults, so a map entry for "Other" in a new chart does nothing. Rendered live: a grey "Other" slice from `group.color`.
+- **Server handling:** `style.group_slices.color` writes `group.color` and `color-by-column`; `style.series_colors` with "Other" (or the group label) goes to `group.color` when no row has that name (`src/catalog/style.ts`).
+- **Reported:** n/a
+- **Sources:** Datawrapper changelog 2026-12-15 · EDIT-003
