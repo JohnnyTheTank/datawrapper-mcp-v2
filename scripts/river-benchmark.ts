@@ -6,15 +6,15 @@
  * Usage:  DATAWRAPPER_API_KEY=… npx tsx scripts/river-benchmark.ts [ids-file]
  *         (default ids file: scripts/river-benchmark.ids.txt; npm run river-benchmark)
  *
- * Read-only and quota-free: GET /v3/charts/{id} (works for River charts) and the published
- * dataset on the CDN. Downloads are cached in .river-cache/ (gitignored); chart content is never
+ * Read-only and quota-free: the published embed page and dataset on the CDN (GET /v3/charts/{id}
+ * answers 404 for other users' charts since 2026-12, API-007; it is still tried first). Downloads are cached in .river-cache/ (gitignored); chart content is never
  * committed, only the ids.
  */
 import { readFileSync } from "node:fs";
 import { checkVisualize } from "../src/catalog/options.js";
 import { getChartType } from "../src/catalog/registry.js";
 import { type Chart, dataChecks } from "./lib/chart-checks.js";
-import { auth, cached, get, token } from "./lib/dw-read.js";
+import { auth, cached, chartFromEmbed, fetchEmbedJson, get, token } from "./lib/dw-read.js";
 
 const headers = auth(token());
 const idsFile = process.argv[2] ?? "scripts/river-benchmark.ids.txt";
@@ -29,9 +29,12 @@ const findings: Finding[] = [];
 const add = (id: string, kind: string, detail: string) => findings.push({ id, kind, detail });
 
 for (const id of ids) {
-  const raw = await cached(`${CACHE}/${id}.json`, () =>
-    get(`https://api.datawrapper.de/v3/charts/${id}`, headers),
-  );
+  const raw = await cached(`${CACHE}/${id}.json`, async () => {
+    const api = await get(`https://api.datawrapper.de/v3/charts/${id}`, headers);
+    if (api) return api;
+    const fromEmbed = chartFromEmbed(await fetchEmbedJson(id).catch(() => undefined));
+    return fromEmbed ? JSON.stringify(fromEmbed) : undefined;
+  });
   if (!raw) {
     add(id, "unavailable", "chart metadata not readable");
     continue;

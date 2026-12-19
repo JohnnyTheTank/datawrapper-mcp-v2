@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Chart } from "../../scripts/lib/chart-checks.js";
+import { chartFromEmbed } from "../../scripts/lib/dw-read.js";
 import {
   knownMarkerPaths,
   markerPaths,
@@ -29,9 +30,19 @@ describe("riverSignals", () => {
   });
 
   it("reports an unreadable chart", () => {
-    expect(riverSignals({ status: 403, builtinThemes })).toEqual([
-      { kind: "unreadable", detail: "GET /v3/charts/{id} answered 403", refs: ["API-007"] },
+    expect(riverSignals({ status: 404, builtinThemes })).toEqual([
+      { kind: "unreadable", detail: "GET /v3/charts/{id} answered 404, no embed page", refs: ["API-007"] },
     ]);
+  });
+
+  it("reads a chart from its embed page when the API answers 404 (API-007)", () => {
+    const doc = { chart: { id: "abcde", type: "d3-lines", metadata: { visualize: {} }, authorId: 7 } };
+    const chart = chartFromEmbed(doc);
+    expect(chart).toEqual({ id: "abcde", type: "d3-lines", metadata: { visualize: {} } });
+    expect(
+      riverSignals({ status: 404, chart: chart as unknown as Chart, builtinThemes }).map((s) => s.kind),
+    ).not.toContain("unreadable");
+    expect(chartFromEmbed(undefined)).toBeUndefined();
   });
 
   it("links plan-only types to their PLAN entry", () => {

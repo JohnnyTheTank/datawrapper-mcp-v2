@@ -192,7 +192,7 @@ it. Format: [README](README.md#entry-format).
 
 - **Area:** data · **Status:** fixed upstream · **Evidence:** workaround, live · **Last verified:** 2026-12-19 (live recheck)
 - **Observed:** Dates like `30.11.24` are not read as dates. **Recheck 2026-12-19:** `01.11.24` etc. are now read as dates (day first, year 2024).
-- **Server handling:** Day dates with a clear order are rewritten to ISO; two-digit years become 20xx (00–49) or 19xx (50–99) (`src/data/analyze.ts`).
+- **Server handling:** Day dates with a clear order are rewritten to ISO; two-digit years become 20xx (00–49) or 19xx (50–99) (`src/data/analyze.ts`). Kept after the fix: ISO dates leave no doubt about day order and century.
 - **Reported:** n/a
 - **Sources:** CHANGELOG 1.3.0
 

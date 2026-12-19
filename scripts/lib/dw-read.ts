@@ -111,6 +111,33 @@ export async function riverPage(
   return (await res.json()) as { list: RiverItem[]; total: number };
 }
 
+/** Fields of the embed document's `chart` that `GET /v3/charts/{id}` returns as well. */
+const API_CHART_FIELDS = [
+  "id",
+  "publicId",
+  "type",
+  "title",
+  "metadata",
+  "externalData",
+  "publicUrl",
+  "publishedAt",
+  "theme",
+  "language",
+  "basedOnByline",
+];
+
+/**
+ * The chart as `GET /v3/charts/{id}` would give it, taken from the published embed page. Since
+ * December 2026 the API answers 404 for other users' charts (API-007); the embed page still carries
+ * the published state. Its `publicUrl` has the version path, where `dataset.csv`/`.json` are public.
+ */
+export function chartFromEmbed(doc: unknown): Record<string, unknown> | undefined {
+  const c = (doc as { chart?: unknown } | undefined)?.chart;
+  if (!c || typeof c !== "object") return undefined;
+  const chart = c as Record<string, unknown>;
+  return Object.fromEntries(API_CHART_FIELDS.filter((k) => k in chart).map((k) => [k, chart[k]]));
+}
+
 /** The chart document the published embed page carries (chart, visualization, theme, …). */
 export async function fetchEmbedJson(id: string): Promise<any | undefined> {
   let url = `https://datawrapper.dwcdn.net/${id}/`;

@@ -220,9 +220,9 @@ export const markerSchema = z.discriminatedUnion("type", [
       .optional()
       .describe("Rotate the label by this many degrees clockwise (along a river, street or coast)."),
     icon_background: z
-      .boolean()
+      .union([z.boolean(), z.string()])
       .optional()
-      .describe("White disc behind the icon so it stands out on a busy map."),
+      .describe("Disc behind the icon so it stands out on a busy map: true = white, or a color."),
     show_on: showOn,
     group,
   }),
@@ -560,7 +560,12 @@ export function buildMarkers(raw: MarkerInput[], warnings: string[]): Record<str
         iconStroke: m.stroke
           ? { enabled: true, color: m.stroke, opacity: 1, weight: "style0" }
           : { enabled: false, opacity: 1, weight: "style0" },
-        iconBackground: { enabled: m.icon_background ?? false, style: "circle" },
+        // A colored disc broke the export until December 2026 (BUG-001, fixed upstream).
+        iconBackground: {
+          enabled: !!m.icon_background,
+          style: "circle",
+          ...(typeof m.icon_background === "string" ? { color: m.icon_background } : {}),
+        },
         iconText: { content: m.icon_text ?? "" },
         // "circle-sm" shares the circle's path; Datawrapper's small variant is a smaller scale.
         scale: m.size ?? (iconId === "circle-sm" ? 0.5 : 1),

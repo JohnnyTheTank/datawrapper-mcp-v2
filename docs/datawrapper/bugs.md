@@ -9,7 +9,7 @@ misleading errors. Format: [README](README.md#entry-format).
 - **Observed:** A point marker with `iconBackground: {enabled: true, style: "circle"}` renders a white disc behind the icon. Adding `color` to `iconBackground` makes the PNG export fail with HTTP 500. The editor itself writes the key: River map `fsa85` (2026-12-02) has `iconBackground: {enabled: false, style: "circle", color: "#ffffff"}` and its publish rendered `full.png`; an enabled background with another color was not seen in a published map. **Recheck 2026-12-19:** A point with `iconBackground: {enabled: true, style: "circle", color: "#c71e1d"}` exports with 200 and draws a red disc behind the icon.
 - **Expected:** The color applies, or the PATCH that stores the marker is rejected with a 4xx that names the key.
 - **Reproduce:** Create a locator map with one point marker, PATCH `metadata.visualize.markers[0].iconBackground` to `{enabled: true, style: "circle", color: "#c71e1d"}`, then `GET /v3/charts/{id}/export/png`.
-- **Server handling:** `icon_background` only switches the white circle on; no color or other shape is offered (`src/maps/markers.ts`). The keys for background colors and shapes are unknown (see DOC-004).
+- **Server handling:** `icon_background` takes `true` (white disc) or a color since the recheck of 2026-12-19, verified live (`src/maps/markers.ts`). Other shapes are not offered; their keys are unknown (see DOC-004).
 - **Reported:** no
 - **Sources:** `research/blog/findings.md` (F-007) · CHANGELOG 2.5.0
 

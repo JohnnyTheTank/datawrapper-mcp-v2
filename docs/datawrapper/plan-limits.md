@@ -51,7 +51,7 @@ Format: [README](README.md#entry-format).
 - **Needs:** Image Publishing with custom formats (Pro plans, per the comment in `src/charts/embed.ts`). **Recheck 2026-12-19:** Even the default files did not appear: no `full.png`, `plain.png` or `plain_s.png` for a published test chart within 10 minutes (API-012).
 - **On a free account:** Every publish creates `full.png`, `plain.png` and `plain_s.png` (seen live). Custom formats could not be configured.
 - **How to test:** Configure a custom image format in the workspace, publish a chart, list which files appear under `https://datawrapper.dwcdn.net/<id>/` and whether the API names them anywhere (see API-012).
-- **Server handling:** `get_embed_code` lists the three default files when a HEAD request finds them (`src/tools/publish.ts`).
+- **Server handling:** `get_embed_code` lists each default file a HEAD request finds, and none when none exists (`src/tools/publish.ts`).
 - **Reported:** n/a
 - **Sources:** CHANGELOG 1.3.0
 

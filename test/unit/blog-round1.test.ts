@@ -151,6 +151,16 @@ describe("F-007 locator maps: label rotation and icon background", () => {
     expect([a!.rotate, a!.iconBackground]).toEqual([-30, { enabled: true, style: "circle" }]);
     expect([b!.rotate, b!.iconBackground]).toEqual([0, { enabled: false, style: "circle" }]);
   });
+
+  it("takes a color for the icon background (BUG-001 fixed upstream)", () => {
+    const [m] = buildMarkers(
+      [{ type: "point", title: "Red", lat: 50.9, lon: 6.9, icon_background: "#c71e1d" }],
+      [],
+    ) as unknown as {
+      iconBackground: unknown;
+    }[];
+    expect(m!.iconBackground).toEqual({ enabled: true, style: "circle", color: "#c71e1d" });
+  });
 });
 
 describe("C-01 / C-02 checks", () => {
