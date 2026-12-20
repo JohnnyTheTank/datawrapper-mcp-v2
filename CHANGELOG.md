@@ -1,5 +1,12 @@
 # Changelog — Datawrapper MCP V2
 
+## 2.13.1 — 2026-12-20
+
+### Dependencies
+
+- `@modelcontextprotocol/ext-apps` 2.2.0 (chart viewer), `@hono/node-server` 2.1.13, `papaparse` 5.7.2; dev tools (Biome 2.6.11, tsx, Vite, type packages) and the CodeQL action updated.
+- Tests: the Nominatim rate gate is tested with fake timers instead of real waits.
+
 ## 2.13.0 — 2026-12-19
 
 ### Charts
