@@ -143,29 +143,43 @@ describe("Retry-After and backoff", () => {
 });
 
 describe("Nominatim rate gate", () => {
+  // Fake timers: the gate's spacing is exact, independent of how busy the machine is.
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   it("spaces concurrent starts by the gap", async () => {
+    vi.useFakeTimers({ now: 0 });
     const gate = createRateGate(80);
     const starts: number[] = [];
-    await Promise.all([1, 2, 3].map(() => gate().then(() => starts.push(Date.now()))));
-    starts.sort();
-    // Timers fire a few ms early now and then: the gap is 80.
-    expect(starts[1]! - starts[0]!).toBeGreaterThanOrEqual(70);
-    expect(starts[2]! - starts[1]!).toBeGreaterThanOrEqual(70);
+    const all = Promise.all([1, 2, 3].map(() => gate().then(() => starts.push(Date.now()))));
+    await vi.runAllTimersAsync();
+    await all;
+    expect(starts).toEqual([0, 80, 160]);
   });
 
   it("stops waiting when the signal aborts and hands the slot back", async () => {
+    vi.useFakeTimers({ now: 0 });
     const gate = createRateGate(300);
-    await gate();
+    const first = gate();
+    await vi.advanceTimersByTimeAsync(0);
+    await first;
     const ctrl = new AbortController();
-    const started = Date.now();
-    const waiting = gate(ctrl.signal);
-    setTimeout(() => ctrl.abort(new Error("gone")), 20);
-    await expect(waiting).rejects.toThrow("gone");
-    expect(Date.now() - started).toBeLessThan(200);
+    const waiting = expect(gate(ctrl.signal)).rejects.toThrow("gone");
+    await vi.advanceTimersByTimeAsync(20);
+    ctrl.abort(new Error("gone"));
+    await waiting;
+    expect(Date.now()).toBe(20);
     // The returned slot is the one 300 ms after the first call, not 600 ms.
-    const t = Date.now();
-    await gate();
-    expect(Date.now() - t).toBeLessThan(400);
+    let started = false;
+    const third = gate().then(() => {
+      started = true;
+    });
+    await vi.advanceTimersByTimeAsync(279);
+    expect(started).toBe(false);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(started).toBe(true);
+    await third;
   });
 
   it("uses the injected fetch with a timeout", async () => {
