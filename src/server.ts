@@ -87,6 +87,7 @@ export async function createServer(deps: ServerDeps, reqCtx: McpRequestContext):
   const instructions = config.instructions
     ? `${BASE_INSTRUCTIONS}\n\nHouse style / team rules:\n${config.instructions}`
     : BASE_INSTRUCTIONS;
+  const skills = await skillsCatalog(config.skillsDir);
   const server = new McpServer(
     {
       name: SERVER_NAME,
@@ -97,6 +98,8 @@ export async function createServer(deps: ServerDeps, reqCtx: McpRequestContext):
     },
     {
       instructions,
+      // Skills over MCP (SEP-2640). Experimental SDK wiring: package.json keeps the SDK on one minor.
+      extensions: skills ? [skills] : [],
       cacheHints: {
         "tools/list": { ttlMs: 3_600_000, cacheScope: "public" },
         "prompts/list": { ttlMs: 3_600_000, cacheScope: "public" },
@@ -165,7 +168,7 @@ export async function createServer(deps: ServerDeps, reqCtx: McpRequestContext):
   registerChartTools(env);
   registerPublishTools(env);
   registerOrganizeTools(env);
-  await registerKnowledge(server, config);
+  registerKnowledge(server, config, skills);
   registerResources(server, env);
   registerPrompts(server, env);
 
@@ -201,10 +204,8 @@ export async function createServer(deps: ServerDeps, reqCtx: McpRequestContext):
   return server;
 }
 
-/** Skills over MCP (SEP-2640) + a get_guide tool for clients without the skills extension. */
-async function registerKnowledge(server: McpServer, config: Config) {
-  const skills = await skillsCatalog(config.skillsDir);
-  if (skills) skills.attach(server);
+/** get_guide: the skills' content for clients without the skills extension. */
+function registerKnowledge(server: McpServer, config: Config, skills: SkillsCatalog | undefined) {
   const topics =
     skills?.entries.map((e) => e.uri.replace(/^skill:\/\/datawrapper\//, "").replace(/\/SKILL\.md$/, "")) ??
     [];
