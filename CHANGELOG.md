@@ -1,5 +1,13 @@
 # Changelog — Datawrapper MCP V2
 
+## Unreleased
+
+### Dependencies
+
+- `@modelcontextprotocol/server` and `client` 2.6.0, now limited to `~2.6.0`: the SDK may change or remove its experimental skills wiring in a minor release, and npm installs resolve the newest version the range allows.
+- Skills are passed to the server as an extension (`extensions`) instead of the deprecated `attach()`. Clients see no difference.
+- `hono` 5.0.5 (security fixes); dev tools (TypeScript 7.1, Biome 2.6.12, Vite) and the Node build image updated.
+
 ## 2.13.1 — 2026-12-20
 
 ### Dependencies
